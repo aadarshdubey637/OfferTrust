@@ -61,7 +61,7 @@ export function DemoVideoSection() {
         title="How OfferTrust verifies an offer"
         intro="A 90-second narrated walkthrough: a candidate verifies an offer, then HR checks it with consent."
       />
-      <figure className="mt-10">
+      <figure className="mx-auto mt-10 max-w-4xl">
         <div className="relative overflow-hidden rounded-2xl border border-line bg-forest shadow-pop">
           <video
             ref={videoRef}
@@ -89,11 +89,11 @@ export function DemoVideoSection() {
             </button>
           )}
         </div>
-        <figcaption className="mt-3 text-sm text-slate">
+        <figcaption className="mt-3 text-center text-sm text-slate">
           Recorded on the live app with demo data. Captions are available in the player.
         </figcaption>
       </figure>
-      <ol className="mt-8 grid gap-5 sm:grid-cols-3">
+      <ol className="mx-auto mt-8 grid max-w-4xl gap-5 sm:grid-cols-3">
         {STEPS.map(([title, text], i) => (
           <li key={title} className={cardClass}>
             <span className="font-mono text-sm font-semibold text-brand">{String(i + 1).padStart(2, "0")}</span>
