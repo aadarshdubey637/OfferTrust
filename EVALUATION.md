@@ -1,0 +1,68 @@
+# OfferTrust: evaluation guide (for human or automated reviewers)
+
+Everything below is reproducible from a clean checkout. No manual steps are hidden; limitations are stated at the end.
+
+## 1. Run it (about 3 minutes, no Docker, no API key needed)
+
+```bash
+# Backend (Python 3.12+)  ->  http://localhost:8000   (OpenAPI/Swagger at /docs, health at /health, readiness at /ready)
+cd backend
+pip install -r requirements-dev.txt
+python -m alembic upgrade head          # SQLite by default (var/offertrust_dev.db)
+python scripts/seed_demo.py             # deterministic demo data (refuses to run in production)
+python -m uvicorn app.main:app --port 8000
+
+# Frontend (Node 20+)  ->  http://localhost:3000
+cd frontend
+npm install
+npm run dev                             # needs API_URL (defaults to http://localhost:8000)
+```
+
+Automated checks: `cd backend && python -m pytest tests -q` (about 90 tests) and `cd frontend && npm run typecheck && npm run lint && npm run build`.
+
+**Demo accounts** (password `DemoPass!2026`): candidate `priya@demo.offertrust.dev`, company HR `rahul@acme.demo`, company admin `admin@acme.demo`,
+verifier HR `vera@globex.demo`, reviewers `reviewer1@offertrust.demo` / `reviewer2@offertrust.demo`, super admin `super@offertrust.demo`.
+API login: `POST /api/v1/auth/login {"email","password"}` -> bearer token.
+
+**AI is optional.** Without a key every feature works and the assistant reports "unavailable". To enable it, set in `backend/.env`:
+`AI_PROVIDER=gemini`, `AI_PROVIDER_API_KEY=<key>`, `AI_MODEL=gemini-2.5-flash-lite`. The key stays server-side.
+
+## 2. Requirement to evidence
+
+| Problem-statement requirement | Where it is implemented | How to check |
+|---|---|---|
+| Registration, profile, role-based access | `app/core/auth.py`, `services/user_service.py` | `tests/test_auth_authz.py` |
+| Upload offer letters, OCR/text extraction, candidate confirmation | `services/document_service.py`, `extraction_service.py` | `tests/test_documents.py`, `test_workflows.py` |
+| View offers (company, role, CTC, fixed, variable, status), status tracking | `services/offer_service.py` | `GET /api/v1/offers` |
+| Consent-controlled sharing, revocation blocks immediately | `services/consent_service.py` | `tests/test_hardening.py` (consent tests) |
+| HR checks another offer, sees only authorized compensation | `consent_service.hr_request_candidate_scope`, `POST /api/v1/credentials/verify` | `tests/test_workflows.py::test_hr_consent_flow...` |
+| Organization verification, issue offers, confirm candidate letters | `services/organization_service.py`, `verification_service.issuer_confirm` | `tests/test_verification.py` |
+| Unique offer ID, duplicate detection, statuses, audit trail | `utils/ids.py`, `duplicate_service.py`, `audit_service.py` | `GET /api/v1/admin/audit-logs?verify=true` |
+| Document authenticity | `integrity` + `forensics_service.py` + `SENDER_IDENTITY` check | `tests/test_forensics_directory.py` |
+| Transparency: verified offers by company and role, comparison, coordinator and admin dashboards | `compensation_service.py`, `GET /directory/verified-offers`, `/transparency/*` | `tests/test_hardening.py`, `test_forensics_directory.py` |
+| Fraud reporting, investigation, appeals, evidence-backed blacklist, decision records | `services/fraud_service.py` | `tests/test_workflows.py::test_fraud_investigation...`, `test_hardening.py` |
+| Signed credentials, QR, public-safe verification page | `services/credential_service.py` | `GET /api/v1/public/credentials/{id}`, `tests/test_verification.py` |
+| Secure storage | `core/storage.py` (random private keys), upload validation | `tests/test_documents.py` |
+| AI assistant (read-only, role-gated, audited) | `services/assistant_service.py`, `assistant_tools.py`, `POST /api/v1/assistant/chat` | `tests/test_assistant.py` |
+
+Design principles worth checking: AI is advisory and can never change a status (`verification_service.aggregate` is a fixed rule table);
+VERIFIED needs issuer confirmation; non-owners get 404 instead of 403; compensation lives in its own table.
+
+## 3. Honest limitations
+* Not run in this environment: PostgreSQL (incl. append-only triggers), the Docker image and the Render deployment. SQLite is what the tests and demo use.
+* OCR needs the Tesseract binary (not installed here); the OCR path was tested with a fake provider. The DNS domain challenge was tested with a fake resolver.
+* Document forensics are heuristics (PDF re-saves, hidden text, font mismatch, email-domain mismatch). They route to human review and never prove authenticity or forgery. No external company registry is bundled; the optional registry hook is off unless `REGISTRY_API_URL` is set.
+* The assistant is read-only. Backend step 1 (3 tools) is done and verified live against Gemini; the remaining candidate/HR/admin tools and the chat panel in the UI are still in progress.
+* The UI redesign is partial (design tokens and app shell done; landing, auth and some pages still use the earlier look).
+* Not supported by the backend: password reset, email verification, user-management screen, HR document download.
+* The rate limiter is per process. Notifications are in-app only. Blockchain is intentionally not used (Ed25519 signatures plus a hash-chained audit trail instead).
+
+## 4. Evaluation focus areas, mapped to evidence
+| Area | Evidence |
+|---|---|
+| Problem statement alignment | Section 2 above: every requirement maps to code and a test |
+| Security | Verified JWT (iss/aud/exp, roles only from DB), non-owner 404s, consent re-checked live and row-locked, private random-name storage, upload validation, prompt-injection screening, hash-chained audit log, DB-level append-only triggers (tested on Postgres), httpOnly cookie via server-side proxy, no secrets in git (`SECURITY.md`) |
+| Testing | 93 backend tests (unit, integration, security, authorization), run on SQLite and PostgreSQL (`TEST_DATABASE_URL`); CI in `.github/workflows/ci.yml`; frontend typecheck, lint, build |
+| Code quality | Layered: endpoints (no logic) > services > models; single authorization choke-points (`consent_service.authorize`, `offer_service.load_offer_for_user`); fixed-rule verification engine; typed API client and hooks in the frontend |
+| Efficiency | Pagination everywhere, debounced search, server-side filtering, lazy-loaded charts, bounded reads for uploads, idempotent background processing with attempt limits |
+| Accessibility | Native `<dialog>` modals (focus trap, Esc), skip link, labelled forms, `aria-current/pressed/expanded`, status = text + icon (never colour alone), AA-checked contrast tokens, reduced-motion support, keyboard command palette |

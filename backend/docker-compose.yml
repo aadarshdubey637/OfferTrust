@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: offertrust, POSTGRES_PASSWORD: offertrust, POSTGRES_DB: offertrust}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U offertrust"], interval: 5s, retries: 10}
+  api:
+    build: .
+    depends_on: {db: {condition: service_healthy}}
+    ports: ["8000:8000"]
+    environment:
+      ENVIRONMENT: development
+      ENABLE_DOCS: "true"
+      DATABASE_URL: postgresql://offertrust:offertrust@db:5432/offertrust
+      SECRET_KEY: ${SECRET_KEY:-compose-dev-secret-key-change-me-0123456789abcdef}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      BACKEND_URL: http://localhost:8000
+      STORAGE_DIR: /var/data/storage
+      CREDENTIAL_KEY_DIR: /var/data/keys
+    volumes: [apidata:/var/data]
+volumes: {pgdata: {}, apidata: {}}

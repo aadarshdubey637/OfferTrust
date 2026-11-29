@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/*
+  OfferTrust design tokens
+  Contrast (WCAG AA, normal text >= 4.5:1), measured on white unless noted:
+    ink #0F1B2D 17.3 · muted #5B6B7F 5.4 (5.1 on canvas) · primary #0B6E5C 6.2 · danger #B42318 6.5 · info #1D4ED8 6.7
+    warning text #8A5A12 5.9 (the brand warning #B7791F is 3.6, so it is used for icons/borders only)
+    each *-soft background below is paired with its own text colour at >= 5.0:1
+*/
+@theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+@theme {
+  /* Text & structure */
+  --color-ink: #0f1b2d;
+  --color-slate: #5b6b7f; /* muted text */
+  --color-canvas: #f5f7fa; /* app background */
+  --color-line: #e3e8ef; /* borders */
+  --color-muted: #eef2f6; /* quiet fills: table header, hover, skeleton */
+
+  /* Primary = "verified" green */
+  --color-brand: #0b6e5c;
+  --color-brand-hover: #095a4b;
+  --color-brand-soft: #e6f3ef;
+
+  /* Status colours: the same meaning everywhere */
+  --color-ok: #0b6e5c; /* VERIFIED */
+  --color-ok-soft: #e6f3ef;
+  --color-warn: #b7791f; /* PENDING / EXPIRED (icons, borders) */
+  --color-warn-ink: #8a5a12; /* warning text on white or warn-soft */
+  --color-warn-soft: #fdf3e1;
+  --color-bad: #b42318; /* REJECTED / TAMPERED / SIGNATURE_INVALID */
+  --color-bad-soft: #fdecea;
+  --color-info: #1d4ed8; /* in progress / informational */
+  --color-info-soft: #eaf0fe;
+
+  /* Dark surface used only for the sidebar and the passport card */
+  --color-navy: #0f1b2d;
+  --color-navy-2: #16253b;
+
+  --radius-card: 12px;
+  --shadow-card: none; /* cards rely on a 1px border, not shadows */
+  --shadow-pop: 0 12px 32px -8px rgba(15, 27, 45, 0.22); /* overlays only */
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+dialog::backdrop {
+  background: rgba(15, 27, 45, 0.55);
+}
+
+/* Tabular figures for amounts and IDs */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+  TEMPORARY compatibility shims (steps 2-8 remove every use of these classes).
+  They are solid, opaque and high-contrast so no text sits on a translucent surface in the meantime.
+*/
+@layer components {
+  .glass,
+  .glass-strong {
+    background: #fff;
+    border: 1px solid var(--color-line);
+  }
+  .glass-dark {
+    background: var(--color-navy-2);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .aurora-dark {
+    background: var(--color-navy);
+  }
+  .app-backdrop {
+    background: var(--color-canvas);
+  }
+  .grid-lines,
+  .shimmer {
+    background: none;
+  }
+  .security-pattern::before {
+    content: none;
+  }
+  .text-gradient {
+    color: var(--color-brand);
+  }
+  .lift {
+    transition: border-color 0.15s ease;
+  }
+  .lift:hover {
+    border-color: #c9d2de;
+  }
+}
+
+/* Quiet backdrop for the app canvas: dotted texture and soft colour at the edges. Cards remain solid white on top. */
+.app-canvas {
+  background:
+    radial-gradient(42rem 26rem at 100% 0%, rgba(11, 110, 92, 0.07), transparent 65%),
+    radial-gradient(36rem 24rem at 0% 100%, rgba(29, 78, 216, 0.05), transparent 65%),
+    radial-gradient(rgba(15, 27, 45, 0.055) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--color-canvas);
+}
