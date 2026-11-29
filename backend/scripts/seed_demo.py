@@ -4,6 +4,7 @@
 
 Demo password for every account: DemoPass!2026
 """
+
 from __future__ import annotations
 
 import sys
@@ -48,11 +49,13 @@ def uid(name: str) -> uuid.UUID:
 
 
 def letter(candidate, company, ref, title, ctc="1,800,000", issue="15 March 2026", domain="acme.demo") -> bytes:
-    text = (f"{company}\nOFFER OF EMPLOYMENT\nRef No: {ref}\nDate: {issue}\n\nDear {candidate},\n\n"
-            f"We are pleased to offer you the position of {title} at {company}.\nLocation: Bengaluru, India\n"
-            f"Date of Joining: 01 May 2026\nOffer valid until: 30 March 2099\n\nAnnual CTC: INR {ctc}\n"
-            f"Fixed Pay: INR 1,500,000\nVariable Pay: INR 300,000\nHR Contact: Rahul Mehta, rahul@{domain}\n"
-            f"Authorized Signatory: Anita Rao\n")
+    text = (
+        f"{company}\nOFFER OF EMPLOYMENT\nRef No: {ref}\nDate: {issue}\n\nDear {candidate},\n\n"
+        f"We are pleased to offer you the position of {title} at {company}.\nLocation: Bengaluru, India\n"
+        f"Date of Joining: 01 May 2026\nOffer valid until: 30 March 2099\n\nAnnual CTC: INR {ctc}\n"
+        f"Fixed Pay: INR 1,500,000\nVariable Pay: INR 300,000\nHR Contact: Rahul Mehta, rahul@{domain}\n"
+        f"Authorized Signatory: Anita Rao\n"
+    )
     d = pymupdf.open()
     d.new_page().insert_text((50, 60), text, fontsize=10)
     out = d.tobytes()
@@ -71,7 +74,9 @@ def main() -> None:
         return
 
     def user(name, email, role, full_name):
-        u = User(id=uid(name), auth_subject=str(uid(name)), email=email, role=role, password_hash=hash_password(PASSWORD))
+        u = User(
+            id=uid(name), auth_subject=str(uid(name)), email=email, role=role, password_hash=hash_password(PASSWORD)
+        )
         db.add(u)
         db.flush()
         db.add(Profile(user_id=u.id, full_name=full_name))
@@ -89,16 +94,37 @@ def main() -> None:
     user("super", "super@offertrust.demo", Role.SUPER_ADMIN, "Super Admin")
 
     def org(name, legal, domain, owner, members, status):
-        o = Organization(id=uid(name), legal_name=legal, display_name=legal.split()[0], official_domain=domain,
-                         created_by=owner.id, normalized_name=normalize_text(legal), verification_status=status,
-                         verification_expires_at=utcnow() + timedelta(days=365) if status == OrgVerificationStatus.VERIFIED else None)
+        o = Organization(
+            id=uid(name),
+            legal_name=legal,
+            display_name=legal.split()[0],
+            official_domain=domain,
+            created_by=owner.id,
+            normalized_name=normalize_text(legal),
+            verification_status=status,
+            verification_expires_at=utcnow() + timedelta(days=365)
+            if status == OrgVerificationStatus.VERIFIED
+            else None,
+        )
         db.add(o)
         db.flush()
-        db.add(OrganizationMember(organization_id=o.id, user_id=owner.id, role=OrgMemberRole.ADMIN,
-                                  permissions=DEFAULT_PERMISSIONS[OrgMemberRole.ADMIN]))
+        db.add(
+            OrganizationMember(
+                organization_id=o.id,
+                user_id=owner.id,
+                role=OrgMemberRole.ADMIN,
+                permissions=DEFAULT_PERMISSIONS[OrgMemberRole.ADMIN],
+            )
+        )
         for m in members:
-            db.add(OrganizationMember(organization_id=o.id, user_id=m.id, role=OrgMemberRole.HR,
-                                      permissions=DEFAULT_PERMISSIONS[OrgMemberRole.HR]))
+            db.add(
+                OrganizationMember(
+                    organization_id=o.id,
+                    user_id=m.id,
+                    role=OrgMemberRole.HR,
+                    permissions=DEFAULT_PERMISSIONS[OrgMemberRole.HR],
+                )
+            )
         return o
 
     acme = org("acme", "Acme Technologies Pvt Ltd", "acme.demo", cadmin, [hr], OrgVerificationStatus.VERIFIED)
@@ -107,25 +133,53 @@ def main() -> None:
     db.commit()
 
     # 1. VERIFIED: issued by Acme, credential issued
-    verified = offer_service.create_offer(db, hr, {"organization_id": acme.id, "candidate_email": cand.email, "job_title": "Senior Software Engineer",
-                                                  "offer_reference": "ACME/HR/2026/0042", "issue_date": date(2026, 3, 15),
-                                                  "joining_date": date(2026, 5, 1), "currency": "INR",
-                                                  "compensation": {"annual_ctc": 1800000, "fixed_compensation": 1500000, "variable_compensation": 300000}})
+    verified = offer_service.create_offer(
+        db,
+        hr,
+        {
+            "organization_id": acme.id,
+            "candidate_email": cand.email,
+            "job_title": "Senior Software Engineer",
+            "offer_reference": "ACME/HR/2026/0042",
+            "issue_date": date(2026, 3, 15),
+            "joining_date": date(2026, 5, 1),
+            "currency": "INR",
+            "compensation": {"annual_ctc": 1800000, "fixed_compensation": 1500000, "variable_compensation": 300000},
+        },
+    )
     credential = credential_service.issue_credential(db, hr, verified.id)
     for n in (1, 2):  # more verified offers so the public directory has a visible group (k >= 2)
         extra = user(f"extra{n}", f"extra{n}@demo.offertrust.dev", Role.CANDIDATE, f"Demo Candidate {n}")
-        offer_service.create_offer(db, hr, {"organization_id": acme.id, "candidate_email": extra.email, "job_title": "Senior Software Engineer",
-                                            "issue_date": date(2026, 3, 20), "location": "Bengaluru", "currency": "INR",
-                                            "compensation": {"annual_ctc": 1700000 + n * 100000}})
+        offer_service.create_offer(
+            db,
+            hr,
+            {
+                "organization_id": acme.id,
+                "candidate_email": extra.email,
+                "job_title": "Senior Software Engineer",
+                "issue_date": date(2026, 3, 20),
+                "location": "Bengaluru",
+                "currency": "INR",
+                "compensation": {"annual_ctc": 1700000 + n * 100000},
+            },
+        )
 
     # 2. PENDING issuer confirmation: candidate-submitted offer naming verified Acme
     pending = offer_service.create_offer(db, cand2, {"organization_id": acme.id, "job_title": "Product Designer"})
-    doc = document_service.upload_document(db, cand2, pending.id, "offer.pdf", "application/pdf",
-                                           letter("Arjun Verma", "Acme Technologies Pvt Ltd", "ACME/HR/2026/0077", "Product Designer", "1,200,000"))
+    doc = document_service.upload_document(
+        db,
+        cand2,
+        pending.id,
+        "offer.pdf",
+        "application/pdf",
+        letter("Arjun Verma", "Acme Technologies Pvt Ltd", "ACME/HR/2026/0077", "Product Designer", "1,200,000"),
+    )
     extraction_service.process_document(db, doc.id)
 
     # 3. NEEDS_REVIEW + possible duplicate: Priya re-uses a letter that Arjun also uploaded elsewhere
-    dup_pdf = letter("Priya Sharma", "Initech Solutions Ltd", "INI/2026/9", "QA Engineer", "900,000", domain="initech.demo")
+    dup_pdf = letter(
+        "Priya Sharma", "Initech Solutions Ltd", "INI/2026/9", "QA Engineer", "900,000", domain="initech.demo"
+    )
     o_a = offer_service.create_offer(db, cand, {"organization_id": initech.id, "job_title": "QA Engineer"})
     d_a = document_service.upload_document(db, cand, o_a.id, "letter.pdf", "application/pdf", dup_pdf)
     extraction_service.process_document(db, d_a.id)
@@ -134,23 +188,52 @@ def main() -> None:
     extraction_service.process_document(db, d_b.id)
 
     # 4. Consents: one active, one revoked
-    g1 = consent_service.hr_request(db, vhr, credential.credential_id, [ConsentPermission.VIEW_ROLE, ConsentPermission.VIEW_COMPENSATION],
-                                    "Pre-employment verification", 30, None)
+    g1 = consent_service.hr_request(
+        db,
+        vhr,
+        credential.credential_id,
+        [ConsentPermission.VIEW_ROLE, ConsentPermission.VIEW_COMPENSATION],
+        "Pre-employment verification",
+        30,
+        None,
+    )
     consent_service.respond(db, cand, g1.id, True, None, None)
     consent_service.authorize(db, vhr, verified, {ConsentPermission.VIEW_ROLE})
-    g2 = consent_service.hr_request(db, hr, o_a.offertrust_id, [ConsentPermission.VIEW_OFFER_STATUS], "Reference check", 30, None) \
-        if False else None
-    g_rev = consent_service.candidate_grant(db, cand, verified.id, globex.id, vhr.email, [ConsentPermission.VIEW_DATES],
-                                            "Start-date coordination with new employer", 30)
+    consent_service.hr_request(
+        db, hr, o_a.offertrust_id, [ConsentPermission.VIEW_OFFER_STATUS], "Reference check", 30, None
+    ) if False else None
+    g_rev = consent_service.candidate_grant(
+        db,
+        cand,
+        verified.id,
+        globex.id,
+        vhr.email,
+        [ConsentPermission.VIEW_DATES],
+        "Start-date coordination with new employer",
+        30,
+    )
     consent_service.revoke(db, cand, g_rev.id, "No longer needed")
 
     # 5. Investigation + decision + appeal
-    rep = fraud_service.submit_report(db, cand2, {"category": FraudCategory.FAKE_OFFER.value, "offer_reference": o_b.offertrust_id,
-                                                  "description": "The letter I received is identical to one another candidate has; recruiter asked for a fee."})
-    ev = fraud_service.add_report_evidence(db, cand2, rep.id, "MESSAGE_TEXT", "Recruiter message", "Please transfer a processing fee")
+    rep = fraud_service.submit_report(
+        db,
+        cand2,
+        {
+            "category": FraudCategory.FAKE_OFFER.value,
+            "offer_reference": o_b.offertrust_id,
+            "description": "The letter I received is identical to one another candidate has; recruiter asked for a fee.",
+        },
+    )
+    ev = fraud_service.add_report_evidence(
+        db, cand2, rep.id, "MESSAGE_TEXT", "Recruiter message", "Please transfer a processing fee"
+    )
     case = fraud_service.open_case(db, va1, rep.id, va1.id)
-    fraud_service.decide(db, va1, case.id, DecisionType.VERIFIED_ISSUE, "Fee demand confirmed by submitted message evidence.", [ev.id])
-    fraud_service.submit_appeal(db, cand2, case.id, "I am the recipient of the letter, not its author; please re-review.")
+    fraud_service.decide(
+        db, va1, case.id, DecisionType.VERIFIED_ISSUE, "Fee demand confirmed by submitted message evidence.", [ev.id]
+    )
+    fraud_service.submit_appeal(
+        db, cand2, case.id, "I am the recipient of the letter, not its author; please re-review."
+    )
     db.commit()
     verification_service.run_verification(db, db.get(Offer, o_a.id), None, "seed")
     db.commit()

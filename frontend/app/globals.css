@@ -115,9 +115,6 @@ dialog::backdrop {
   .security-pattern::before {
     content: none;
   }
-  .text-gradient {
-    color: var(--color-brand);
-  }
   .lift {
     transition: border-color 0.15s ease;
   }

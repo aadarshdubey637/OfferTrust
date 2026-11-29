@@ -1,4 +1,5 @@
 """Password hashing, JWT issuing/verification, HMAC pseudonyms, canonical JSON."""
+
 from __future__ import annotations
 
 import hashlib

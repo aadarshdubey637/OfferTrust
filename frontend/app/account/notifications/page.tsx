@@ -26,23 +26,68 @@ export default function NotificationsPage() {
   }
   return (
     <>
-      <PageHeader title="Notifications" subtitle="Verification results, access requests, status changes and case updates."
-        actions={<><label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-brand" checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); setOffset(0); }} /> Unread only</label>
-          <Button variant="outline" size="sm" onClick={markAll}><CheckCheck className="h-4 w-4" /> Mark all read</Button></>} />
+      <PageHeader
+        title="Notifications"
+        subtitle="Verification results, access requests, status changes and case updates."
+        actions={
+          <>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-brand"
+                checked={unreadOnly}
+                onChange={(e) => {
+                  setUnreadOnly(e.target.checked);
+                  setOffset(0);
+                }}
+              />{" "}
+              Unread only
+            </label>
+            <Button variant="outline" size="sm" onClick={markAll}>
+              <CheckCheck className="h-4 w-4" /> Mark all read
+            </Button>
+          </>
+        }
+      />
       <Card>
-        {isLoading ? <TableSkeleton /> : error ? <ErrorState error={error} onRetry={() => refetch()} /> : data!.items.length === 0 ? (
+        {isLoading ? (
+          <TableSkeleton />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => refetch()} />
+        ) : data!.items.length === 0 ? (
           <EmptyState icon={<Bell className="h-6 w-6" />} title="No notifications" message="You're all caught up." />
         ) : (
           <>
-            <ul className="divide-y divide-line">{data!.items.map((n) => (
-              <li key={n.id}>
-                <button className={cn("flex w-full items-start gap-3 px-5 py-4 text-left hover:bg-[#FAFBFC]", !n.is_read && "bg-info-soft/60")}
-                  onClick={async () => { if (!n.is_read) await Notifications.read(n.id).catch(() => null); qc.invalidateQueries({ queryKey: ["notifications"] }); const h = me && notificationHref(n, me.role); if (h) router.push(h); }}>
-                  <span className={cn("mt-2 h-2 w-2 shrink-0 rounded-full", n.is_read ? "bg-[#c3cad5]" : "bg-info")} aria-hidden="true" />
-                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-navy">{n.title}</span>{n.body && <span className="block text-[13px] text-slate">{n.body}</span>}
-                    <span className="text-xs text-slate">{titleCase(n.type)} · {timeAgo(n.created_at)}</span></span>
-                </button>
-              </li>))}</ul>
+            <ul className="divide-y divide-line">
+              {data!.items.map((n) => (
+                <li key={n.id}>
+                  <button
+                    className={cn(
+                      "flex w-full items-start gap-3 px-5 py-4 text-left hover:bg-[#FAFBFC]",
+                      !n.is_read && "bg-info-soft/60",
+                    )}
+                    onClick={async () => {
+                      if (!n.is_read) await Notifications.read(n.id).catch(() => null);
+                      qc.invalidateQueries({ queryKey: ["notifications"] });
+                      const h = me && notificationHref(n, me.role);
+                      if (h) router.push(h);
+                    }}
+                  >
+                    <span
+                      className={cn("mt-2 h-2 w-2 shrink-0 rounded-full", n.is_read ? "bg-[#c3cad5]" : "bg-info")}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-navy">{n.title}</span>
+                      {n.body && <span className="block text-[13px] text-slate">{n.body}</span>}
+                      <span className="text-xs text-slate">
+                        {titleCase(n.type)} · {timeAgo(n.created_at)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
             <Pagination total={data!.total} limit={data!.limit} offset={data!.offset} onChange={setOffset} />
           </>
         )}

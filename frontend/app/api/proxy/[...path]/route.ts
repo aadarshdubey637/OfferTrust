@@ -39,7 +39,9 @@ async function handler(req: Request, ctx: { params: Promise<{ path: string[] }> 
     return new Response(upstream.body, { status: upstream.status, headers: out });
   } catch {
     return Response.json(
-      { error: { code: "API_UNAVAILABLE", message: "The OfferTrust service is unreachable. Please try again shortly." } },
+      {
+        error: { code: "API_UNAVAILABLE", message: "The OfferTrust service is unreachable. Please try again shortly." },
+      },
       { status: 503 },
     );
   }

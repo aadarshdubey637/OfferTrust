@@ -4,6 +4,7 @@ No registry is integrated by default (`configured` is False) and the system neve
 To enable one, set REGISTRY_API_URL (and REGISTRY_API_KEY). The endpoint is called as
 GET <url>?id=<registration identifier> and must return JSON: {"found": bool, "legal_name": str, "status": "ACTIVE"|...}.
 """
+
 from __future__ import annotations
 
 import logging
@@ -43,8 +44,12 @@ class HttpRegistry:
         if hit and time.monotonic() - hit[0] < _TTL:
             return hit[1]
         try:
-            r = httpx.get(self.url, params={"id": registration_id}, timeout=6,
-                          headers={"Authorization": f"Bearer {self.key}"} if self.key else None)
+            r = httpx.get(
+                self.url,
+                params={"id": registration_id},
+                timeout=6,
+                headers={"Authorization": f"Bearer {self.key}"} if self.key else None,
+            )
             r.raise_for_status()
             data = r.json()
             rec = data if isinstance(data, dict) and "found" in data else None

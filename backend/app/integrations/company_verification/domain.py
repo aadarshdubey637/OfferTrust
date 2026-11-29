@@ -1,4 +1,5 @@
 """Domain-ownership challenge: the org places a TXT record at _offertrust-challenge.<domain>."""
+
 from __future__ import annotations
 
 import logging

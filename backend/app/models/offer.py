@@ -109,7 +109,7 @@ class OfferDocument(Base):
     processing_attempts: Mapped[int] = mapped_column(Integer, default=0)
     text_source: Mapped[str | None] = mapped_column(String(20))  # TEXT_LAYER | OCR | NONE
     scan_result: Mapped[str | None] = mapped_column(String(30))
-    # {"injection_hits": [...], "ocr_confidence": f, "text_chars": n, "ai_notes": [...]} – no document text
+    # {"injection_hits": [...], "ocr_confidence": f, "text_chars": n, "ai_notes": [...]} - no document text
     analysis: Mapped[dict | None] = mapped_column(JSONType)
     uploaded_by: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
     uploaded_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

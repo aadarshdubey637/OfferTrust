@@ -4,7 +4,11 @@ export function LogoMark({ className, size = 32 }: { className?: string; size?: 
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" className={className} aria-hidden="true">
       <rect width="48" height="48" rx="12" fill="#0B6E5C" />
-      <path d="M15 10h13l7 7v9.5c0 6-4.6 10.4-10.5 12.5C18.6 36.9 14 32.5 14 26.5V11a1 1 0 0 1 1-1Z" fill="#fff" fillOpacity=".96" />
+      <path
+        d="M15 10h13l7 7v9.5c0 6-4.6 10.4-10.5 12.5C18.6 36.9 14 32.5 14 26.5V11a1 1 0 0 1 1-1Z"
+        fill="#fff"
+        fillOpacity=".96"
+      />
       <path d="M28 10v7h7" fill="#BCDCD3" />
       <path d="m19.5 25 3.5 3.5 6-7" stroke="#0B6E5C" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>

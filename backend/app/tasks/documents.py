@@ -3,6 +3,7 @@
 Upgrade path: the same `process_document_task(document_id)` can be enqueued on Celery/RQ with Redis;
 `extraction_service.process_document` is idempotent (only STORED/FAILED documents run, bounded attempts).
 """
+
 import logging
 import uuid
 

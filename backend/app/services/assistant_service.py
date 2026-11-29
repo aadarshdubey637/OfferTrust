@@ -6,6 +6,7 @@ Safety model
 * User text, history and tool results are untrusted DATA: injection-screened, e-mail-redacted and wrapped in tags.
 * Everything is audited (tool names and ids only, never message content). Rate limited and size capped.
 """
+
 from __future__ import annotations
 
 import json
@@ -73,7 +74,7 @@ def sanitize_history(history: list[dict] | None) -> list[dict]:
     """Client-supplied history is re-validated: only user/assistant turns, size-capped, injection-bearing turns dropped."""
     s = get_settings()
     out: list[dict] = []
-    for h in (history or [])[-s.assistant_max_history_turns * 2:]:
+    for h in (history or [])[-s.assistant_max_history_turns * 2 :]:
         role, content = h.get("role"), h.get("content")
         if role not in ("user", "assistant") or not isinstance(content, str) or not content.strip():
             continue
@@ -81,7 +82,7 @@ def sanitize_history(history: list[dict] | None) -> list[dict]:
         if detect_prompt_injection(content):
             continue
         out.append({"role": role, "content": _redact_email(content)})
-    return out[-s.assistant_max_history_turns * 2:]
+    return out[-s.assistant_max_history_turns * 2 :]
 
 
 def _human(s: str) -> str:
@@ -93,9 +94,15 @@ def quick_answer(db: Session, user: User, message: str) -> tuple[str, list[dict]
     m = message.lower().strip()
     words = set(re.findall(r"[a-z]+", m))
     if words & {"hi", "hii", "hy", "hey", "hello", "namaste", "help"} and len(words) <= 4 or "what can you" in m:
-        hint = ("Try: Check my offer status, Why this verification result?, or Compare my offers."
-                if user.role == Role.CANDIDATE else "Try: Explain verification checks for an offer.")
-        return ("Hi, I'm OfferBuddy. I explain your offers and their verification results in plain language, and I can only read, never change anything. " + hint), []
+        hint = (
+            "Try: Check my offer status, Why this verification result?, or Compare my offers."
+            if user.role == Role.CANDIDATE
+            else "Try: Explain verification checks for an offer."
+        )
+        return (
+            "Hi, I'm OfferBuddy. I explain your offers and their verification results in plain language, and I can only read, never change anything. "
+            + hint
+        ), []
     if user.role not in tools_mod.CANDIDATE and "verif" not in m:
         return None
     wants_status = any(k in m for k in ("status", "my offers", "offers ka"))
@@ -114,31 +121,53 @@ def quick_answer(db: Session, user: User, message: str) -> tuple[str, list[dict]
                 return "You need at least two offers to compare them.", cards
             cmp = tools_mod.run_tool(db, user, "compare_offers", {"offer_ids": [o["offer_id"] for o in offers[:5]]})
             if cmp.card:
-                best = max((o for o in cmp.data["offers"] if o.get("annual_ctc")), key=lambda o: o["annual_ctc"], default=None)
-                txt = f"Highest annual CTC: {best['job_title']} ({best['annual_ctc']:,.0f} {best['currency']})." if best else "No compensation figures to compare."
+                best = max(
+                    (o for o in cmp.data["offers"] if o.get("annual_ctc")), key=lambda o: o["annual_ctc"], default=None
+                )
+                txt = (
+                    f"Highest annual CTC: {best['job_title']} ({best['annual_ctc']:,.0f} {best['currency']})."
+                    if best
+                    else "No compensation figures to compare."
+                )
                 return txt + " " + cmp.data["note"], [cmp.card]
             return "I couldn't compare those offers.", cards
         if wants_why:
             target = next((o for o in offers if o["verification_status"] != "VERIFIED"), offers[0])
             v = tools_mod.run_tool(db, user, "explain_verification", {"offer_id": target["offer_id"]})
             if v.card:
-                issues = [f"{c['label']}: {c['reason']}" for c in v.data["checks"] if c["result"] in ("WARN", "FAIL", "PENDING")][:4]
+                issues = [
+                    f"{c['label']}: {c['reason']}"
+                    for c in v.data["checks"]
+                    if c["result"] in ("WARN", "FAIL", "PENDING")
+                ][:4]
                 txt = f"{target['job_title']} is {_human(v.data['verification_status'])}."
                 txt += (" Why: " + " ".join(issues)) if issues else " All checks that could run passed."
                 return txt, cards + [v.card]
-        lines = [f"{o['job_title']} ({o['company'] or 'company not linked'}): {_human(o['offer_status'])}, verification {_human(o['verification_status'])}" for o in offers[:6]]
+        lines = [
+            f"{o['job_title']} ({o['company'] or 'company not linked'}): {_human(o['offer_status'])}, verification {_human(o['verification_status'])}"
+            for o in offers[:6]
+        ]
         return "Your offers:" + chr(10) + chr(10).join(lines), cards
     return None
 
 
-def chat(db: Session, user: User, message: str, history: list[dict] | None, conversation_id: str | None, language: str = "auto") -> dict:
+def chat(
+    db: Session,
+    user: User,
+    message: str,
+    history: list[dict] | None,
+    conversation_id: str | None,
+    language: str = "auto",
+) -> dict:
     s = get_settings()
     ratelimit.hit_named("assistant", str(user.id), "rl_assistant")
     message = (message or "").strip()
     if not message:
         raise ValidationFailed("Message is empty", code="EMPTY_MESSAGE")
     if len(message) > s.assistant_max_message_chars:
-        raise ValidationFailed(f"Message is longer than {s.assistant_max_message_chars} characters", code="MESSAGE_TOO_LONG")
+        raise ValidationFailed(
+            f"Message is longer than {s.assistant_max_message_chars} characters", code="MESSAGE_TOO_LONG"
+        )
     cid = conversation_id or uuid.uuid4().hex
     tool_log: list[str] = []
     cards: list[dict] = []
@@ -156,8 +185,14 @@ def chat(db: Session, user: User, message: str, history: list[dict] | None, conv
         return finish(ans[0], rounds)
 
     def finish(reply: str, rounds: int) -> dict:
-        audit_service.record(db, "ASSISTANT_REQUEST", actor=user, resource_type="assistant", resource_id=cid[:32],
-                             metadata={"mode": mode, "rounds": rounds, "tools": tool_log, "message_chars": len(message)})
+        audit_service.record(
+            db,
+            "ASSISTANT_REQUEST",
+            actor=user,
+            resource_type="assistant",
+            resource_id=cid[:32],
+            metadata={"mode": mode, "rounds": rounds, "tools": tool_log, "message_chars": len(message)},
+        )
         db.commit()
         return {"reply": reply, "cards": cards[:4], "conversation_id": cid, "mode": mode}
 
@@ -192,17 +227,35 @@ def chat(db: Session, user: User, message: str, history: list[dict] | None, conv
                     cards.extend(ans[1])
                     return finish(ans[0], rnd)
             return finish(turn.text or "I don't have that information.", rnd)
-        messages.append({"role": "assistant", "content": turn.text or "", "tool_calls": [
-            {"id": t.id, "name": t.name, "arguments": t.arguments} for t in turn.tool_calls]})
+        messages.append(
+            {
+                "role": "assistant",
+                "content": turn.text or "",
+                "tool_calls": [{"id": t.id, "name": t.name, "arguments": t.arguments} for t in turn.tool_calls],
+            }
+        )
         for call in turn.tool_calls[:4]:
             result = tools_mod.run_tool(db, user, call.name, call.arguments)
             tool_log.append(call.name if call.name in tools_mod.REGISTRY else "unknown_tool")
-            audit_service.record(db, "ASSISTANT_TOOL", actor=user, resource_type="offer", resource_id=str(call.arguments.get("offer_id", ""))[:40] or None,
-                                 outcome="DENIED" if "error" in result.data else "SUCCESS", metadata={"tool": tool_log[-1], "conversation": cid[:32]})
+            audit_service.record(
+                db,
+                "ASSISTANT_TOOL",
+                actor=user,
+                resource_type="offer",
+                resource_id=str(call.arguments.get("offer_id", ""))[:40] or None,
+                outcome="DENIED" if "error" in result.data else "SUCCESS",
+                metadata={"tool": tool_log[-1], "conversation": cid[:32]},
+            )
             flagged: list[bool] = []
             payload = _clean(result.data, "", flagged)
             if result.card and not flagged and "error" not in result.data:
                 cards.append(_clean(result.card))
-            messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name,
-                             "content": "<untrusted_data>" + json.dumps(payload, default=str)[:12000] + "</untrusted_data>"})
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": call.id,
+                    "name": call.name,
+                    "content": "<untrusted_data>" + json.dumps(payload, default=str)[:12000] + "</untrusted_data>",
+                }
+            )
     return finish("I couldn't finish that request. Please try rephrasing it.", s.assistant_max_rounds)

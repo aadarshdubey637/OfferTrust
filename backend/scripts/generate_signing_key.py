@@ -1,4 +1,5 @@
 """Print a fresh Ed25519 signing seed (base64) for CREDENTIAL_SIGNING_KEY. Store it in a secret manager."""
+
 import sys
 from pathlib import Path
 

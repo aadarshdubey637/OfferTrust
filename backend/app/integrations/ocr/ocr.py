@@ -1,4 +1,5 @@
 """OCR fallback (Tesseract via pytesseract, optional). Returns text + mean confidence in [0, 1]."""
+
 from __future__ import annotations
 
 import io
@@ -56,7 +57,7 @@ class TesseractOCR:
                 img = Image.open(io.BytesIO(pix.tobytes("png")))
                 d = self._pt.image_to_data(img, output_type=self._pt.Output.DICT)
                 words, confs = [], []
-                for w, c in zip(d["text"], d["conf"]):
+                for w, c in zip(d["text"], d["conf"], strict=False):
                     if w.strip() and float(c) >= 0:
                         words.append(w)
                         confs.append(float(c) / 100.0)

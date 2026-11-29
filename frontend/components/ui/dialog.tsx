@@ -28,7 +28,9 @@ function Header({ title, description, onClose }: Pick<Props, "title" | "descript
   return (
     <div className="mb-4 flex items-start justify-between gap-4">
       <div>
-        <h2 id="dlg-title" className="text-xl font-semibold text-ink">{title}</h2>
+        <h2 id="dlg-title" className="text-xl font-semibold text-ink">
+          {title}
+        </h2>
         {description && <p className="mt-1 text-sm text-slate">{description}</p>}
       </div>
       <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-slate hover:bg-muted">
@@ -47,7 +49,10 @@ export function Dialog({ open, onClose, title, description, children, className 
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="dlg-title"
-      className={cn("m-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-line bg-white p-0 shadow-pop", className)}
+      className={cn(
+        "m-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-line bg-white p-0 shadow-pop",
+        className,
+      )}
     >
       {open && (
         <div className="max-h-[85vh] overflow-y-auto p-6">
@@ -68,7 +73,10 @@ export function Drawer({ open, onClose, title, description, children, className 
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="dlg-title"
-      className={cn("m-0 ml-auto h-dvh max-h-none w-full max-w-md border-l border-line bg-white p-0 shadow-pop", className)}
+      className={cn(
+        "m-0 ml-auto h-dvh max-h-none w-full max-w-md border-l border-line bg-white p-0 shadow-pop",
+        className,
+      )}
     >
       {open && (
         <div className="h-full overflow-y-auto p-6">

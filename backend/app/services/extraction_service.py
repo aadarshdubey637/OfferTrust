@@ -3,6 +3,7 @@
 Original extracted values are stored once and never overwritten; candidate corrections live in
 `candidate_value`. AI output is accepted only if its quoted evidence literally appears in the document.
 """
+
 from __future__ import annotations
 
 import re
@@ -26,13 +27,39 @@ from app.utils.text import normalize_text
 from app.utils.time import utcnow
 
 FIELD_NAMES = [
-    "candidate_name", "company_legal_name", "company_display_name", "job_title", "location", "offer_reference",
-    "issue_date", "joining_date", "expiry_date", "annual_ctc", "fixed_pay", "variable_pay", "bonus", "benefits",
-    "currency", "hr_name", "hr_contact", "signatory", "offer_terms",
+    "candidate_name",
+    "company_legal_name",
+    "company_display_name",
+    "job_title",
+    "location",
+    "offer_reference",
+    "issue_date",
+    "joining_date",
+    "expiry_date",
+    "annual_ctc",
+    "fixed_pay",
+    "variable_pay",
+    "bonus",
+    "benefits",
+    "currency",
+    "hr_name",
+    "hr_contact",
+    "signatory",
+    "offer_terms",
 ]
 DATE_FIELDS = {"issue_date", "joining_date", "expiry_date"}
 NUM_FIELDS = {"annual_ctc", "fixed_pay", "variable_pay", "bonus"}
-_DATE_FORMATS = ["%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d %B, %Y", "%d.%m.%Y"]
+_DATE_FORMATS = [
+    "%d %B %Y",
+    "%d %b %Y",
+    "%B %d, %Y",
+    "%b %d, %Y",
+    "%Y-%m-%d",
+    "%d/%m/%Y",
+    "%d-%m-%Y",
+    "%d %B, %Y",
+    "%d.%m.%Y",
+]
 _CUR = r"(?:INR|USD|EUR|GBP|AED|SGD|CAD|AUD|Rs\.?|₹|\$|€|£)"
 _NAME = r"[A-Z][A-Za-z.'\- ]{1,60}"
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -63,18 +90,43 @@ RULES: dict[str, list[tuple[re.Pattern, float]]] = {
     "company_legal_name": [
         _labeled(r"Company(?: Name)?|Employer|Organi[sz]ation", r"[^\n]{2,120}", 0.9),
         (re.compile(r"(?i)position of[^\n]{2,80}? (?:at|with)[ \t]+([A-Z][^\n.,]{2,100})"), 0.75),
-        (re.compile(r"(?m)\A\s*([^\n]{2,100}(?:Ltd|Limited|Pvt|Inc|LLC|LLP|Corp|GmbH|Technologies|Solutions)[^\n]{0,20})"), 0.7),
+        (
+            re.compile(
+                r"(?m)\A\s*([^\n]{2,100}(?:Ltd|Limited|Pvt|Inc|LLC|LLP|Corp|GmbH|Technologies|Solutions)[^\n]{0,20})"
+            ),
+            0.7,
+        ),
     ],
     "job_title": [
         _labeled(r"Position|Designation|Role|Job Title|Title", r"[^\n]{2,100}", 0.9),
         (re.compile(r"(?i)position of[ \t]+([A-Z][^\n,]{2,80}?)(?:[ \t]+(?:at|with|in)\b|[,.\n])"), 0.8),
     ],
     "location": [_labeled(r"(?:Work )?Location|Place of (?:Work|Posting)|Base Location", r"[^\n]{2,100}", 0.9)],
-    "offer_reference": [_labeled(r"Ref(?:erence)?(?:[ \t]*(?:No|Number|ID)\.?)?|Offer[ \t]*(?:ID|No\.?|Reference|Number)", r"[A-Za-z0-9/_\-]{3,60}", 0.9)],
+    "offer_reference": [
+        _labeled(
+            r"Ref(?:erence)?(?:[ \t]*(?:No|Number|ID)\.?)?|Offer[ \t]*(?:ID|No\.?|Reference|Number)",
+            r"[A-Za-z0-9/_\-]{3,60}",
+            0.9,
+        )
+    ],
     "issue_date": [_labeled(r"Date of Issue|Issue Date|Offer Date|Date", r"[^\n]{6,30}", 0.85)],
-    "joining_date": [_labeled(r"Date of Joining|Joining Date|Start Date|Expected (?:Date of )?Joining", r"[^\n]{6,30}", 0.9)],
-    "expiry_date": [_labeled(r"Offer (?:valid|open) (?:until|till|through)|Valid (?:until|till)|Offer expires on|Expiry Date|Acceptance Deadline", r"[^\n]{6,30}", 0.9)],
-    "annual_ctc": [_labeled(r"Annual CTC|Total CTC|CTC|Total Annual Compensation|Annual Compensation|Total Compensation", rf"{_P}{_AMT}", 0.9)],
+    "joining_date": [
+        _labeled(r"Date of Joining|Joining Date|Start Date|Expected (?:Date of )?Joining", r"[^\n]{6,30}", 0.9)
+    ],
+    "expiry_date": [
+        _labeled(
+            r"Offer (?:valid|open) (?:until|till|through)|Valid (?:until|till)|Offer expires on|Expiry Date|Acceptance Deadline",
+            r"[^\n]{6,30}",
+            0.9,
+        )
+    ],
+    "annual_ctc": [
+        _labeled(
+            r"Annual CTC|Total CTC|CTC|Total Annual Compensation|Annual Compensation|Total Compensation",
+            rf"{_P}{_AMT}",
+            0.9,
+        )
+    ],
     "fixed_pay": [_labeled(r"Fixed (?:Pay|Compensation|Salary)|Base Salary|Annual Fixed", rf"{_P}{_AMT}", 0.9)],
     "variable_pay": [_labeled(r"Variable (?:Pay|Compensation|Component)|Performance Bonus", rf"{_P}{_AMT}", 0.9)],
     "bonus": [_labeled(r"Joining Bonus|Signing Bonus|Annual Bonus|Bonus", rf"{_P}{_AMT}", 0.9)],
@@ -107,8 +159,21 @@ def parse_amount(raw: str) -> float | None:
 
 
 def detect_currency(text: str) -> str | None:
-    table = {"INR": "INR", "RS": "INR", "₹": "INR", "USD": "USD", "$": "USD", "EUR": "EUR", "€": "EUR", "GBP": "GBP",
-             "£": "GBP", "AED": "AED", "SGD": "SGD", "CAD": "CAD", "AUD": "AUD"}
+    table = {
+        "INR": "INR",
+        "RS": "INR",
+        "₹": "INR",
+        "USD": "USD",
+        "$": "USD",
+        "EUR": "EUR",
+        "€": "EUR",
+        "GBP": "GBP",
+        "£": "GBP",
+        "AED": "AED",
+        "SGD": "SGD",
+        "CAD": "CAD",
+        "AUD": "AUD",
+    }
     m = re.search(_CUR, text, re.I)
     return table.get(m.group(0).upper().rstrip(".")) if m else None
 
@@ -149,9 +214,16 @@ def rule_extract(pages: list[PageText]) -> dict[str, Candidate]:
                 m = pattern.search(p.text)
                 if m:
                     value = m.group(1).strip().strip(",;")
-                    snippet = p.text[max(0, m.start()):min(len(p.text), m.end() + 20)].strip().replace("\n", " ")
-                    hit = Candidate(value, round(conf * (p.confidence if p.source == "OCR" else 1.0), 3), p.page,
-                                    m.start(1), m.end(1), snippet[:300], "OCR" if p.source == "OCR" else "RULE")
+                    snippet = p.text[max(0, m.start()) : min(len(p.text), m.end() + 20)].strip().replace("\n", " ")
+                    hit = Candidate(
+                        value,
+                        round(conf * (p.confidence if p.source == "OCR" else 1.0), 3),
+                        p.page,
+                        m.start(1),
+                        m.end(1),
+                        snippet[:300],
+                        "OCR" if p.source == "OCR" else "RULE",
+                    )
                     break
             if hit:
                 found[name] = hit
@@ -160,8 +232,14 @@ def rule_extract(pages: list[PageText]) -> dict[str, Candidate]:
     em = _EMAIL.search(full)
     if em:
         pg = next((p for p in pages if em.group(0) in p.text), pages[0])
-        found["hr_contact"] = Candidate(em.group(0), 0.9, pg.page, pg.text.find(em.group(0)),
-                                        pg.text.find(em.group(0)) + len(em.group(0)), em.group(0))
+        found["hr_contact"] = Candidate(
+            em.group(0),
+            0.9,
+            pg.page,
+            pg.text.find(em.group(0)),
+            pg.text.find(em.group(0)) + len(em.group(0)),
+            em.group(0),
+        )
     cur = detect_currency(" ".join(c.snippet for k, c in found.items() if k in NUM_FIELDS) or full)
     if cur:
         found["currency"] = Candidate(cur, 0.8, 1, 0, 0, "currency symbol/code near compensation")
@@ -237,11 +315,21 @@ def process_document(db: Session, doc_id: uuid.UUID) -> OfferDocument | None:
                 found = _merge_ai(found, text, analysis)
             for name, c in found.items():
                 val = _normalize_value(name, c.value)
-                db.add(ExtractedOfferField(
-                    document_id=doc.id, offer_id=doc.offer_id, field_name=name, value=val, confidence=c.confidence,
-                    source=c.source, source_page=c.page, evidence_ref=f"p{c.page}:{c.start}-{c.end}",
-                    evidence_text=c.snippet[:300], validation_state=_validate(name, val, c.confidence),
-                    confirmation_state=ConfirmationState.PENDING))
+                db.add(
+                    ExtractedOfferField(
+                        document_id=doc.id,
+                        offer_id=doc.offer_id,
+                        field_name=name,
+                        value=val,
+                        confidence=c.confidence,
+                        source=c.source,
+                        source_page=c.page,
+                        evidence_ref=f"p{c.page}:{c.start}-{c.end}",
+                        evidence_text=c.snippet[:300],
+                        validation_state=_validate(name, val, c.confidence),
+                        confirmation_state=ConfirmationState.PENDING,
+                    )
+                )
             if not hits:
                 analysis["ai_notes"] = _ai_notes(found)
             doc.analysis = analysis
@@ -259,8 +347,14 @@ def process_document(db: Session, doc_id: uuid.UUID) -> OfferDocument | None:
         db.commit()
     doc = db.get(OfferDocument, doc_id)
     offer = db.get(Offer, doc.offer_id)
-    audit_service.record(db, "DOCUMENT_PROCESSED", actor_id=None, resource_type="document", resource_id=doc.id,
-                         metadata={"status": doc.processing_status.value, "attempt": doc.processing_attempts})
+    audit_service.record(
+        db,
+        "DOCUMENT_PROCESSED",
+        actor_id=None,
+        resource_type="document",
+        resource_id=doc.id,
+        metadata={"status": doc.processing_status.value, "attempt": doc.processing_attempts},
+    )
     verification_service.run_verification(db, offer, actor=None, reason="Document processed")
     from app.services import fraud_service
 
@@ -274,7 +368,9 @@ def _ai_notes(found: dict[str, Candidate]) -> list[str]:
     provider = get_provider()
     if provider.name == "none":
         return []
-    minimal = {k: c.value for k, c in found.items() if k not in ("candidate_name", "hr_name", "hr_contact", "signatory")}
+    minimal = {
+        k: c.value for k, c in found.items() if k not in ("candidate_name", "hr_name", "hr_contact", "signatory")
+    }
     res = provider.advisory_notes(minimal)
     return [n[:300] for n in res.notes[:5]] if res else []
 
@@ -301,11 +397,22 @@ def _merge_ai(found: dict[str, Candidate], text: str, analysis: dict) -> dict[st
 
 
 # ---------- candidate confirmation ----------
-_FIELD_TO_OFFER = {"job_title": "job_title", "location": "location", "offer_reference": "offer_reference",
-                   "issue_date": "issue_date", "joining_date": "joining_date", "expiry_date": "expiry_date",
-                   "company_legal_name": "claimed_company_name", "currency": "currency"}
-_FIELD_TO_COMP = {"annual_ctc": "annual_ctc", "fixed_pay": "fixed_compensation",
-                  "variable_pay": "variable_compensation", "bonus": "bonus"}
+_FIELD_TO_OFFER = {
+    "job_title": "job_title",
+    "location": "location",
+    "offer_reference": "offer_reference",
+    "issue_date": "issue_date",
+    "joining_date": "joining_date",
+    "expiry_date": "expiry_date",
+    "company_legal_name": "claimed_company_name",
+    "currency": "currency",
+}
+_FIELD_TO_COMP = {
+    "annual_ctc": "annual_ctc",
+    "fixed_pay": "fixed_compensation",
+    "variable_pay": "variable_compensation",
+    "bonus": "bonus",
+}
 
 
 def effective_value(f: ExtractedOfferField) -> str | None:
@@ -314,22 +421,37 @@ def effective_value(f: ExtractedOfferField) -> str | None:
     return f.candidate_value if f.candidate_value is not None else f.value
 
 
-def confirm_extraction(db: Session, user: User, doc_id: uuid.UUID, decisions: list[dict], confirm_all: bool) -> OfferDocument:
+def confirm_extraction(
+    db: Session, user: User, doc_id: uuid.UUID, decisions: list[dict], confirm_all: bool
+) -> OfferDocument:
     from app.services import verification_service
 
     doc, offer = document_service.get_document_for_user(db, user, doc_id, owner_only=True)
     if offer.source != OfferSource.CANDIDATE_SUBMITTED:
         raise Forbidden("Extraction confirmation applies to candidate-submitted offers", code="NOT_CANDIDATE_OFFER")
-    if doc.processing_status not in (DocumentStatus.AWAITING_CONFIRMATION, DocumentStatus.NEEDS_REVIEW, DocumentStatus.CONFIRMED):
+    if doc.processing_status not in (
+        DocumentStatus.AWAITING_CONFIRMATION,
+        DocumentStatus.NEEDS_REVIEW,
+        DocumentStatus.CONFIRMED,
+    ):
         raise Conflict(f"Document is {doc.processing_status.value}; nothing to confirm yet", code="NOT_READY")
-    fields = {f.field_name: f for f in db.execute(select(ExtractedOfferField).where(
-        ExtractedOfferField.document_id == doc.id)).scalars()}
+    fields = {
+        f.field_name: f
+        for f in db.execute(select(ExtractedOfferField).where(ExtractedOfferField.document_id == doc.id)).scalars()
+    }
     now = utcnow()
     for d in decisions:
         f = fields.get(d["field_name"])
         if f is None and d["action"] == "CORRECT":  # candidate supplies a field the extractor missed
-            f = ExtractedOfferField(document_id=doc.id, offer_id=offer.id, field_name=d["field_name"], value=None,
-                                    confidence=0.0, source="CANDIDATE", validation_state=FieldValidationState.NEEDS_CONFIRMATION)
+            f = ExtractedOfferField(
+                document_id=doc.id,
+                offer_id=offer.id,
+                field_name=d["field_name"],
+                value=None,
+                confidence=0.0,
+                source="CANDIDATE",
+                validation_state=FieldValidationState.NEEDS_CONFIRMATION,
+            )
             db.add(f)
             fields[d["field_name"]] = f
         if f is None:
@@ -356,8 +478,14 @@ def confirm_extraction(db: Session, user: User, doc_id: uuid.UUID, decisions: li
     pending = [f for f in fields.values() if f.confirmation_state == ConfirmationState.PENDING]
     if not pending and doc.processing_status != DocumentStatus.CONFIRMED:
         document_service.set_doc_status(doc, DocumentStatus.CONFIRMED)
-    audit_service.record(db, "EXTRACTION_CONFIRM", actor=user, resource_type="document", resource_id=doc.id,
-                         metadata={"decisions": len(decisions), "pending": len(pending)})
+    audit_service.record(
+        db,
+        "EXTRACTION_CONFIRM",
+        actor=user,
+        resource_type="document",
+        resource_id=doc.id,
+        metadata={"decisions": len(decisions), "pending": len(pending)},
+    )
     _auto_link_org(db, offer, fields)
     verification_service.run_verification(db, offer, actor=user, reason="Candidate confirmed extracted fields")
     db.commit()
@@ -403,7 +531,11 @@ def _auto_link_org(db: Session, offer: Offer, fields: dict[str, ExtractedOfferFi
     if offer.organization_id or offer.source != OfferSource.CANDIDATE_SUBMITTED:
         return
     f = fields.get("company_legal_name")
-    val = effective_value(f) if f and f.confirmation_state in (ConfirmationState.CONFIRMED, ConfirmationState.CORRECTED) else None
+    val = (
+        effective_value(f)
+        if f and f.confirmation_state in (ConfirmationState.CONFIRMED, ConfirmationState.CORRECTED)
+        else None
+    )
     if not val:
         return
     norm = normalize_text(val)

@@ -8,7 +8,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, JSONType, UTCDateTime, enum_col, uuid_pk
 from app.models.enums import (
-    CheckResult,
     ConsentStatus,
     CredentialStatus,
 )
@@ -22,7 +21,9 @@ class OfferCredential(Base):
     offer_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("offers.id"), index=True)
     organization_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("organizations.id"), index=True)
     offer_version: Mapped[int] = mapped_column(Integer)
-    status: Mapped[CredentialStatus] = mapped_column(enum_col(CredentialStatus), default=CredentialStatus.ACTIVE, index=True)
+    status: Mapped[CredentialStatus] = mapped_column(
+        enum_col(CredentialStatus), default=CredentialStatus.ACTIVE, index=True
+    )
     payload: Mapped[dict] = mapped_column(JSONType)  # the signed, public-safe credential body
     record_hash: Mapped[str] = mapped_column(String(64))
     document_hash: Mapped[str | None] = mapped_column(String(64))

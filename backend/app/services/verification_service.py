@@ -4,6 +4,7 @@ Every signal is a separate OfferVerificationCheck row. The aggregate status is c
 (`aggregate`) – never by AI. VERIFIED requires: verified organization + issuer confirmation/issuance
 + document/record integrity + no unacknowledged warnings. Admins cannot set VERIFIED directly.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -49,7 +50,15 @@ TRANSITIONS[V.REJECTED] = {V.NEEDS_REVIEW, V.EVIDENCE_REVIEW, V.DISPUTED}
 TRANSITIONS[V.DISPUTED] = {V.NEEDS_REVIEW, V.EVIDENCE_REVIEW, V.REJECTED}
 STICKY = {V.REJECTED, V.DISPUTED}  # automation may not leave these; an authorised admin must
 NEGATIVE_LIFECYCLE = {OfferStatus.WITHDRAWN, OfferStatus.EXPIRED, OfferStatus.DECLINED}
-CANDIDATE_PRIVATE_CHECKS = {CheckType.DOCUMENT_FORENSICS, CheckType.SENDER_IDENTITY, CheckType.ENTITY_FLAG, CheckType.DUPLICATE, CheckType.INCONSISTENCY, CheckType.PROMPT_INJECTION, CheckType.AI_ADVISORY}
+CANDIDATE_PRIVATE_CHECKS = {
+    CheckType.DOCUMENT_FORENSICS,
+    CheckType.SENDER_IDENTITY,
+    CheckType.ENTITY_FLAG,
+    CheckType.DUPLICATE,
+    CheckType.INCONSISTENCY,
+    CheckType.PROMPT_INJECTION,
+    CheckType.AI_ADVISORY,
+}
 
 Check = tuple[CheckType, CheckResult, str, str, dict]  # type, result, source, explanation, details
 
@@ -61,22 +70,42 @@ def _chk(t: CheckType, r: CheckResult, src: str, why: str, details: dict | None 
 # ---------- individual signals ----------
 def _org_check(db: Session, offer: Offer) -> Check:
     if not offer.organization_id:
-        return _chk(CheckType.ORGANIZATION_IDENTITY, CheckResult.UNKNOWN, "SYSTEM", "No organization is linked to this offer")
+        return _chk(
+            CheckType.ORGANIZATION_IDENTITY, CheckResult.UNKNOWN, "SYSTEM", "No organization is linked to this offer"
+        )
     org = db.get(Organization, offer.organization_id)
     eff = effective_org_verification(org)
     if eff == OrgVerificationStatus.VERIFIED:
         return _chk(CheckType.ORGANIZATION_IDENTITY, CheckResult.PASS, "SYSTEM", "Issuer organization is verified")
     if eff == OrgVerificationStatus.PENDING:
-        return _chk(CheckType.ORGANIZATION_IDENTITY, CheckResult.PENDING, "SYSTEM", "Issuer organization verification is pending")
-    return _chk(CheckType.ORGANIZATION_IDENTITY, CheckResult.UNKNOWN, "SYSTEM",
-                f"Issuer organization is not verified ({eff.value})")
+        return _chk(
+            CheckType.ORGANIZATION_IDENTITY,
+            CheckResult.PENDING,
+            "SYSTEM",
+            "Issuer organization verification is pending",
+        )
+    return _chk(
+        CheckType.ORGANIZATION_IDENTITY,
+        CheckResult.UNKNOWN,
+        "SYSTEM",
+        f"Issuer organization is not verified ({eff.value})",
+    )
 
 
 def _latest_confirmation(db: Session, offer: Offer) -> IssuerConfirmation | None:
-    return db.execute(select(IssuerConfirmation).where(
-        IssuerConfirmation.offer_id == offer.id, IssuerConfirmation.offer_version == offer.version,
-        IssuerConfirmation.organization_id == offer.organization_id)
-        .order_by(IssuerConfirmation.created_at.desc())).scalars().first()
+    return (
+        db.execute(
+            select(IssuerConfirmation)
+            .where(
+                IssuerConfirmation.offer_id == offer.id,
+                IssuerConfirmation.offer_version == offer.version,
+                IssuerConfirmation.organization_id == offer.organization_id,
+            )
+            .order_by(IssuerConfirmation.created_at.desc())
+        )
+        .scalars()
+        .first()
+    )
 
 
 def _issuer_check(db: Session, offer: Offer) -> Check:
@@ -87,13 +116,20 @@ def _issuer_check(db: Session, offer: Offer) -> Check:
         m = get_membership(db, offer.organization_id, offer.created_by)
         if m is None or "ISSUE_OFFERS" not in (m.permissions or []):
             return _chk(T, CheckResult.WARN, "SYSTEM", "Issuing member no longer holds issuing authority")
-        return _chk(T, CheckResult.PASS, "ISSUER", "Offer was issued through the platform by an authorized organization member")
+        return _chk(
+            T, CheckResult.PASS, "ISSUER", "Offer was issued through the platform by an authorized organization member"
+        )
     conf = _latest_confirmation(db, offer)
     if conf is None:
         return _chk(T, CheckResult.PENDING, "SYSTEM", "Awaiting confirmation from the issuing organization")
     if conf.result == "CONFIRMED":
-        return _chk(T, CheckResult.PASS, "ISSUER", "Authorized organization member confirmed this offer",
-                    {"confirmed_at": conf.created_at.isoformat()})
+        return _chk(
+            T,
+            CheckResult.PASS,
+            "ISSUER",
+            "Authorized organization member confirmed this offer",
+            {"confirmed_at": conf.created_at.isoformat()},
+        )
     if conf.result == "DENIED":
         return _chk(T, CheckResult.FAIL, "ISSUER", "The issuing organization denied issuing this offer")
     return _chk(T, CheckResult.WARN, "ISSUER", "The issuing organization could not confirm this offer")
@@ -122,9 +158,20 @@ def _reference_check(db: Session, offer: Offer) -> Check:
         if _norm(a) != _norm(v):
             mism.append(f)
     if mism:
-        return _chk(T, CheckResult.WARN, "ISSUER", "Issuer-asserted fields differ from the submitted offer", {"mismatched_fields": mism})
-    return _chk(T, CheckResult.PASS, "ISSUER", "Issuer-asserted fields match the submitted offer",
-                {"compared_fields": sorted(conf.confirmed_fields)})
+        return _chk(
+            T,
+            CheckResult.WARN,
+            "ISSUER",
+            "Issuer-asserted fields differ from the submitted offer",
+            {"mismatched_fields": mism},
+        )
+    return _chk(
+        T,
+        CheckResult.PASS,
+        "ISSUER",
+        "Issuer-asserted fields match the submitted offer",
+        {"compared_fields": sorted(conf.confirmed_fields)},
+    )
 
 
 def _name_match(a: str, b: str) -> bool:
@@ -168,8 +215,13 @@ def _integrity_check(db: Session, offer: Offer, docs: list[OfferDocument]) -> Ch
                 ok = False
             if not ok:
                 return _chk(T, CheckResult.FAIL, "SYSTEM", "Stored document no longer matches its recorded hash")
-        return _chk(T, CheckResult.PASS, "SYSTEM", "Stored document(s) match their recorded SHA-256 hashes",
-                    {"basis": "DOCUMENT", "documents": len(docs)})
+        return _chk(
+            T,
+            CheckResult.PASS,
+            "SYSTEM",
+            "Stored document(s) match their recorded SHA-256 hashes",
+            {"basis": "DOCUMENT", "documents": len(docs)},
+        )
     if offer.source == OfferSource.ISSUER_ISSUED:
         if offer.record_hash and offer.record_hash == compute_record_hash(offer):
             return _chk(T, CheckResult.PASS, "SYSTEM", "Offer record matches its recorded hash", {"basis": "RECORD"})
@@ -181,9 +233,22 @@ def _duplicate_check(db: Session, offer: Offer) -> Check:
     T = CheckType.DUPLICATE
     sig = duplicate_service.public_signal(duplicate_service.classify(db, offer))
     st = sig["duplicate_status"]
-    res = (CheckResult.UNKNOWN if st == "NOT_ANALYZED" else CheckResult.PASS if st == "NONE"
-           else CheckResult.WARN if sig["requires_review"] else CheckResult.INFO)
-    return _chk(T, res, "RULE", sig["privacy_safe_message"], {k: sig[k] for k in ("duplicate_status", "requires_review", "match_count")})
+    res = (
+        CheckResult.UNKNOWN
+        if st == "NOT_ANALYZED"
+        else CheckResult.PASS
+        if st == "NONE"
+        else CheckResult.WARN
+        if sig["requires_review"]
+        else CheckResult.INFO
+    )
+    return _chk(
+        T,
+        res,
+        "RULE",
+        sig["privacy_safe_message"],
+        {k: sig[k] for k in ("duplicate_status", "requires_review", "match_count")},
+    )
 
 
 def _inconsistency_check(db: Session, offer: Offer, fields: dict[str, str], docs: list[OfferDocument]) -> Check:
@@ -196,13 +261,19 @@ def _inconsistency_check(db: Session, offer: Offer, fields: dict[str, str], docs
         except ValueError:
             return None
 
-    iss, join, exp = d("issue_date") or offer.issue_date, d("joining_date") or offer.joining_date, d("expiry_date") or offer.expiry_date
+    iss, join, exp = (
+        d("issue_date") or offer.issue_date,
+        d("joining_date") or offer.joining_date,
+        d("expiry_date") or offer.expiry_date,
+    )
     if iss and join and join < iss:
         issues.append("JOINING_BEFORE_ISSUE")
     if iss and exp and exp < iss:
         issues.append("EXPIRY_BEFORE_ISSUE")
     try:
-        fixed, var, ctc = (float(fields[k]) if k in fields else None for k in ("fixed_pay", "variable_pay", "annual_ctc"))
+        fixed, var, ctc = (
+            float(fields[k]) if k in fields else None for k in ("fixed_pay", "variable_pay", "annual_ctc")
+        )
         if ctc and fixed is not None and (fixed + (var or 0)) > ctc * 1.01:
             issues.append("COMPONENTS_EXCEED_TOTAL_CTC")
     except ValueError:
@@ -214,8 +285,12 @@ def _inconsistency_check(db: Session, offer: Offer, fields: dict[str, str], docs
         if doc_name and not any(n and (n in doc_name or doc_name in n) for n in names):
             issues.append("COMPANY_NAME_MISMATCH")
     for name, attr in (("job_title", "job_title"), ("offer_reference", "offer_reference")):
-        if name in fields and getattr(offer, attr) and _norm(fields[name]) != _norm(getattr(offer, attr)) \
-                and offer.source == OfferSource.ISSUER_ISSUED:
+        if (
+            name in fields
+            and getattr(offer, attr)
+            and _norm(fields[name]) != _norm(getattr(offer, attr))
+            and offer.source == OfferSource.ISSUER_ISSUED
+        ):
             issues.append(f"{name.upper()}_MISMATCH")
     if docs and not {"job_title", "company_legal_name"} <= set(fields):
         issues.append("KEY_FIELDS_MISSING")
@@ -226,8 +301,22 @@ def _inconsistency_check(db: Session, offer: Offer, fields: dict[str, str], docs
     return _chk(T, CheckResult.PASS, "RULE", "No consistency issues detected by rules")
 
 
-FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "yahoo.in", "outlook.com", "hotmail.com", "live.com", "proton.me", "protonmail.com",
-             "icloud.com", "rediffmail.com", "aol.com", "mail.com", "yandex.com"}
+FREE_MAIL = {
+    "gmail.com",
+    "googlemail.com",
+    "yahoo.com",
+    "yahoo.in",
+    "outlook.com",
+    "hotmail.com",
+    "live.com",
+    "proton.me",
+    "protonmail.com",
+    "icloud.com",
+    "rediffmail.com",
+    "aol.com",
+    "mail.com",
+    "yandex.com",
+}
 
 
 def _forensics_check(docs: list[OfferDocument]) -> Check:
@@ -239,12 +328,27 @@ def _forensics_check(docs: list[OfferDocument]) -> Check:
         return _chk(T, CheckResult.UNKNOWN, "RULE", "Forensic analysis has not run yet")
     sigs = [s for f in analysed for s in f.get("signals", [])]
     strong = [s for s in sigs if s["severity"] in ("MEDIUM", "HIGH")]
-    det = {"signals": [{"code": s["code"], "severity": s["severity"], "message": s["message"]} for s in sigs], "analysis_version": analysed[0].get("version")}
+    det = {
+        "signals": [{"code": s["code"], "severity": s["severity"], "message": s["message"]} for s in sigs],
+        "analysis_version": analysed[0].get("version"),
+    }
     if strong:
-        return _chk(T, CheckResult.WARN, "RULE", "The PDF shows signs that it may have been edited or altered; a reviewer should look at it", det)
+        return _chk(
+            T,
+            CheckResult.WARN,
+            "RULE",
+            "The PDF shows signs that it may have been edited or altered; a reviewer should look at it",
+            det,
+        )
     if sigs:
         return _chk(T, CheckResult.INFO, "RULE", "Minor file-history observations (not suspicious on their own)", det)
-    return _chk(T, CheckResult.PASS, "RULE", "No editing or concealment signals found in the PDF structure (this is not proof of authenticity)", det)
+    return _chk(
+        T,
+        CheckResult.PASS,
+        "RULE",
+        "No editing or concealment signals found in the PDF structure (this is not proof of authenticity)",
+        det,
+    )
 
 
 def _sender_check(db: Session, offer: Offer, fields: dict[str, str], docs: list[OfferDocument]) -> Check:
@@ -259,7 +363,13 @@ def _sender_check(db: Session, offer: Offer, fields: dict[str, str], docs: list[
     org = db.get(Organization, offer.organization_id) if offer.organization_id else None
     det: dict = {"contact_domain": domain}
     if domain in FREE_MAIL:
-        return _chk(T, CheckResult.WARN, "RULE", "The letter's HR contact uses a free personal email domain, which genuine employers rarely use", det)
+        return _chk(
+            T,
+            CheckResult.WARN,
+            "RULE",
+            "The letter's HR contact uses a free personal email domain, which genuine employers rarely use",
+            det,
+        )
     if org is None:
         return _chk(T, CheckResult.UNKNOWN, "RULE", "No linked organization to compare the contact domain with", det)
     issues, ok = [], False
@@ -280,7 +390,11 @@ def _sender_check(db: Session, offer: Offer, fields: dict[str, str], docs: list[
             det["registry"] = "NOT_FOUND"
         else:
             status_ok = str(rec.get("status", "ACTIVE")).upper() == "ACTIVE"
-            name_ok = not rec.get("legal_name") or normalize_text(str(rec["legal_name"])) in (org.normalized_name, _norm(org.display_name))                 or org.normalized_name in normalize_text(str(rec["legal_name"]))
+            name_ok = (
+                not rec.get("legal_name")
+                or normalize_text(str(rec["legal_name"])) in (org.normalized_name, _norm(org.display_name))
+                or org.normalized_name in normalize_text(str(rec["legal_name"]))
+            )
             det["registry"] = "MATCH" if (status_ok and name_ok) else "MISMATCH"
             if not status_ok or not name_ok:
                 issues.append("The registry record does not match this organization or is not active")
@@ -289,7 +403,9 @@ def _sender_check(db: Session, offer: Offer, fields: dict[str, str], docs: list[
     if issues:
         return _chk(T, CheckResult.WARN, "RULE", "; ".join(issues), det)
     if ok:
-        return _chk(T, CheckResult.PASS, "RULE", "The contact email domain matches the organization's registered domain", det)
+        return _chk(
+            T, CheckResult.PASS, "RULE", "The contact email domain matches the organization's registered domain", det
+        )
     return _chk(T, CheckResult.UNKNOWN, "RULE", "The organization has no registered domain to compare with", det)
 
 
@@ -301,12 +417,21 @@ def _flag_check(db: Session, offer: Offer) -> Check:
         refs.append(("ORGANIZATION", str(offer.organization_id)))
     n = 0
     for etype, ref in refs:
-        n += len(db.execute(select(EntityFlag.id).where(EntityFlag.entity_type == etype, EntityFlag.entity_ref == ref,
-                                                        EntityFlag.active.is_(True))).all())
+        n += len(
+            db.execute(
+                select(EntityFlag.id).where(
+                    EntityFlag.entity_type == etype, EntityFlag.entity_ref == ref, EntityFlag.active.is_(True)
+                )
+            ).all()
+        )
     if n:
-        return _chk(CheckType.ENTITY_FLAG, CheckResult.WARN, "SYSTEM",
-                    "An active evidence-based flag applies to a party of this offer; details are restricted to reviewers",
-                    {"active_flags": n})
+        return _chk(
+            CheckType.ENTITY_FLAG,
+            CheckResult.WARN,
+            "SYSTEM",
+            "An active evidence-based flag applies to a party of this offer; details are restricted to reviewers",
+            {"active_flags": n},
+        )
     return _chk(CheckType.ENTITY_FLAG, CheckResult.PASS, "SYSTEM", "No active flags")
 
 
@@ -314,26 +439,49 @@ def _injection_check(docs: list[OfferDocument]) -> Check:
     T = CheckType.PROMPT_INJECTION
     hits = sorted({h for d in docs for h in ((d.analysis or {}).get("injection_hits") or [])})
     if hits:
-        return _chk(T, CheckResult.WARN, "RULE", "Document text contains instruction-like content aimed at automated systems; AI was not used",
-                    {"hit_count": len(hits)})
-    return _chk(T, CheckResult.PASS if docs else CheckResult.UNKNOWN, "RULE", "No instruction-injection patterns found" if docs else "No document")
+        return _chk(
+            T,
+            CheckResult.WARN,
+            "RULE",
+            "Document text contains instruction-like content aimed at automated systems; AI was not used",
+            {"hit_count": len(hits)},
+        )
+    return _chk(
+        T,
+        CheckResult.PASS if docs else CheckResult.UNKNOWN,
+        "RULE",
+        "No instruction-injection patterns found" if docs else "No document",
+    )
 
 
 def _advisory_check(docs: list[OfferDocument]) -> Check | None:
     notes = [n for d in docs for n in ((d.analysis or {}).get("ai_notes") or [])]
     if not notes:
         return None
-    return _chk(CheckType.AI_ADVISORY, CheckResult.INFO, "AI", "AI-generated observations (advisory only, never used to decide status)",
-                {"notes": notes[:5]})
+    return _chk(
+        CheckType.AI_ADVISORY,
+        CheckResult.INFO,
+        "AI",
+        "AI-generated observations (advisory only, never used to decide status)",
+        {"notes": notes[:5]},
+    )
 
 
 def compute_checks(db: Session, offer: Offer) -> list[Check]:
     docs = list(db.execute(select(OfferDocument).where(OfferDocument.offer_id == offer.id)).scalars())
     fields = _effective_fields(db, offer)
     checks = [
-        _org_check(db, offer), _issuer_check(db, offer), _reference_check(db, offer), _candidate_check(db, offer, fields),
-        _integrity_check(db, offer, docs), _duplicate_check(db, offer), _inconsistency_check(db, offer, fields, docs),
-        _injection_check(docs), _flag_check(db, offer), _forensics_check(docs), _sender_check(db, offer, fields, docs),
+        _org_check(db, offer),
+        _issuer_check(db, offer),
+        _reference_check(db, offer),
+        _candidate_check(db, offer, fields),
+        _integrity_check(db, offer, docs),
+        _duplicate_check(db, offer),
+        _inconsistency_check(db, offer, fields, docs),
+        _injection_check(docs),
+        _flag_check(db, offer),
+        _forensics_check(docs),
+        _sender_check(db, offer, fields, docs),
         _chk(CheckType.LIFECYCLE, CheckResult.INFO, "SYSTEM", f"Lifecycle status: {offer.current_offer_status.value}"),
     ]
     adv = _advisory_check(docs)
@@ -350,8 +498,11 @@ def compute_checks(db: Session, offer: Offer) -> list[Check]:
 
 
 def aggregate(checks: dict[CheckType, CheckResult]) -> tuple[V, str]:
-    org, iss, integ = (checks[CheckType.ORGANIZATION_IDENTITY], checks[CheckType.ISSUER_CONFIRMATION],
-                       checks[CheckType.DOCUMENT_INTEGRITY])
+    org, iss, integ = (
+        checks[CheckType.ORGANIZATION_IDENTITY],
+        checks[CheckType.ISSUER_CONFIRMATION],
+        checks[CheckType.DOCUMENT_INTEGRITY],
+    )
     P = CheckResult.PASS
     if iss == CheckResult.FAIL:
         return V.REJECTED, "Issuing organization denied the offer"
@@ -372,16 +523,43 @@ def aggregate(checks: dict[CheckType, CheckResult]) -> tuple[V, str]:
 
 
 # ---------- status transitions ----------
-def _event(db: Session, offer: Offer, event_type: str, actor: User | None, *, prev=None, new=None, reason=None, evidence=None) -> None:
-    audit = audit_service.record(db, f"VERIFICATION_{event_type}", actor=actor, resource_type="offer", resource_id=offer.id,
-                                 metadata={"previous": prev, "new": new})
-    db.add(OfferVerificationEvent(offer_id=offer.id, event_type=event_type, previous_status=prev, new_status=new,
-                                  actor_id=actor.id if actor else None, actor_type="USER" if actor else "SYSTEM",
-                                  organization_id=offer.organization_id, reason=reason, evidence=evidence, audit_id=audit.id))
+def _event(
+    db: Session, offer: Offer, event_type: str, actor: User | None, *, prev=None, new=None, reason=None, evidence=None
+) -> None:
+    audit = audit_service.record(
+        db,
+        f"VERIFICATION_{event_type}",
+        actor=actor,
+        resource_type="offer",
+        resource_id=offer.id,
+        metadata={"previous": prev, "new": new},
+    )
+    db.add(
+        OfferVerificationEvent(
+            offer_id=offer.id,
+            event_type=event_type,
+            previous_status=prev,
+            new_status=new,
+            actor_id=actor.id if actor else None,
+            actor_type="USER" if actor else "SYSTEM",
+            organization_id=offer.organization_id,
+            reason=reason,
+            evidence=evidence,
+            audit_id=audit.id,
+        )
+    )
 
 
-def set_status(db: Session, offer: Offer, new: V, actor: User | None, reason: str, *, evidence: dict | None = None,
-               event_type: str = "STATUS_CHANGED") -> bool:
+def set_status(
+    db: Session,
+    offer: Offer,
+    new: V,
+    actor: User | None,
+    reason: str,
+    *,
+    evidence: dict | None = None,
+    event_type: str = "STATUS_CHANGED",
+) -> bool:
     prev = offer.verification_status
     if new == prev:
         return False
@@ -394,29 +572,62 @@ def set_status(db: Session, offer: Offer, new: V, actor: User | None, reason: st
 
         credential_service.revoke_for_offer(db, offer, "VERIFICATION_REJECTED", actor, reason)
     if new == V.VERIFIED or prev == V.VERIFIED:
-        notification_service.notify(db, offer.candidate_id, "VERIFICATION_STATUS", f"Offer verification is now {new.value}",
-                                    resource_type="offer", resource_id=offer.id)
+        notification_service.notify(
+            db,
+            offer.candidate_id,
+            "VERIFICATION_STATUS",
+            f"Offer verification is now {new.value}",
+            resource_type="offer",
+            resource_id=offer.id,
+        )
     return True
 
 
 def mark_processing(db: Session, offer: Offer) -> None:
-    if offer.verification_status in (V.PENDING, V.UNCONFIRMED, V.NEEDS_REVIEW, V.ISSUER_CONFIRMATION_PENDING, V.PARTIALLY_VERIFIED):
+    if offer.verification_status in (
+        V.PENDING,
+        V.UNCONFIRMED,
+        V.NEEDS_REVIEW,
+        V.ISSUER_CONFIRMATION_PENDING,
+        V.PARTIALLY_VERIFIED,
+    ):
         set_status(db, offer, V.PROCESSING, None, "Document processing started")
 
 
 def run_verification(db: Session, offer: Offer, actor: User | None, reason: str) -> V:
     run_id = uuid.uuid4()
     checks = compute_checks(db, offer)
-    db.execute(update(OfferVerificationCheck).where(OfferVerificationCheck.offer_id == offer.id,
-                                                    OfferVerificationCheck.is_current.is_(True)).values(is_current=False))
+    db.execute(
+        update(OfferVerificationCheck)
+        .where(OfferVerificationCheck.offer_id == offer.id, OfferVerificationCheck.is_current.is_(True))
+        .values(is_current=False)
+    )
     for t, r, src, why, det in checks:
-        db.add(OfferVerificationCheck(offer_id=offer.id, check_type=t, result=r, source=src, explanation=why,
-                                      details=det, run_id=run_id, is_current=True))
+        db.add(
+            OfferVerificationCheck(
+                offer_id=offer.id,
+                check_type=t,
+                result=r,
+                source=src,
+                explanation=why,
+                details=det,
+                run_id=run_id,
+                is_current=True,
+            )
+        )
     summary = {t: r for t, r, *_ in checks}
     target, why = aggregate(summary)
     prev = offer.verification_status
-    _event(db, offer, "CHECKS_RUN", actor, prev=prev.value, new=prev.value, reason=reason,
-           evidence={"summary": {t.value: r.value for t, r in summary.items()}})
+    _event(
+        db,
+        offer,
+        "CHECKS_RUN",
+        actor,
+        prev=prev.value,
+        new=prev.value,
+        reason=reason,
+        evidence={"summary": {t.value: r.value for t, r in summary.items()}},
+    )
     if prev in STICKY and target != prev:
         return prev  # automation never overrides a REJECTED/DISPUTED outcome
     if target != prev and target in TRANSITIONS[prev]:
@@ -425,29 +636,69 @@ def run_verification(db: Session, offer: Offer, actor: User | None, reason: str)
 
 
 # ---------- issuer confirmation ----------
-def issuer_confirm(db: Session, user: User, offer_id: uuid.UUID, result: str, confirmed_fields: dict | None,
-                   reason: str | None, evidence_refs: list[str]) -> Offer:
+def issuer_confirm(
+    db: Session,
+    user: User,
+    offer_id: uuid.UUID,
+    result: str,
+    confirmed_fields: dict | None,
+    reason: str | None,
+    evidence_refs: list[str],
+) -> Offer:
     offer = db.get(Offer, offer_id)
     if offer is None or not offer.organization_id or not get_membership(db, offer.organization_id, user.id):
         raise NotFound("Offer not found")
     require_member(db, offer.organization_id, user, "CONFIRM_OFFERS")
     if offer.source == OfferSource.ISSUER_ISSUED:
-        raise Conflict("Offers issued through the platform are already issuer-originated", code="ALREADY_ISSUER_ORIGINATED")
+        raise Conflict(
+            "Offers issued through the platform are already issuer-originated", code="ALREADY_ISSUER_ORIGINATED"
+        )
     org = db.get(Organization, offer.organization_id)
     if not org_is_verified(org):
         raise Forbidden("Only a verified organization can confirm offers", code="ORG_NOT_VERIFIED")
     allowed = {"job_title", "offer_reference", "issue_date", "joining_date", "candidate_name", "location", "department"}
     cf = {k: v for k, v in (confirmed_fields or {}).items() if k in allowed}
     if result == "CONFIRMED" and not cf:
-        raise ValidationFailed("Confirming requires at least one asserted field to compare", code="CONFIRMED_FIELDS_REQUIRED")
-    db.add(IssuerConfirmation(offer_id=offer.id, organization_id=org.id, member_id=user.id, offer_version=offer.version,
-                              result=result, confirmed_fields=cf, evidence={"refs": evidence_refs[:20]}, reason=reason))
+        raise ValidationFailed(
+            "Confirming requires at least one asserted field to compare", code="CONFIRMED_FIELDS_REQUIRED"
+        )
+    db.add(
+        IssuerConfirmation(
+            offer_id=offer.id,
+            organization_id=org.id,
+            member_id=user.id,
+            offer_version=offer.version,
+            result=result,
+            confirmed_fields=cf,
+            evidence={"refs": evidence_refs[:20]},
+            reason=reason,
+        )
+    )
     db.flush()
-    _event(db, offer, "ISSUER_CONFIRMATION", user, prev=offer.verification_status.value, new=offer.verification_status.value,
-           reason=reason, evidence={"result": result, "fields": sorted(cf), "refs": evidence_refs[:20],
-                                    "organization_id": str(org.id), "offer_version": offer.version})
-    notification_service.notify(db, offer.candidate_id, "ISSUER_CONFIRMATION", f"Issuer response: {result}",
-                                resource_type="offer", resource_id=offer.id)
+    _event(
+        db,
+        offer,
+        "ISSUER_CONFIRMATION",
+        user,
+        prev=offer.verification_status.value,
+        new=offer.verification_status.value,
+        reason=reason,
+        evidence={
+            "result": result,
+            "fields": sorted(cf),
+            "refs": evidence_refs[:20],
+            "organization_id": str(org.id),
+            "offer_version": offer.version,
+        },
+    )
+    notification_service.notify(
+        db,
+        offer.candidate_id,
+        "ISSUER_CONFIRMATION",
+        f"Issuer response: {result}",
+        resource_type="offer",
+        resource_id=offer.id,
+    )
     run_verification(db, offer, actor=user, reason=f"Issuer confirmation: {result}")
     db.commit()
     return offer
@@ -470,27 +721,62 @@ def get_verification(db: Session, user: User, offer_id: uuid.UUID) -> dict:
 
     offer = offer_service.load_offer_for_user(db, user, offer_id)
     is_candidate_view = offer.candidate_id == user.id or is_admin(user)
-    rows = db.execute(select(OfferVerificationCheck).where(OfferVerificationCheck.offer_id == offer.id,
-                      OfferVerificationCheck.is_current.is_(True)).order_by(OfferVerificationCheck.check_type)).scalars().all()
-    checks = [{"check_type": r.check_type.value, "result": r.result.value, "source": r.source,
-               "explanation": r.explanation, "details": r.details, "checked_at": r.created_at}
-              for r in rows if is_candidate_view or r.check_type not in CANDIDATE_PRIVATE_CHECKS]
+    rows = (
+        db.execute(
+            select(OfferVerificationCheck)
+            .where(OfferVerificationCheck.offer_id == offer.id, OfferVerificationCheck.is_current.is_(True))
+            .order_by(OfferVerificationCheck.check_type)
+        )
+        .scalars()
+        .all()
+    )
+    checks = [
+        {
+            "check_type": r.check_type.value,
+            "result": r.result.value,
+            "source": r.source,
+            "explanation": r.explanation,
+            "details": r.details,
+            "checked_at": r.created_at,
+        }
+        for r in rows
+        if is_candidate_view or r.check_type not in CANDIDATE_PRIVATE_CHECKS
+    ]
     eligible, reasons = credential_eligibility(db, offer)
-    return {"offer_id": offer.id, "offertrust_id": offer.offertrust_id,
-            "verification_status": offer.verification_status, "lifecycle_status": offer.current_offer_status,
-            "checks": checks, "credential_eligible": eligible, "credential_ineligibility_reasons": reasons,
-            "duplicate": duplicate_service.public_signal(duplicate_service.classify(db, offer)) if is_candidate_view else None}
+    return {
+        "offer_id": offer.id,
+        "offertrust_id": offer.offertrust_id,
+        "verification_status": offer.verification_status,
+        "lifecycle_status": offer.current_offer_status,
+        "checks": checks,
+        "credential_eligible": eligible,
+        "credential_ineligibility_reasons": reasons,
+        "duplicate": duplicate_service.public_signal(duplicate_service.classify(db, offer))
+        if is_candidate_view
+        else None,
+    }
 
 
 # ---------- admin ----------
-def admin_review(db: Session, admin: User, offer_id: uuid.UUID, decision: str, reason: str, acknowledge: list[str]) -> Offer:
+def admin_review(
+    db: Session, admin: User, offer_id: uuid.UUID, decision: str, reason: str, acknowledge: list[str]
+) -> Offer:
     offer = db.get(Offer, offer_id)
     if offer is None:
         raise NotFound("Offer not found")
     if decision == "ACKNOWLEDGE_WARNINGS":
-        valid = {t.value for t in (CheckType.DUPLICATE, CheckType.INCONSISTENCY, CheckType.PROMPT_INJECTION,
-                                    CheckType.CANDIDATE_MATCH, CheckType.OFFER_REFERENCE, CheckType.DOCUMENT_FORENSICS,
-                                    CheckType.SENDER_IDENTITY)}
+        valid = {
+            t.value
+            for t in (
+                CheckType.DUPLICATE,
+                CheckType.INCONSISTENCY,
+                CheckType.PROMPT_INJECTION,
+                CheckType.CANDIDATE_MATCH,
+                CheckType.OFFER_REFERENCE,
+                CheckType.DOCUMENT_FORENSICS,
+                CheckType.SENDER_IDENTITY,
+            )
+        }
         bad = set(acknowledge) - valid
         if not acknowledge or bad:
             raise ValidationFailed(f"acknowledge must list check types from {sorted(valid)}", code="INVALID_ACK")
@@ -498,8 +784,16 @@ def admin_review(db: Session, admin: User, offer_id: uuid.UUID, decision: str, r
         for t in acknowledge:
             ov[t] = {"by": str(admin.id), "at": utcnow().isoformat(), "reason": reason[:300]}
         offer.review_overrides = ov
-        _event(db, offer, "WARNINGS_ACKNOWLEDGED", admin, prev=offer.verification_status.value, new=offer.verification_status.value,
-               reason=reason, evidence={"types": acknowledge})
+        _event(
+            db,
+            offer,
+            "WARNINGS_ACKNOWLEDGED",
+            admin,
+            prev=offer.verification_status.value,
+            new=offer.verification_status.value,
+            reason=reason,
+            evidence={"types": acknowledge},
+        )
         run_verification(db, offer, admin, "Reviewer acknowledged warnings")
     elif decision == "REOPEN":
         set_status(db, offer, V.NEEDS_REVIEW, admin, reason, event_type="ADMIN_REVIEW")
@@ -507,7 +801,9 @@ def admin_review(db: Session, admin: User, offer_id: uuid.UUID, decision: str, r
     else:
         target = V(decision)
         if target == V.VERIFIED:
-            raise ValidationFailed("VERIFIED can only be reached through satisfied verification checks", code="CANNOT_FORCE_VERIFIED")
+            raise ValidationFailed(
+                "VERIFIED can only be reached through satisfied verification checks", code="CANNOT_FORCE_VERIFIED"
+            )
         set_status(db, offer, target, admin, reason, event_type="ADMIN_REVIEW")
     db.commit()
     return offer

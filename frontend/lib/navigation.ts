@@ -1,12 +1,41 @@
 import {
-  BarChart3, Bell, Building2, ClipboardList, FileCheck2, FileSearch, FileText, Flag, Gavel, Home, KeyRound, Landmark, LayoutDashboard,
-  ListChecks, PlusCircle, ScrollText, Scale, ScanSearch, Search, ShieldCheck, ShieldQuestion, UploadCloud, UserCircle, Users,
+  BarChart3,
+  Bell,
+  Building2,
+  ClipboardList,
+  FileCheck2,
+  FileSearch,
+  FileText,
+  Flag,
+  Gavel,
+  Home,
+  KeyRound,
+  Landmark,
+  LayoutDashboard,
+  ListChecks,
+  PlusCircle,
+  ScrollText,
+  Scale,
+  ScanSearch,
+  Search,
+  ShieldCheck,
+  ShieldQuestion,
+  UploadCloud,
+  UserCircle,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/api/types";
 
-export interface NavItem { label: string; href: string; icon: LucideIcon }
-export interface NavSection { title?: string; items: NavItem[] }
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+}
+export interface NavSection {
+  title?: string;
+  items: NavItem[];
+}
 
 export const ROLE_HOME: Record<Role, string> = {
   CANDIDATE: "/candidate/dashboard",
@@ -66,7 +95,13 @@ export const NAV: Record<Role, NavSection[]> = {
         { label: "Consent requests", href: "/hr/consent", icon: KeyRound },
       ],
     },
-    { title: "Workspace", items: [{ label: "Organization", href: "/hr/organization", icon: Building2 }, { label: "Fraud reports", href: "/hr/reports", icon: Flag }] },
+    {
+      title: "Workspace",
+      items: [
+        { label: "Organization", href: "/hr/organization", icon: Building2 },
+        { label: "Fraud reports", href: "/hr/reports", icon: Flag },
+      ],
+    },
     account,
   ],
   COMPANY_ADMIN: [
@@ -115,7 +150,13 @@ const adminNav: NavSection[] = [
       { label: "Restricted records", href: "/admin/blacklist", icon: ShieldQuestion },
     ],
   },
-  { title: "Insight", items: [{ label: "Analytics", href: "/admin/analytics", icon: BarChart3 }, { label: "Audit trail", href: "/admin/audit", icon: ScrollText }] },
+  {
+    title: "Insight",
+    items: [
+      { label: "Analytics", href: "/admin/analytics", icon: BarChart3 },
+      { label: "Audit trail", href: "/admin/audit", icon: ScrollText },
+    ],
+  },
   account,
 ];
 NAV.VERIFICATION_ADMIN = adminNav;

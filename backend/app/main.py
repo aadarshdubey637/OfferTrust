@@ -30,8 +30,10 @@ DESCRIPTION = """
 
 
 def _err(status: int, code: str, message: str, details=None) -> JSONResponse:
-    return JSONResponse(status_code=status, content={"error": {"code": code, "message": message,
-                                                              "request_id": request_id_var.get(), "details": details}})
+    return JSONResponse(
+        status_code=status,
+        content={"error": {"code": code, "message": message, "request_id": request_id_var.get(), "details": details}},
+    )
 
 
 @asynccontextmanager
@@ -47,11 +49,23 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     s = get_settings()
     docs = "/docs" if s.docs_enabled else None
-    app = FastAPI(title="OfferTrust API", version="1.0.0", description=DESCRIPTION, lifespan=lifespan,
-                  docs_url=docs, redoc_url=None, openapi_url="/openapi.json" if s.docs_enabled else None)
-    app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=False,
-                       allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-                       allow_headers=["Authorization", "Content-Type", "X-Request-ID"], expose_headers=["X-Request-ID"])
+    app = FastAPI(
+        title="OfferTrust API",
+        version="1.0.0",
+        description=DESCRIPTION,
+        lifespan=lifespan,
+        docs_url=docs,
+        redoc_url=None,
+        openapi_url="/openapi.json" if s.docs_enabled else None,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=s.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
+    )
     app.add_middleware(RequestContextMiddleware)
 
     @app.exception_handler(AppError)
@@ -63,7 +77,9 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, exc: RequestValidationError):
-        details = [{"field": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]} for e in exc.errors()]
+        details = [
+            {"field": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]} for e in exc.errors()
+        ]
         return _err(422, "VALIDATION_FAILED", "Request validation failed", details)
 
     @app.exception_handler(Exception)

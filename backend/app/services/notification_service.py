@@ -10,12 +10,25 @@ from app.models import Notification
 from app.utils.time import utcnow
 
 
-def notify(db: Session, user_id: uuid.UUID, type_: str, title: str, body: str | None = None,
-           resource_type: str | None = None, resource_id=None) -> Notification:
+def notify(
+    db: Session,
+    user_id: uuid.UUID,
+    type_: str,
+    title: str,
+    body: str | None = None,
+    resource_type: str | None = None,
+    resource_id=None,
+) -> Notification:
     """In-app notification (delivery channel for email/push is a documented extension point)."""
-    n = Notification(user_id=user_id, type=type_, title=title[:200], body=(body or None),
-                     resource_type=resource_type, resource_id=str(resource_id) if resource_id else None,
-                     created_at=utcnow())
+    n = Notification(
+        user_id=user_id,
+        type=type_,
+        title=title[:200],
+        body=(body or None),
+        resource_type=resource_type,
+        resource_id=str(resource_id) if resource_id else None,
+        created_at=utcnow(),
+    )
     db.add(n)
     return n
 

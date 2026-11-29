@@ -1,4 +1,5 @@
 """Import every model so Base.metadata is complete (Alembic / create_all)."""
+
 from sqlalchemy import event
 
 from app.models.base import Base

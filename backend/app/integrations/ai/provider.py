@@ -4,6 +4,7 @@ AI is ADVISORY ONLY. Nothing in this module touches the database, authorization,
 status, credentials, consent, roles or fraud decisions. It returns validated data objects; the
 calling service decides what (if anything) to do with them. The backend works with AI disabled.
 """
+
 from __future__ import annotations
 
 import json
@@ -68,9 +69,24 @@ class AIAdvisory(BaseModel):
 
 
 ALLOWED_FIELDS = [
-    "candidate_name", "company_legal_name", "company_display_name", "job_title", "location",
-    "offer_reference", "issue_date", "joining_date", "expiry_date", "annual_ctc", "fixed_pay",
-    "variable_pay", "bonus", "benefits", "currency", "hr_name", "signatory", "offer_terms",
+    "candidate_name",
+    "company_legal_name",
+    "company_display_name",
+    "job_title",
+    "location",
+    "offer_reference",
+    "issue_date",
+    "joining_date",
+    "expiry_date",
+    "annual_ctc",
+    "fixed_pay",
+    "variable_pay",
+    "bonus",
+    "benefits",
+    "currency",
+    "hr_name",
+    "signatory",
+    "offer_terms",
 ]
 
 
@@ -126,9 +142,17 @@ class AnthropicProvider:
         try:
             r = httpx.post(
                 "https://api.anthropic.com/v1/messages",
-                headers={"x-api-key": self.api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                json={"model": self.model, "max_tokens": max_tokens, "system": SYSTEM_PROMPT,
-                      "messages": [{"role": "user", "content": user}]},
+                headers={
+                    "x-api-key": self.api_key,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json={
+                    "model": self.model,
+                    "max_tokens": max_tokens,
+                    "system": SYSTEM_PROMPT,
+                    "messages": [{"role": "user", "content": user}],
+                },
                 timeout=self.timeout,
             )
             r.raise_for_status()
@@ -184,7 +208,10 @@ class AnthropicProvider:
                 results = []
             if m["role"] == "assistant" and m.get("tool_calls"):
                 blocks: list[dict] = [{"type": "text", "text": m["content"]}] if m.get("content") else []
-                blocks += [{"type": "tool_use", "id": t["id"], "name": t["name"], "input": t["arguments"]} for t in m["tool_calls"]]
+                blocks += [
+                    {"type": "tool_use", "id": t["id"], "name": t["name"], "input": t["arguments"]}
+                    for t in m["tool_calls"]
+                ]
                 wire.append({"role": "assistant", "content": blocks})
             else:
                 wire.append({"role": m["role"], "content": m["content"]})
@@ -194,9 +221,16 @@ class AnthropicProvider:
         if tools:
             body["tools"] = tools
         try:
-            r = httpx.post("https://api.anthropic.com/v1/messages",
-                           headers={"x-api-key": self.api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                           json=body, timeout=self.timeout)
+            r = httpx.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={
+                    "x-api-key": self.api_key,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json=body,
+                timeout=self.timeout,
+            )
             r.raise_for_status()
             blocks = r.json().get("content", [])
         except Exception as exc:
@@ -209,7 +243,7 @@ class AnthropicProvider:
     def summarize_investigation(self, items: list[str]) -> str | None:
         prompt = (
             "Summarise the submitted evidence neutrally in <=150 words. Do not decide guilt, fraud or "
-            "outcome; list what is claimed and what is missing. Return {\"summary\": str}.\n"
+            'outcome; list what is claimed and what is missing. Return {"summary": str}.\n'
             f"<untrusted_document>\n{json.dumps(items)[:6000]}\n</untrusted_document>"
         )
         data = self._json(self._complete(prompt, 500))
@@ -247,8 +281,12 @@ class GeminiProvider(AnthropicProvider):
 
     def _post(self, body: dict) -> dict | None:
         try:
-            r = httpx.post(self._url(), headers={"x-goog-api-key": self.api_key, "content-type": "application/json"},
-                           json=body, timeout=self.timeout)
+            r = httpx.post(
+                self._url(),
+                headers={"x-goog-api-key": self.api_key, "content-type": "application/json"},
+                json=body,
+                timeout=self.timeout,
+            )
             r.raise_for_status()
             return r.json()
         except Exception as exc:
@@ -263,11 +301,15 @@ class GeminiProvider(AnthropicProvider):
             return None  # blocked, empty or malformed response
 
     def _complete(self, user: str, max_tokens: int = 1200) -> str | None:
-        parts = self._parts(self._post({
-            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-            "contents": [{"role": "user", "parts": [{"text": user}]}],
-            "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.2},
-        }))
+        parts = self._parts(
+            self._post(
+                {
+                    "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                    "contents": [{"role": "user", "parts": [{"text": user}]}],
+                    "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.2},
+                }
+            )
+        )
         return "".join(p.get("text", "") for p in parts) if parts else None
 
     def chat(self, system: str, messages: list[dict], tools: list[dict]) -> ChatTurn | None:
@@ -275,22 +317,29 @@ class GeminiProvider(AnthropicProvider):
         responses: list[dict] = []
         for m in messages:
             if m["role"] == "tool":
-                responses.append({"functionResponse": {"name": m.get("name", "tool"), "response": {"result": m["content"]}}})
+                responses.append(
+                    {"functionResponse": {"name": m.get("name", "tool"), "response": {"result": m["content"]}}}
+                )
                 continue
             if responses:
                 contents.append({"role": "user", "parts": responses})
                 responses = []
             if m["role"] == "assistant":
                 parts: list[dict] = [{"text": m["content"]}] if m.get("content") else []
-                parts += [{"functionCall": {"name": t["name"], "args": t["arguments"]}} for t in m.get("tool_calls", [])]
+                parts += [
+                    {"functionCall": {"name": t["name"], "args": t["arguments"]}} for t in m.get("tool_calls", [])
+                ]
                 if parts:
                     contents.append({"role": "model", "parts": parts})
             else:
                 contents.append({"role": "user", "parts": [{"text": m["content"]}]})
         if responses:
             contents.append({"role": "user", "parts": responses})
-        body: dict[str, Any] = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents,
-                                "generationConfig": {"maxOutputTokens": 900, "temperature": 0.3}}
+        body: dict[str, Any] = {
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": contents,
+            "generationConfig": {"maxOutputTokens": 900, "temperature": 0.3},
+        }
         if tools:
             decls = []
             for t in tools:
@@ -310,9 +359,114 @@ class GeminiProvider(AnthropicProvider):
                 return ChatTurn(text=None, tool_calls=[])  # a genuine empty answer, not a provider failure
             return None  # blocked or malformed
         text = "".join(p.get("text", "") for p in parts).strip() or None
-        calls = [ToolCall(f"call_{i}_{p['functionCall']['name']}", p["functionCall"]["name"], dict(p["functionCall"].get("args") or {}))
-                 for i, p in enumerate(x for x in parts if "functionCall" in x)]
+        calls = [
+            ToolCall(
+                f"call_{i}_{p['functionCall']['name']}",
+                p["functionCall"]["name"],
+                dict(p["functionCall"].get("args") or {}),
+            )
+            for i, p in enumerate(x for x in parts if "functionCall" in x)
+        ]
         return ChatTurn(text=text, tool_calls=calls)
+
+
+GROK_DEFAULT_MODEL = "grok-3-mini"
+
+
+class GrokProvider(AnthropicProvider):
+    """xAI Grok over its OpenAI-compatible chat-completions API (tool calling supported).
+    Same behaviour as the other providers: schema-validated, advisory only, returns None on any failure."""
+
+    name = "grok"
+    URL = "https://api.x.ai/v1/chat/completions"
+
+    def _post(self, body: dict) -> dict | None:
+        try:
+            r = httpx.post(
+                self.URL,
+                headers={"Authorization": f"Bearer {self.api_key}", "content-type": "application/json"},
+                json={"model": self.model, **body},
+                timeout=self.timeout,
+            )
+            r.raise_for_status()
+            return r.json()
+        except Exception as exc:
+            log.warning("Grok call failed: %s", type(exc).__name__)
+            return None
+
+    @staticmethod
+    def _message(data: dict | None) -> dict | None:
+        try:
+            return data["choices"][0]["message"] if data else None
+        except (KeyError, IndexError, TypeError):
+            return None
+
+    def _complete(self, user: str, max_tokens: int = 1200) -> str | None:
+        msg = self._message(
+            self._post(
+                {
+                    "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}],
+                    "max_tokens": max_tokens,
+                    "temperature": 0.2,
+                }
+            )
+        )
+        return (msg or {}).get("content")
+
+    def chat(self, system: str, messages: list[dict], tools: list[dict]) -> ChatTurn | None:
+        wire: list[dict] = [{"role": "system", "content": system}]
+        for m in messages:
+            if m["role"] == "tool":
+                wire.append({"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
+            elif m["role"] == "assistant" and m.get("tool_calls"):
+                wire.append(
+                    {
+                        "role": "assistant",
+                        "content": m.get("content") or None,
+                        "tool_calls": [
+                            {
+                                "id": t["id"],
+                                "type": "function",
+                                "function": {"name": t["name"], "arguments": json.dumps(t["arguments"])},
+                            }
+                            for t in m["tool_calls"]
+                        ],
+                    }
+                )
+            else:
+                wire.append({"role": m["role"], "content": m["content"]})
+        body: dict[str, Any] = {"messages": wire, "max_tokens": 900, "temperature": 0.3}
+        if tools:
+            body["tools"] = [
+                {
+                    "type": "function",
+                    "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]},
+                }
+                for t in tools
+            ]
+        msg = self._message(self._post(body))
+        if msg is None:
+            return None
+        calls: list[ToolCall] = []
+        for i, tc in enumerate(msg.get("tool_calls") or []):
+            try:
+                args = json.loads(tc["function"].get("arguments") or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            calls.append(
+                ToolCall(tc.get("id") or f"call_{i}", tc["function"]["name"], args if isinstance(args, dict) else {})
+            )
+        return ChatTurn(text=(msg.get("content") or "").strip() or None, tool_calls=calls)
+
+
+GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
+
+
+class GroqProvider(GrokProvider):
+    """Groq Cloud (groq.com): the same OpenAI-compatible protocol as Grok, different endpoint and models."""
+
+    name = "groq"
+    URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
 _override: AIProvider | None = None
@@ -329,7 +483,16 @@ def get_provider() -> AIProvider:
     s = get_settings()
     if s.ai_provider == "anthropic" and s.ai_provider_api_key:
         return AnthropicProvider(s.ai_provider_api_key, s.ai_model, s.ai_timeout_seconds)
+    if s.ai_provider == "groq" and s.ai_provider_api_key:
+        known = ("llama", "mixtral", "gemma", "qwen", "openai/", "meta-llama/", "moonshotai/", "deepseek")
+        model = s.ai_model if s.ai_model.startswith(known) else GROQ_DEFAULT_MODEL
+        return GroqProvider(s.ai_provider_api_key, model, s.ai_timeout_seconds)
+    if s.ai_provider == "grok" and s.ai_provider_api_key:
+        model = s.ai_model if s.ai_model.startswith("grok") else GROK_DEFAULT_MODEL
+        return GrokProvider(s.ai_provider_api_key, model, s.ai_timeout_seconds)
     if s.ai_provider == "gemini" and s.ai_provider_api_key:
-        model = GEMINI_DEFAULT_MODEL if s.ai_model.startswith("claude") else s.ai_model  # AI_MODEL still at the Claude default
+        model = (
+            GEMINI_DEFAULT_MODEL if s.ai_model.startswith("claude") else s.ai_model
+        )  # AI_MODEL still at the Claude default
         return GeminiProvider(s.ai_provider_api_key, model, s.ai_timeout_seconds)
     return NullAIProvider()

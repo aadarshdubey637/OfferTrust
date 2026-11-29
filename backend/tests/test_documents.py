@@ -1,9 +1,9 @@
 import pymupdf
-from tests.helpers import auth, make_org, make_user, offer_pdf, upload
 
 from app.core.config import reset_settings_cache
 from app.integrations.ocr.ocr import OCRPage, set_ocr
 from app.models.enums import Role
+from tests.helpers import auth, make_user, offer_pdf, upload
 
 
 def _offer(client, email="c@example.com", name="Priya Sharma", org=None):
@@ -35,6 +35,7 @@ def test_valid_pdf_is_stored_privately_with_random_name(client, tmp_path):
     import os
 
     from app.core.config import get_settings
+
     root = get_settings().storage_dir
     files = [f for _, _, fs in os.walk(root) for f in fs]
     assert len(files) == 1 and "passwd" not in files[0] and len(files[0]) == 48
@@ -44,10 +45,20 @@ def test_rejects_non_pdf_variants(client):
     h, o = _offer(client)
     good = offer_pdf()
     cases = {
-        "text file renamed .pdf": (b"hello world, definitely not a pdf" * 10, "a.pdf", "application/pdf", "INVALID_FILE_SIGNATURE"),
+        "text file renamed .pdf": (
+            b"hello world, definitely not a pdf" * 10,
+            "a.pdf",
+            "application/pdf",
+            "INVALID_FILE_SIGNATURE",
+        ),
         "wrong extension": (good, "offer.exe", "application/pdf", "INVALID_EXTENSION"),
         "wrong mime": (good, "offer.pdf", "image/png", "INVALID_MIME_TYPE"),
-        "html as pdf": (b"<html><script>alert(1)</script></html>", "x.pdf", "application/pdf", "INVALID_FILE_SIGNATURE"),
+        "html as pdf": (
+            b"<html><script>alert(1)</script></html>",
+            "x.pdf",
+            "application/pdf",
+            "INVALID_FILE_SIGNATURE",
+        ),
         "empty": (b"", "x.pdf", "application/pdf", "EMPTY_FILE"),
         "corrupt": (b"%PDF-1.7\n1 0 obj\n<< garbage >>\nendobj\n%%EOF", "x.pdf", "application/pdf", "CORRUPT_PDF"),
         "truncated": (good[: len(good) // 3], "x.pdf", "application/pdf", "CORRUPT_PDF"),
@@ -124,7 +135,13 @@ def test_low_confidence_fields_need_confirmation_and_ocr_path(client):
         available = True
 
         def ocr_pdf(self, data, max_pages):
-            return [OCRPage(1, "Acme Technologies Pvt Ltd\nPosition: Senior Engineer\nAnnual CTC: INR 1,200,000\nDate: 15 March 2026", 0.5)]
+            return [
+                OCRPage(
+                    1,
+                    "Acme Technologies Pvt Ltd\nPosition: Senior Engineer\nAnnual CTC: INR 1,200,000\nDate: 15 March 2026",
+                    0.5,
+                )
+            ]
 
     set_ocr(FakeOCR())
     doc = upload(client, h, o["id"], _blank_pdf()).json()  # image-only/blank page -> text layer empty -> OCR fallback
@@ -152,6 +169,7 @@ def test_processing_is_idempotent_and_failure_is_recorded(client, db):
     h, o = _offer(client)
     doc = upload(client, h, o["id"], offer_pdf()).json()
     import uuid
+
     did = uuid.UUID(doc["id"])
     before = db.get(OfferDocument, did).processing_attempts
     extraction_service.process_document(db, did)  # already AWAITING_CONFIRMATION -> no re-processing

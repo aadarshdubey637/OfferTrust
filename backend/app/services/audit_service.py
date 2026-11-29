@@ -4,6 +4,7 @@ Each entry hashes (previous hash || canonical entry), so tampering with or delet
 historical rows is detectable by `verify_chain`. Limitations are documented in SECURITY.md:
 a DB superuser can rewrite the whole chain; anchor the head hash externally for stronger guarantees.
 """
+
 from __future__ import annotations
 
 import threading
@@ -21,9 +22,23 @@ from app.utils.time import utcnow
 GENESIS = "0" * 64
 _chain_lock = threading.Lock()
 _SENSITIVE = {
-    "password", "token", "secret", "authorization", "api_key", "apikey", "annual_ctc", "salary",
-    "fixed_compensation", "variable_compensation", "bonus", "compensation", "text", "content", "pdf",
-    "email", "phone",
+    "password",
+    "token",
+    "secret",
+    "authorization",
+    "api_key",
+    "apikey",
+    "annual_ctc",
+    "salary",
+    "fixed_compensation",
+    "variable_compensation",
+    "bonus",
+    "compensation",
+    "text",
+    "content",
+    "pdf",
+    "email",
+    "phone",
 }
 
 

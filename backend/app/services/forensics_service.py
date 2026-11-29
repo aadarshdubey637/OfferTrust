@@ -3,6 +3,7 @@
 They never prove forgery and never decide anything: a WARN routes the offer to human review, and a clean result
 is not proof of authenticity (verification still needs the issuer). No document text is stored or returned.
 """
+
 from __future__ import annotations
 
 import re
@@ -12,7 +13,20 @@ import pymupdf
 
 VERSION = "forensics-v1"
 # Online/ad-hoc PDF editors. Word processors and normal exporters are deliberately NOT listed.
-EDITOR_TOOLS = ("ilovepdf", "smallpdf", "sejda", "pdfescape", "pdf24", "pdfsimpli", "pdffiller", "soda pdf", "foxit phantom", "pdf-xchange editor", "photoshop", "gimp")
+EDITOR_TOOLS = (
+    "ilovepdf",
+    "smallpdf",
+    "sejda",
+    "pdfescape",
+    "pdf24",
+    "pdfsimpli",
+    "pdffiller",
+    "soda pdf",
+    "foxit phantom",
+    "pdf-xchange editor",
+    "photoshop",
+    "gimp",
+)
 _SUBSET = re.compile(r"^[A-Z]{6}\+")
 _STYLE = re.compile(r"[-,_ ]?(bold|italic|oblique|regular|roman|medium|light|semibold|black|mt)+$", re.I)
 _DIGITS = re.compile(r"\d{2,}")
@@ -34,7 +48,7 @@ def _pdf_date(raw: str | None) -> datetime | None:
     if not m:
         return None
     try:
-        parts = [int(g) if g else d for g, d in zip(m.groups(), (1970, 1, 1, 0, 0, 0))]
+        parts = [int(g) if g else d for g, d in zip(m.groups(), (1970, 1, 1, 0, 0, 0), strict=False)]
         return datetime(*parts)
     except ValueError:
         return None
@@ -57,10 +71,22 @@ def analyze_pdf(data: bytes, max_pages: int = 20) -> dict:
             signals.append(_sig("EDITING_TOOL", "MEDIUM", f"Produced or last saved with a PDF editing tool ({editor})"))
         created, modified = _pdf_date(md.get("creationDate")), _pdf_date(md.get("modDate"))
         if created and modified and (modified - created).total_seconds() > 86400:
-            signals.append(_sig("MODIFIED_AFTER_CREATION", "LOW", f"Modified {(modified - created).days} day(s) after it was created"))
+            signals.append(
+                _sig(
+                    "MODIFIED_AFTER_CREATION",
+                    "LOW",
+                    f"Modified {(modified - created).days} day(s) after it was created",
+                )
+            )
         if eofs > 1:
             sev = "MEDIUM" if editor else "LOW"
-            signals.append(_sig("INCREMENTAL_UPDATE", sev, f"The file was saved {eofs} times; content may have been edited after creation"))
+            signals.append(
+                _sig(
+                    "INCREMENTAL_UPDATE",
+                    sev,
+                    f"The file was saved {eofs} times; content may have been edited after creation",
+                )
+            )
 
         font_spans: dict[str, int] = {}
         font_numeric: dict[str, int] = {}
@@ -71,7 +97,11 @@ def analyze_pdf(data: bytes, max_pages: int = 20) -> dict:
             imgs = []
             page_area = max(page.rect.width * page.rect.height, 1)
             try:
-                imgs = [pymupdf.Rect(i["bbox"]) for i in page.get_image_info() if pymupdf.Rect(i["bbox"]).get_area() < 0.25 * page_area]
+                imgs = [
+                    pymupdf.Rect(i["bbox"])
+                    for i in page.get_image_info()
+                    if pymupdf.Rect(i["bbox"]).get_area() < 0.25 * page_area
+                ]
             except Exception:
                 imgs = []
             for block in page.get_text("dict").get("blocks", []):
@@ -98,11 +128,19 @@ def analyze_pdf(data: bytes, max_pages: int = 20) -> dict:
         if tiny:
             signals.append(_sig("TINY_TEXT", "MEDIUM", f"{tiny} text run(s) are too small to read"))
         if covered:
-            signals.append(_sig("IMAGE_OVER_FIGURES", "MEDIUM", f"A small image overlaps {covered} text run(s) containing numbers"))
+            signals.append(
+                _sig("IMAGE_OVER_FIGURES", "MEDIUM", f"A small image overlaps {covered} text run(s) containing numbers")
+            )
         if len(font_spans) >= 2:
             body = max(font_spans, key=font_spans.get)
             for fam, n in font_spans.items():
                 if fam != body and n <= 2 and font_numeric.get(fam, 0) == n:
-                    signals.append(_sig("NUMERIC_FONT_MISMATCH", "MEDIUM", "Some figures use a typeface that appears nowhere else in the document"))
+                    signals.append(
+                        _sig(
+                            "NUMERIC_FONT_MISMATCH",
+                            "MEDIUM",
+                            "Some figures use a typeface that appears nowhere else in the document",
+                        )
+                    )
                     break
     return {"version": VERSION, "signals": signals, "metadata": meta_out}

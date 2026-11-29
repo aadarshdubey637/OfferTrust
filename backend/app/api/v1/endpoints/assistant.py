@@ -20,7 +20,9 @@ class Turn(BaseModel):
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=1000, examples=["Why is my offer still pending?"])
-    history: list[Turn] = Field(default_factory=list, max_length=20, description="Recent turns; re-validated and capped by the server")
+    history: list[Turn] = Field(
+        default_factory=list, max_length=20, description="Recent turns; re-validated and capped by the server"
+    )
     conversation_id: str | None = Field(default=None, max_length=64)
     language: Literal["auto", "en", "hi"] = "auto"
 
@@ -32,7 +34,12 @@ class ChatOut(BaseModel):
     mode: Literal["ai", "unavailable", "refused", "quick"]
 
 
-@router.post("/chat", response_model=ChatOut,
-             summary="OfferBuddy: read-only, role-aware assistant. It explains and suggests; it never changes anything.")
+@router.post(
+    "/chat",
+    response_model=ChatOut,
+    summary="OfferBuddy: read-only, role-aware assistant. It explains and suggests; it never changes anything.",
+)
 def chat(body: ChatIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return assistant_service.chat(db, user, body.message, [t.model_dump() for t in body.history], body.conversation_id, body.language)
+    return assistant_service.chat(
+        db, user, body.message, [t.model_dump() for t in body.history], body.conversation_id, body.language
+    )

@@ -1,5 +1,6 @@
 // Types mirror the FastAPI OpenAPI schemas (backend/app/schemas). The backend is the source of truth.
-export type Role = "CANDIDATE" | "HR" | "COMPANY_ADMIN" | "PLACEMENT_COORDINATOR" | "VERIFICATION_ADMIN" | "SUPER_ADMIN";
+export type Role =
+  "CANDIDATE" | "HR" | "COMPANY_ADMIN" | "PLACEMENT_COORDINATOR" | "VERIFICATION_ADMIN" | "SUPER_ADMIN";
 
 export interface Page<T> {
   items: T[];
@@ -24,8 +25,17 @@ export interface Profile {
 }
 
 export type VerificationStatus =
-  | "PENDING" | "PROCESSING" | "NEEDS_REVIEW" | "ISSUER_CONFIRMATION_PENDING" | "EVIDENCE_REVIEW"
-  | "VERIFIED" | "PARTIALLY_VERIFIED" | "REJECTED" | "DISPUTED" | "UNCONFIRMED" | "EXPIRED";
+  | "PENDING"
+  | "PROCESSING"
+  | "NEEDS_REVIEW"
+  | "ISSUER_CONFIRMATION_PENDING"
+  | "EVIDENCE_REVIEW"
+  | "VERIFIED"
+  | "PARTIALLY_VERIFIED"
+  | "REJECTED"
+  | "DISPUTED"
+  | "UNCONFIRMED"
+  | "EXPIRED";
 export type LifecycleStatus = "OFFERED" | "ACCEPTED" | "DECLINED" | "WITHDRAWN" | "JOINED" | "AMENDED" | "EXPIRED";
 export type OrgVerificationStatus = "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED" | "SUSPENDED" | "EXPIRED";
 
@@ -82,7 +92,12 @@ export interface VerificationInfo {
   checks: Check[];
   credential_eligible: boolean;
   credential_ineligibility_reasons: string[];
-  duplicate: { duplicate_status: string; requires_review: boolean; match_count: number; privacy_safe_message: string } | null;
+  duplicate: {
+    duplicate_status: string;
+    requires_review: boolean;
+    match_count: number;
+    privacy_safe_message: string;
+  } | null;
 }
 export interface TimelineItem {
   kind: "LIFECYCLE" | "VERIFICATION";
@@ -167,7 +182,13 @@ export interface CredentialStatus {
 }
 
 export type ConsentPermission =
-  | "VIEW_OFFER_EXISTENCE" | "VIEW_COMPANY" | "VIEW_ROLE" | "VIEW_OFFER_STATUS" | "VIEW_COMPENSATION" | "VIEW_DATES" | "VIEW_DOCUMENT";
+  | "VIEW_OFFER_EXISTENCE"
+  | "VIEW_COMPANY"
+  | "VIEW_ROLE"
+  | "VIEW_OFFER_STATUS"
+  | "VIEW_COMPENSATION"
+  | "VIEW_DATES"
+  | "VIEW_DOCUMENT";
 export interface Consent {
   id: string;
   scope: "OFFER" | "ALL_OFFERS";
@@ -262,8 +283,13 @@ export interface Notification {
 }
 
 export type FraudCategory =
-  | "FAKE_OFFER" | "COMPANY_IMPERSONATION" | "RECRUITER_IMPERSONATION" | "MISLEADING_COMPENSATION"
-  | "DUPLICATE_DOCUMENT" | "SUSPICIOUS_PROCESS" | "OTHER";
+  | "FAKE_OFFER"
+  | "COMPANY_IMPERSONATION"
+  | "RECRUITER_IMPERSONATION"
+  | "MISLEADING_COMPENSATION"
+  | "DUPLICATE_DOCUMENT"
+  | "SUSPICIOUS_PROCESS"
+  | "OTHER";
 export interface FraudReport {
   id: string;
   category: FraudCategory;

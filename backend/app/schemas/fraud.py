@@ -95,8 +95,11 @@ class FlagTarget(BaseModel):
 
 
 class DecisionIn(BaseModel):
-    flag_targets: list[FlagTarget] = Field(default_factory=list, max_length=10,
-                                           description="Accounts/organizations to flag. Must be tied to this case; VERIFIED_ISSUE only.")
+    flag_targets: list[FlagTarget] = Field(
+        default_factory=list,
+        max_length=10,
+        description="Accounts/organizations to flag. Must be tied to this case; VERIFIED_ISSUE only.",
+    )
     decision: DecisionType
     reason: str = Field(min_length=20, max_length=3000)
     evidence_ids: list[uuid.UUID] = Field(default_factory=list)

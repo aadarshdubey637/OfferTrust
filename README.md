@@ -56,14 +56,21 @@ python -m uvicorn app.main:app --port 8000
 # Frontend (Node 20+)                                           -> http://localhost:3000
 cd frontend && npm install && npm run dev
 ```
-Optional AI: copy `backend/.env.example` to `backend/.env` and set `AI_PROVIDER=gemini` and `AI_PROVIDER_API_KEY=...`. With Docker: `cd backend && docker compose up --build`.
+Optional AI: copy `backend/.env.example` to `backend/.env` and set `AI_PROVIDER=gemini` (or `grok`, or `anthropic`) and `AI_PROVIDER_API_KEY=...`. Free-tier quotas can run out; the assistant then falls back to templated quick answers. With Docker: `cd backend && docker compose up --build`.
 
 ## Tests
 ```bash
 cd backend && python -m pytest tests -q          # 94 tests; set TEST_DATABASE_URL=postgresql+psycopg://... to run on PostgreSQL
+cd backend && ruff check app tests scripts && ruff format --check app tests scripts
+
+cd frontend && npm test                           # 34 unit/component tests (Vitest)
 cd frontend && npm run typecheck && npm run lint && npm run build
+
+# real-browser checks (API + web running, demo data seeded; set CHROME_PATH if Chrome is not found)
+cd frontend && npm run e2e                        # 8 end-to-end workflow checks
+cd frontend && npm run a11y                       # axe-core WCAG 2.x A/AA scan of 33 pages: 0 violations
 ```
-The backend suite passes on SQLite and PostgreSQL 16; CI is in `.github/workflows/ci.yml`. There are no automated frontend tests yet.
+The backend suite passes on SQLite and PostgreSQL 16. CI (`.github/workflows/ci.yml`) runs the backend suite on Postgres plus frontend typecheck, lint, unit tests and build.
 
 ## Deploy
 Render Blueprint (`render.yaml`): Postgres + API (Docker) + web. Step by step in [DEPLOY.md](DEPLOY.md).

@@ -1,4 +1,5 @@
 """Authentication dependencies. Identity comes from a *verified* JWT; roles come only from the DB."""
+
 from __future__ import annotations
 
 from fastapi import Depends, Request

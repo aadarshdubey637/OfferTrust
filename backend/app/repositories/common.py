@@ -1,4 +1,5 @@
 """Shared data-access helpers (pagination, lookup-or-404)."""
+
 from __future__ import annotations
 
 import uuid
@@ -12,7 +13,7 @@ from app.core.exceptions import NotFound
 T = TypeVar("T")
 
 
-def get_or_404(db: Session, model: type[T], pk: uuid.UUID, what: str | None = None) -> T:
+def get_or_404[T](db: Session, model: type[T], pk: uuid.UUID, what: str | None = None) -> T:
     obj = db.get(model, pk)
     if obj is None:
         raise NotFound(f"{what or model.__name__} not found")

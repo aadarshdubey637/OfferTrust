@@ -1,4 +1,5 @@
 """Shared test helpers: actors, PDFs, and canned workflows."""
+
 from __future__ import annotations
 
 import uuid
@@ -13,9 +14,20 @@ from app.models.enums import Role
 PASSWORD = "CorrectHorse!42"
 
 
-def offer_pdf(candidate="Priya Sharma", company="Acme Technologies Pvt Ltd", ref="ACME/HR/2026/0042",
-              title="Senior Software Engineer", issue="15 March 2026", joining="01 May 2026", expiry="30 March 2099",
-              ctc="1,800,000", fixed="1,500,000", variable="300,000", extra="", hr_email="rahul@acme.example") -> bytes:
+def offer_pdf(
+    candidate="Priya Sharma",
+    company="Acme Technologies Pvt Ltd",
+    ref="ACME/HR/2026/0042",
+    title="Senior Software Engineer",
+    issue="15 March 2026",
+    joining="01 May 2026",
+    expiry="30 March 2099",
+    ctc="1,800,000",
+    fixed="1,500,000",
+    variable="300,000",
+    extra="",
+    hr_email="rahul@acme.example",
+) -> bytes:
     text = f"""{company}
 OFFER OF EMPLOYMENT
 Ref No: {ref}
@@ -69,26 +81,47 @@ def auth(client, email: str) -> dict:
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
-def make_org(owner: dict, legal="Acme Technologies Pvt Ltd", domain="acme.example", status="VERIFIED", extra_members=()) -> uuid.UUID:
+def make_org(
+    owner: dict, legal="Acme Technologies Pvt Ltd", domain="acme.example", status="VERIFIED", extra_members=()
+) -> uuid.UUID:
     """Create an org directly in the DB, with `owner` as ADMIN and optional extra HR members."""
+    from datetime import timedelta
+
     from app.core.permissions import DEFAULT_PERMISSIONS
     from app.models.enums import OrgMemberRole, OrgVerificationStatus
     from app.utils.text import normalize_text
     from app.utils.time import utcnow
-    from datetime import timedelta
 
     s = get_session_factory()()
     try:
-        org = Organization(legal_name=legal, display_name=legal.split()[0], official_domain=domain, created_by=owner["id"],
-                           normalized_name=normalize_text(legal), verification_status=OrgVerificationStatus(status),
-                           verification_expires_at=utcnow() + timedelta(days=365) if status == "VERIFIED" else None)
+        org = Organization(
+            legal_name=legal,
+            display_name=legal.split()[0],
+            official_domain=domain,
+            created_by=owner["id"],
+            normalized_name=normalize_text(legal),
+            verification_status=OrgVerificationStatus(status),
+            verification_expires_at=utcnow() + timedelta(days=365) if status == "VERIFIED" else None,
+        )
         s.add(org)
         s.flush()
-        s.add(OrganizationMember(organization_id=org.id, user_id=owner["id"], role=OrgMemberRole.ADMIN,
-                                 permissions=DEFAULT_PERMISSIONS[OrgMemberRole.ADMIN]))
+        s.add(
+            OrganizationMember(
+                organization_id=org.id,
+                user_id=owner["id"],
+                role=OrgMemberRole.ADMIN,
+                permissions=DEFAULT_PERMISSIONS[OrgMemberRole.ADMIN],
+            )
+        )
         for m in extra_members:
-            s.add(OrganizationMember(organization_id=org.id, user_id=m["id"], role=OrgMemberRole.HR,
-                                     permissions=DEFAULT_PERMISSIONS[OrgMemberRole.HR]))
+            s.add(
+                OrganizationMember(
+                    organization_id=org.id,
+                    user_id=m["id"],
+                    role=OrgMemberRole.HR,
+                    permissions=DEFAULT_PERMISSIONS[OrgMemberRole.HR],
+                )
+            )
         s.commit()
         return org.id
     finally:

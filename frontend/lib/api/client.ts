@@ -46,10 +46,20 @@ export async function request<T>(method: string, path: string, opts: Opts = {}):
   }
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}${qs(opts.query)}`, { method, headers, body, signal: ctrl.signal, credentials: "same-origin" });
+    res = await fetch(`${BASE}${path}${qs(opts.query)}`, {
+      method,
+      headers,
+      body,
+      signal: ctrl.signal,
+      credentials: "same-origin",
+    });
   } catch (e) {
     const aborted = e instanceof DOMException && e.name === "AbortError";
-    throw new ApiError(0, aborted ? "TIMEOUT" : "NETWORK_ERROR", aborted ? "The request timed out." : "Network error. Check your connection and try again.");
+    throw new ApiError(
+      0,
+      aborted ? "TIMEOUT" : "NETWORK_ERROR",
+      aborted ? "The request timed out." : "Network error. Check your connection and try again.",
+    );
   } finally {
     clearTimeout(timer);
   }
@@ -58,10 +68,22 @@ export async function request<T>(method: string, path: string, opts: Opts = {}):
   const data = ct.includes("application/json") ? await res.json().catch(() => null) : null;
   if (!res.ok) {
     const err = data?.error;
-    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth/") && !window.location.pathname.startsWith("/verify")) {
+    if (
+      res.status === 401 &&
+      typeof window !== "undefined" &&
+      !path.startsWith("/auth/") &&
+      !window.location.pathname.startsWith("/verify")
+    ) {
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload clears cached user data after the session expires
       window.location.href = `/login?expired=1&next=${encodeURIComponent(window.location.pathname)}`;
     }
-    throw new ApiError(res.status, err?.code ?? "ERROR", err?.message ?? `Request failed (${res.status})`, err?.request_id, err?.details);
+    throw new ApiError(
+      res.status,
+      err?.code ?? "ERROR",
+      err?.message ?? `Request failed (${res.status})`,
+      err?.request_id,
+      err?.details,
+    );
   }
   return data as T;
 }

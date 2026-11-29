@@ -22,10 +22,14 @@ class CompensationIn(BaseModel):
 
 
 class OfferCreate(BaseModel):
-    job_title: str = Field(default="Pending extraction", min_length=2, max_length=200, examples=["Senior Software Engineer"])
+    job_title: str = Field(
+        default="Pending extraction", min_length=2, max_length=200, examples=["Senior Software Engineer"]
+    )
     organization_id: uuid.UUID | None = None
     claimed_company_name: str | None = Field(default=None, max_length=300)
-    candidate_email: EmailStr | None = Field(default=None, description="Issuers only: the candidate receiving the offer")
+    candidate_email: EmailStr | None = Field(
+        default=None, description="Issuers only: the candidate receiving the offer"
+    )
     department: str | None = Field(default=None, max_length=200)
     location: str | None = Field(default=None, max_length=200)
     employment_type: str | None = Field(default=None, max_length=60)
@@ -84,12 +88,16 @@ class OfferOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     viewer_relationship: str
-    compensation: dict | None = Field(default=None, description="Present only for the candidate or the issuing organization")
+    compensation: dict | None = Field(
+        default=None, description="Present only for the candidate or the issuing organization"
+    )
 
 
 class ConfirmRequest(BaseModel):
     result: Literal["CONFIRMED", "DENIED", "CANNOT_CONFIRM"]
-    confirmed_fields: dict[str, Any] | None = Field(default=None, examples=[{"job_title": "Senior Software Engineer", "offer_reference": "ACME/HR/2026/0042"}])
+    confirmed_fields: dict[str, Any] | None = Field(
+        default=None, examples=[{"job_title": "Senior Software Engineer", "offer_reference": "ACME/HR/2026/0042"}]
+    )
     reason: str | None = Field(default=None, max_length=1000)
     evidence_references: list[str] = Field(default_factory=list, max_length=20)
 

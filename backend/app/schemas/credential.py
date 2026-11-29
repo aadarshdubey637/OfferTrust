@@ -62,9 +62,13 @@ class CredentialIssued(BaseModel):
 
 class VerifyRequest(BaseModel):
     credential_id: str = Field(min_length=8, max_length=40)
-    requested_claims: list[str] = Field(min_length=1, max_length=12, examples=[["ISSUER", "OFFER_STATUS", "DOCUMENT_INTEGRITY"]])
+    requested_claims: list[str] = Field(
+        min_length=1, max_length=12, examples=[["ISSUER", "OFFER_STATUS", "DOCUMENT_INTEGRITY"]]
+    )
     verification_context: str = Field(examples=["recruitment"])
-    organization_id: uuid.UUID | None = Field(default=None, description="Needed only if you belong to several organizations")
+    organization_id: uuid.UUID | None = Field(
+        default=None, description="Needed only if you belong to several organizations"
+    )
 
 
 class VerifyResponse(BaseModel):
@@ -89,16 +93,22 @@ class VerificationRequestOut(ORM):
 
 
 class ConsentRequestIn(BaseModel):
-    offer_reference: str = Field(min_length=6, max_length=40, description="Credential ID (OTC-...) or OfferTrust ID (OT-...)")
+    offer_reference: str = Field(
+        min_length=6, max_length=40, description="Credential ID (OTC-...) or OfferTrust ID (OT-...)"
+    )
     permissions: list[ConsentPermission] = Field(min_length=1)
-    purpose: str = Field(min_length=10, max_length=500, examples=["Pre-employment offer verification for hiring decision"])
+    purpose: str = Field(
+        min_length=10, max_length=500, examples=["Pre-employment offer verification for hiring decision"]
+    )
     expires_in_days: int = Field(default=30, ge=1, le=365)
     organization_id: uuid.UUID | None = None
 
 
 class CandidateConsentRequestIn(BaseModel):
     candidate_email: str = Field(max_length=320)
-    permissions: list[ConsentPermission] = Field(min_length=1, examples=[["VIEW_OFFER_EXISTENCE", "VIEW_COMPANY", "VIEW_COMPENSATION"]])
+    permissions: list[ConsentPermission] = Field(
+        min_length=1, examples=[["VIEW_OFFER_EXISTENCE", "VIEW_COMPANY", "VIEW_COMPENSATION"]]
+    )
     purpose: str = Field(min_length=10, max_length=500)
     expires_in_days: int = Field(default=30, ge=1, le=365)
     organization_id: uuid.UUID | None = None
@@ -114,7 +124,9 @@ class ConsentGrantIn(BaseModel):
 
 
 class ConsentRespond(BaseModel):
-    permissions: list[ConsentPermission] | None = Field(default=None, description="Optionally narrow the requested permissions")
+    permissions: list[ConsentPermission] | None = Field(
+        default=None, description="Optionally narrow the requested permissions"
+    )
     expires_in_days: int | None = Field(default=None, ge=1, le=365)
 
 

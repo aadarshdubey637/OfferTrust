@@ -1,4 +1,5 @@
 """Request-ID, client-IP context, security headers, body-size guard."""
+
 from __future__ import annotations
 
 import re
@@ -33,8 +34,10 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         s = get_settings()
         cl = request.headers.get("content-length")
         if cl and cl.isdigit() and int(cl) > s.max_upload_bytes + 256 * 1024:
-            resp = JSONResponse({"error": {"code": "PAYLOAD_TOO_LARGE", "message": "Request body too large",
-                                           "request_id": rid}}, status_code=413)
+            resp = JSONResponse(
+                {"error": {"code": "PAYLOAD_TOO_LARGE", "message": "Request body too large", "request_id": rid}},
+                status_code=413,
+            )
         else:
             resp = await call_next(request)
         for k, v in SECURITY_HEADERS.items():

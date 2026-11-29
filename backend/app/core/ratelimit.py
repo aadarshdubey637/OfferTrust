@@ -3,6 +3,7 @@
 Single-process only. For multi-instance deployments swap `_store` for Redis
 (REDIS_URL) behind the same `hit()` interface – see ARCHITECTURE.md.
 """
+
 from __future__ import annotations
 
 import threading

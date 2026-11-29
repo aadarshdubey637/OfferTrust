@@ -1,4 +1,5 @@
 """Secure PDF upload, validation, private storage, access-controlled download."""
+
 from __future__ import annotations
 
 import os
@@ -24,7 +25,11 @@ _ACTIVE_CONTENT = re.compile(r"/(JavaScript|JS|Launch|EmbeddedFile|OpenAction|Ri
 
 DOC_TRANSITIONS: dict[DocumentStatus, set[DocumentStatus]] = {
     DocumentStatus.STORED: {DocumentStatus.PROCESSING},
-    DocumentStatus.PROCESSING: {DocumentStatus.AWAITING_CONFIRMATION, DocumentStatus.NEEDS_REVIEW, DocumentStatus.FAILED},
+    DocumentStatus.PROCESSING: {
+        DocumentStatus.AWAITING_CONFIRMATION,
+        DocumentStatus.NEEDS_REVIEW,
+        DocumentStatus.FAILED,
+    },
     DocumentStatus.AWAITING_CONFIRMATION: {DocumentStatus.CONFIRMED, DocumentStatus.PROCESSING},
     DocumentStatus.NEEDS_REVIEW: {DocumentStatus.CONFIRMED, DocumentStatus.PROCESSING},
     DocumentStatus.FAILED: {DocumentStatus.PROCESSING},  # controlled retry
@@ -82,35 +87,64 @@ def validate_pdf(filename: str | None, content_type: str | None, data: bytes) ->
         raise ValidationFailed("PDF is corrupted or unreadable", code="CORRUPT_PDF") from None
 
 
-def upload_document(db: Session, user: User, offer_id: uuid.UUID, filename: str | None,
-                    content_type: str | None, data: bytes) -> OfferDocument:
+def upload_document(
+    db: Session, user: User, offer_id: uuid.UUID, filename: str | None, content_type: str | None, data: bytes
+) -> OfferDocument:
     offer = offer_service.load_offer_for_user(db, user, offer_id, org_permission="ISSUE_OFFERS", allow_admin=False)
     is_owner = offer.candidate_id == user.id
     issuer = offer.source == OfferSource.ISSUER_ISSUED and not is_owner
     if not (is_owner or issuer):
-        raise Forbidden("Only the candidate (or the issuing organization) can upload documents", code="UPLOAD_FORBIDDEN")
+        raise Forbidden(
+            "Only the candidate (or the issuing organization) can upload documents", code="UPLOAD_FORBIDDEN"
+        )
     count = db.scalar(select(func.count()).select_from(OfferDocument).where(OfferDocument.offer_id == offer.id)) or 0
     if count >= MAX_DOCS_PER_OFFER:
         raise Conflict("Document limit reached for this offer", code="DOCUMENT_LIMIT")
     try:
         pages = validate_pdf(filename, content_type, data)
     except Exception as exc:
-        audit_service.record_isolated("DOCUMENT_UPLOAD", actor_id=user.id, resource_type="offer", resource_id=offer.id,
-                                      outcome="REJECTED", metadata={"code": getattr(exc, "code", "ERROR")})
+        audit_service.record_isolated(
+            "DOCUMENT_UPLOAD",
+            actor_id=user.id,
+            resource_type="offer",
+            resource_id=offer.id,
+            outcome="REJECTED",
+            metadata={"code": getattr(exc, "code", "ERROR")},
+        )
         raise
     scan = get_scanner().scan(data)
     if scan == "INFECTED":
-        audit_service.record_isolated("DOCUMENT_UPLOAD", actor_id=user.id, resource_type="offer", resource_id=offer.id,
-                                      outcome="REJECTED", metadata={"code": "MALWARE_DETECTED"})
+        audit_service.record_isolated(
+            "DOCUMENT_UPLOAD",
+            actor_id=user.id,
+            resource_type="offer",
+            resource_id=offer.id,
+            outcome="REJECTED",
+            metadata={"code": "MALWARE_DETECTED"},
+        )
         raise ValidationFailed("File failed malware scan", code="MALWARE_DETECTED")
     object_id = get_storage().put(data)  # random id; the user-supplied filename is never used as a path
-    doc = OfferDocument(offer_id=offer.id, storage_object_id=object_id, display_name=_safe_label(filename),
-                        document_hash=sha256_hex(data), file_size=len(data), page_count=pages,
-                        processing_status=DocumentStatus.STORED, scan_result=scan, uploaded_by=user.id)
+    doc = OfferDocument(
+        offer_id=offer.id,
+        storage_object_id=object_id,
+        display_name=_safe_label(filename),
+        document_hash=sha256_hex(data),
+        file_size=len(data),
+        page_count=pages,
+        processing_status=DocumentStatus.STORED,
+        scan_result=scan,
+        uploaded_by=user.id,
+    )
     db.add(doc)
     db.flush()
-    audit_service.record(db, "DOCUMENT_UPLOAD", actor=user, resource_type="document", resource_id=doc.id,
-                         metadata={"offer_id": str(offer.id), "pages": pages, "size": len(data), "scan": scan})
+    audit_service.record(
+        db,
+        "DOCUMENT_UPLOAD",
+        actor=user,
+        resource_type="document",
+        resource_id=doc.id,
+        metadata={"offer_id": str(offer.id), "pages": pages, "size": len(data), "scan": scan},
+    )
     try:
         db.commit()
     except Exception:
@@ -119,7 +153,9 @@ def upload_document(db: Session, user: User, offer_id: uuid.UUID, filename: str 
     return doc
 
 
-def get_document_for_user(db: Session, user: User, doc_id: uuid.UUID, *, owner_only: bool = False) -> tuple[OfferDocument, Offer]:
+def get_document_for_user(
+    db: Session, user: User, doc_id: uuid.UUID, *, owner_only: bool = False
+) -> tuple[OfferDocument, Offer]:
     """404 unless user is the candidate, a member of the issuing org (issued offers), or (metadata) an admin."""
     doc = db.get(OfferDocument, doc_id)
     offer = db.get(Offer, doc.offer_id) if doc else None
@@ -128,7 +164,11 @@ def get_document_for_user(db: Session, user: User, doc_id: uuid.UUID, *, owner_o
     if offer.candidate_id == user.id:
         return doc, offer
     if not owner_only:
-        if offer.source == OfferSource.ISSUER_ISSUED and offer.organization_id and get_membership(db, offer.organization_id, user.id):
+        if (
+            offer.source == OfferSource.ISSUER_ISSUED
+            and offer.organization_id
+            and get_membership(db, offer.organization_id, user.id)
+        ):
             return doc, offer
         if is_admin(user):
             return doc, offer
@@ -137,8 +177,11 @@ def get_document_for_user(db: Session, user: User, doc_id: uuid.UUID, *, owner_o
 
 def list_documents(db: Session, user: User, offer_id: uuid.UUID) -> list[OfferDocument]:
     offer = offer_service.load_offer_for_user(db, user, offer_id)
-    return list(db.execute(select(OfferDocument).where(OfferDocument.offer_id == offer.id)
-                           .order_by(OfferDocument.uploaded_at)).scalars())
+    return list(
+        db.execute(
+            select(OfferDocument).where(OfferDocument.offer_id == offer.id).order_by(OfferDocument.uploaded_at)
+        ).scalars()
+    )
 
 
 def download(db: Session, user: User, doc_id: uuid.UUID) -> tuple[bytes, str]:
@@ -153,8 +196,15 @@ def download(db: Session, user: User, doc_id: uuid.UUID) -> tuple[bytes, str]:
 
 def extraction_view(db: Session, user: User, doc_id: uuid.UUID) -> tuple[OfferDocument, list[ExtractedOfferField]]:
     doc, offer = get_document_for_user(db, user, doc_id)
-    if offer.candidate_id != user.id and not (offer.organization_id and get_membership(db, offer.organization_id, user.id)):
+    if offer.candidate_id != user.id and not (
+        offer.organization_id and get_membership(db, offer.organization_id, user.id)
+    ):
         raise Forbidden("Extraction details are private to the candidate and issuer", code="EXTRACTION_FORBIDDEN")
-    fields = list(db.execute(select(ExtractedOfferField).where(ExtractedOfferField.document_id == doc.id)
-                             .order_by(ExtractedOfferField.field_name)).scalars())
+    fields = list(
+        db.execute(
+            select(ExtractedOfferField)
+            .where(ExtractedOfferField.document_id == doc.id)
+            .order_by(ExtractedOfferField.field_name)
+        ).scalars()
+    )
     return doc, fields

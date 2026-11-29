@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Generic, TypeVar
+from typing import TypeVar
 
 from fastapi import Query
 from pydantic import BaseModel, ConfigDict
@@ -12,7 +12,7 @@ class ORM(BaseModel):
     model_config = ConfigDict(from_attributes=True, use_enum_values=False)
 
 
-class Page(BaseModel, Generic[T]):
+class Page[T](BaseModel):
     items: list[T]
     total: int
     limit: int
@@ -31,14 +31,21 @@ class ErrorResponse(BaseModel):
 
 
 class PageParams:
-    def __init__(self, limit: int = Query(20, ge=1, le=100, description="Page size (max 100)"),
-                 offset: int = Query(0, ge=0, description="Items to skip")):
+    def __init__(
+        self,
+        limit: int = Query(20, ge=1, le=100, description="Page size (max 100)"),
+        offset: int = Query(0, ge=0, description="Items to skip"),
+    ):
         self.limit, self.offset = limit, offset
 
 
 def page_of(items, total: int, p: PageParams, schema=None) -> dict:
-    return {"items": [schema.model_validate(i) for i in items] if schema else list(items),
-            "total": total, "limit": p.limit, "offset": p.offset}
+    return {
+        "items": [schema.model_validate(i) for i in items] if schema else list(items),
+        "total": total,
+        "limit": p.limit,
+        "offset": p.offset,
+    }
 
 
 ERROR_RESPONSES = {

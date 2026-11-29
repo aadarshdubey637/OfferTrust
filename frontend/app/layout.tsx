@@ -5,7 +5,12 @@ import { Providers } from "@/components/providers";
 
 // Manrope for the UI; IBM Plex Mono only for OfferTrust IDs, hashes and key fingerprints.
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"], display: "swap" });
-const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"], display: "swap" });
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { default: "OfferTrust — Trust every offer. Verify every opportunity.", template: "%s · OfferTrust" },

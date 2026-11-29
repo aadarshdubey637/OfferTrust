@@ -1,9 +1,9 @@
 import pymupdf
-from tests.helpers import auth, make_org, make_user, offer_pdf, upload
 
 from app.integrations.company_verification.registry import set_registry
 from app.models import Organization
 from app.models.enums import Role
+from tests.helpers import auth, make_org, make_user, offer_pdf, upload
 
 
 def _cand(client, email="c@example.com", name="Priya Sharma"):
@@ -121,7 +121,15 @@ def test_reviewer_can_acknowledge_forensics_warning(client):
     upload(client, h, o["id"], d.tobytes())
     make_user("va@example.com", Role.VERIFICATION_ADMIN)
     hv = auth(client, "va@example.com")
-    r = client.post(f"/api/v1/admin/offers/{o['id']}/review", headers=hv, json={"decision": "ACKNOWLEDGE_WARNINGS", "reason": "Reviewed: harmless watermark", "acknowledge": ["DOCUMENT_FORENSICS"]})
+    r = client.post(
+        f"/api/v1/admin/offers/{o['id']}/review",
+        headers=hv,
+        json={
+            "decision": "ACKNOWLEDGE_WARNINGS",
+            "reason": "Reviewed: harmless watermark",
+            "acknowledge": ["DOCUMENT_FORENSICS"],
+        },
+    )
     assert r.status_code == 200
     v = client.get(f"/api/v1/offers/{o['id']}/verification", headers=h).json()
     assert next(c for c in v["checks"] if c["check_type"] == "DOCUMENT_FORENSICS")["result"] == "INFO"
@@ -149,7 +157,11 @@ def test_directory_groups_hides_small_groups_and_leaks_nothing(client):
     r = client.get("/api/v1/directory/verified-offers", headers=viewer)
     assert r.status_code == 200
     body = r.json()
-    assert body["total"] == 1 and body["items"][0]["role"] == "Backend Developer" and body["items"][0]["verified_offers"] == 2
+    assert (
+        body["total"] == 1
+        and body["items"][0]["role"] == "Backend Developer"
+        and body["items"][0]["verified_offers"] == 2
+    )
     assert body["items"][0]["compensation"] is None  # fewer than 5 samples
     raw = r.text
     for leak in ("c0@example.com", "c1@example.com", "solo@example.com", "Chief Mystery", "999999", "candidate_id"):

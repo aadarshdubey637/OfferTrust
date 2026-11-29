@@ -53,7 +53,7 @@ VERIFIED needs issuer confirmation; non-owners get 404 instead of 403; compensat
 * OCR needs the Tesseract binary (not installed here); the OCR path was tested with a fake provider. The DNS domain challenge was tested with a fake resolver.
 * Document forensics are heuristics (PDF re-saves, hidden text, font mismatch, email-domain mismatch). They route to human review and never prove authenticity or forgery. No external company registry is bundled; the optional registry hook is off unless `REGISTRY_API_URL` is set.
 * The assistant is read-only and live in the UI (3 tools plus quick-answer fallback). Remaining tools (clause explanation, in-hand estimate, HR and admin tools) are not built.
-* There are no automated frontend tests, and no automated accessibility scan was run.
+* Accessibility is scanned with axe-core (A/AA) on 33 pages: 0 violations. It is not a substitute for manual screen-reader testing, which was not done.
 * Not supported by the backend: password reset, email verification, user-management screen, HR document download.
 * The rate limiter is per process. Notifications are in-app only. Blockchain is intentionally not used (Ed25519 signatures plus a hash-chained audit trail instead).
 
@@ -61,8 +61,8 @@ VERIFIED needs issuer confirmation; non-owners get 404 instead of 403; compensat
 | Area | Evidence |
 |---|---|
 | Problem statement alignment | Section 2 above: every requirement maps to code and a test |
-| Security | Verified JWT (iss/aud/exp, roles only from DB), non-owner 404s, consent re-checked live and row-locked, private random-name storage, upload validation, prompt-injection screening, hash-chained audit log, DB-level append-only triggers (tested on Postgres), httpOnly cookie via server-side proxy, no secrets in git (`SECURITY.md`) |
-| Testing | 94 backend tests (unit, integration, security, authorization), run on SQLite and PostgreSQL (`TEST_DATABASE_URL`); CI in `.github/workflows/ci.yml`; frontend typecheck, lint, build |
-| Code quality | Layered: endpoints (no logic) > services > models; single authorization choke-points (`consent_service.authorize`, `offer_service.load_offer_for_user`); fixed-rule verification engine; typed API client and hooks in the frontend |
+| Security | Frontend security headers (frame-ancestors, nosniff, referrer, HSTS), `npm audit` 0 vulnerabilities, verified JWT (iss/aud/exp, roles only from DB), non-owner 404s, consent re-checked live and row-locked, private random-name storage, upload validation, prompt-injection screening, hash-chained audit log, DB-level append-only triggers (tested on Postgres), httpOnly cookie via server-side proxy, no secrets in git (`SECURITY.md`) |
+| Testing | 94 backend tests (unit, integration, security, authorization) on SQLite and PostgreSQL (`TEST_DATABASE_URL`); 34 frontend unit/component tests (Vitest); 8 real-browser end-to-end checks (`npm run e2e`); axe-core accessibility scan (`npm run a11y`); CI in `.github/workflows/ci.yml` |
+| Code quality | Ruff (lint + format) and Prettier clean, ESLint 0 problems, strict TypeScript; layered: endpoints (no logic) > services > models; single authorization choke-points (`consent_service.authorize`, `offer_service.load_offer_for_user`); fixed-rule verification engine; typed API client and hooks in the frontend |
 | Efficiency | Pagination everywhere, debounced search, server-side filtering, lazy-loaded charts, bounded reads for uploads, idempotent background processing with attempt limits |
 | Accessibility | Native `<dialog>` modals (focus trap, Esc), skip link, labelled forms, `aria-current/pressed/expanded`, status = text + icon (never colour alone), AA-checked contrast tokens, reduced-motion support, keyboard command palette |

@@ -9,7 +9,7 @@
 * Deployment: Render Blueprint (Postgres, API, web), verified locally on PostgreSQL and in the production Docker image.
 
 ## Not done or not verified
-* No automated frontend tests; no automated accessibility scan; mobile layouts not checked on every page.
+* No manual screen-reader testing; mobile layouts not checked on every page. (Automated: 34 Vitest tests, 8 e2e checks, axe scan with 0 violations.)
 * Assistant: remaining tools (clause explanation, in-hand estimate, pending actions, fraud-report draft, HR and admin tools) are not built. OCR and the registry lookup were tested with fakes only.
 * No candidate-initiated "grant access" screen (the request and approve flow exists).
 * Backend limits: no password reset, MFA or email verification; per-instance rate limiter; free-plan uploads are not persistent.

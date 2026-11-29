@@ -4,7 +4,8 @@ import type * as T from "./types";
 type Q = Record<string, string | number | boolean | null | undefined>;
 
 export const Auth = {
-  register: (b: { email: string; password: string; full_name?: string; role: "CANDIDATE" | "HR" }) => api.post<T.User>("/auth/register", b),
+  register: (b: { email: string; password: string; full_name?: string; role: "CANDIDATE" | "HR" }) =>
+    api.post<T.User>("/auth/register", b),
 };
 export const Me = {
   get: () => api.get<T.User>("/me"),
@@ -29,28 +30,45 @@ export const Offers = {
   action: (id: string, action: "withdraw" | "accept" | "decline" | "joined", reason?: string) =>
     api.post<T.Offer>(`/offers/${id}/${action}`, { reason }),
   issueCredential: (id: string) =>
-    api.post<{ credential_id: string; verification_level: string; issued_at: string; expires_at: string; verification_url: string }>(`/offers/${id}/credentials`),
+    api.post<{
+      credential_id: string;
+      verification_level: string;
+      issued_at: string;
+      expires_at: string;
+      verification_url: string;
+    }>(`/offers/${id}/credentials`),
 };
 export const Documents = {
   status: (id: string) => api.get<T.OfferDocument>(`/documents/${id}/status`),
   extraction: (id: string) => api.get<T.Extraction>(`/documents/${id}/extraction`),
-  confirm: (id: string, b: { decisions: { field_name: string; action: string; value?: string }[]; confirm_all_remaining: boolean }) =>
-    api.post<T.Extraction>(`/documents/${id}/confirm-extraction`, b),
+  confirm: (
+    id: string,
+    b: { decisions: { field_name: string; action: string; value?: string }[]; confirm_all_remaining: boolean },
+  ) => api.post<T.Extraction>(`/documents/${id}/confirm-extraction`, b),
   downloadUrl: (id: string) => `/api/proxy/documents/${id}/download`,
 };
 export const Credentials = {
   list: (q?: Q) => api.get<T.Page<T.CredentialSummary>>("/credentials", q),
-  get: (id: string) => api.get<{ credential: Record<string, unknown>; signature: Record<string, string>; disclaimer: string }>(`/credentials/${id}`),
+  get: (id: string) =>
+    api.get<{ credential: Record<string, unknown>; signature: Record<string, string>; disclaimer: string }>(
+      `/credentials/${id}`,
+    ),
   status: (id: string) => api.get<T.CredentialStatus>(`/credentials/${id}/status`),
-  revoke: (id: string, b: { reason_code: string; reason?: string }) => api.post<T.CredentialStatus>(`/credentials/${id}/revoke`, b),
-  verify: (b: { credential_id: string; requested_claims: string[]; verification_context: string; organization_id?: string }) =>
-    api.post<T.VerifyResponse>("/credentials/verify", b),
+  revoke: (id: string, b: { reason_code: string; reason?: string }) =>
+    api.post<T.CredentialStatus>(`/credentials/${id}/revoke`, b),
+  verify: (b: {
+    credential_id: string;
+    requested_claims: string[];
+    verification_context: string;
+    organization_id?: string;
+  }) => api.post<T.VerifyResponse>("/credentials/verify", b),
   publicGet: (id: string) => api.get<T.PublicCredential>(`/public/credentials/${encodeURIComponent(id)}`),
   qrUrl: (id: string) => `/api/proxy/public/credentials/${encodeURIComponent(id)}/qr`,
 };
 export const Consents = {
   list: (q?: Q) => api.get<T.Page<T.Consent>>("/consents", q),
-  approve: (id: string, b?: { permissions?: string[]; expires_in_days?: number }) => api.post<T.Consent>(`/consents/${id}/approve`, b ?? {}),
+  approve: (id: string, b?: { permissions?: string[]; expires_in_days?: number }) =>
+    api.post<T.Consent>(`/consents/${id}/approve`, b ?? {}),
   reject: (id: string) => api.post<T.Consent>(`/consents/${id}/reject`),
   revoke: (id: string, reason?: string) => api.post<T.Consent>(`/consents/${id}/revoke`, { reason }),
   history: (id: string) => api.get<T.AccessLog[]>(`/consents/${id}/access-history`),
@@ -58,7 +76,8 @@ export const Consents = {
 };
 export const Hr = {
   request: (b: Record<string, unknown>) => api.post<T.Consent>("/hr/consent-requests", b),
-  requestCandidate: (b: Record<string, unknown>) => api.post<{ status: string; note: string }>("/hr/candidate-consent-requests", b),
+  requestCandidate: (b: Record<string, unknown>) =>
+    api.post<{ status: string; note: string }>("/hr/candidate-consent-requests", b),
   requests: (q?: Q) => api.get<T.Page<T.Consent>>("/hr/consent-requests", q),
   authorized: (q?: Q) => api.get<T.AuthorizedClaims[]>("/hr/authorized-claims", q),
   verificationRequests: (q?: Q) => api.get<T.Page<T.VerificationRequest>>("/verification-requests", q),
@@ -68,7 +87,8 @@ export const Orgs = {
   get: (id: string) => api.get<T.Organization>(`/organizations/${id}`),
   create: (b: Record<string, unknown>) => api.post<T.Organization>("/organizations", b),
   verification: (id: string) => api.get<T.OrgVerification>(`/organizations/${id}/verification`),
-  submitVerification: (id: string, b: Record<string, unknown>) => api.post<Record<string, unknown>>(`/organizations/${id}/verification`, b),
+  submitVerification: (id: string, b: Record<string, unknown>) =>
+    api.post<Record<string, unknown>>(`/organizations/${id}/verification`, b),
   members: (id: string) => api.get<T.Page<T.Member>>(`/organizations/${id}/members`),
   addMember: (id: string, b: Record<string, unknown>) => api.post<T.Member>(`/organizations/${id}/members`, b),
 };
@@ -83,31 +103,42 @@ export const Fraud = {
   addEvidence: (id: string, b: Record<string, unknown>) => api.post<T.Evidence>(`/fraud-reports/${id}/evidence`, b),
   triage: (id: string, b: Record<string, unknown>) => api.post<T.FraudReport>(`/fraud-reports/${id}/triage`, b),
   appeals: (q?: Q) => api.get<T.Page<T.Appeal>>("/appeals", q),
-  submitAppeal: (caseId: string, grounds: string) => api.post<T.Appeal>(`/investigations/${caseId}/appeals`, { grounds }),
+  submitAppeal: (caseId: string, grounds: string) =>
+    api.post<T.Appeal>(`/investigations/${caseId}/appeals`, { grounds }),
 };
 export const Admin = {
   dashboard: () => api.get<T.AdminDashboard>("/admin/dashboard"),
   pendingOffers: (q?: Q) => api.get<T.Page<T.Offer>>("/admin/pending-verifications", q),
   pendingOrgs: (q?: Q) => api.get<T.Page<T.Organization>>("/admin/pending-organizations", q),
-  decideOrg: (id: string, b: Record<string, unknown>) => api.post<T.Organization>(`/admin/organizations/${id}/verification-decision`, b),
-  reviewOffer: (id: string, b: Record<string, unknown>) => api.post<{ offer_id: string; verification_status: string }>(`/admin/offers/${id}/review`, b),
+  decideOrg: (id: string, b: Record<string, unknown>) =>
+    api.post<T.Organization>(`/admin/organizations/${id}/verification-decision`, b),
+  reviewOffer: (id: string, b: Record<string, unknown>) =>
+    api.post<{ offer_id: string; verification_status: string }>(`/admin/offers/${id}/review`, b),
   cases: (q?: Q) => api.get<T.Page<T.Case>>("/investigations", q),
   openCase: (report_id: string) => api.post<T.Case>("/investigations", { report_id }),
   caseDetail: (id: string) => api.get<T.CaseDetail>(`/investigations/${id}`),
   caseEvidence: (id: string, b: Record<string, unknown>) => api.post<T.Evidence>(`/investigations/${id}/evidence`, b),
   caseNote: (id: string, note: string) => api.post<{ status: string }>(`/investigations/${id}/notes`, { note }),
-  caseSummary: (id: string) => api.get<{ summary: string; source: string; advisory_only: boolean; notice: string }>(`/investigations/${id}/summary`),
+  caseSummary: (id: string) =>
+    api.get<{ summary: string; source: string; advisory_only: boolean; notice: string }>(
+      `/investigations/${id}/summary`,
+    ),
   decide: (id: string, b: Record<string, unknown>) => api.post<T.Decision>(`/investigations/${id}/decision`, b),
   decideAppeal: (id: string, b: Record<string, unknown>) => api.post<T.Appeal>(`/appeals/${id}/decision`, b),
   flags: (q?: Q) => api.get<T.Page<T.Flag>>("/admin/flags", q),
   renewFlag: (id: string, reason: string) => api.post<T.Flag>(`/admin/flags/${id}/renew`, { reason }),
   signals: (q?: Q) => api.get<T.Page<T.Signal>>("/admin/fraud-signals", q),
   reviewSignal: (id: string, status: string) => api.post<T.Signal>(`/admin/fraud-signals/${id}/review`, { status }),
-  audit: (q?: Q) => api.get<T.Page<T.AuditEntry> & { chain?: { valid: boolean; checked: number } }>("/admin/audit-logs", q),
+  audit: (q?: Q) =>
+    api.get<T.Page<T.AuditEntry> & { chain?: { valid: boolean; checked: number } }>("/admin/audit-logs", q),
 };
 export const Assistant = {
-  chat: (b: { message: string; history: { role: "user" | "assistant"; content: string }[]; conversation_id?: string; language: "auto" | "en" | "hi" }) =>
-    api.post<T.AssistantReply>("/assistant/chat", b),
+  chat: (b: {
+    message: string;
+    history: { role: "user" | "assistant"; content: string }[];
+    conversation_id?: string;
+    language: "auto" | "en" | "hi";
+  }) => api.post<T.AssistantReply>("/assistant/chat", b),
 };
 export const Analytics = {
   transparency: () => api.get<T.Transparency>("/transparency/verified-offers"),

@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     clamav_port: int = 3310
 
     # AI
-    ai_provider: Literal["none", "anthropic", "gemini"] = "none"
+    ai_provider: str = "none"  # none | gemini | groq | grok | anthropic; anything else disables AI instead of crashing
     ai_provider_api_key: str | None = None
     ai_model: str = "claude-haiku-5-5"
     ai_timeout_seconds: float = 20.0
@@ -84,11 +84,20 @@ class Settings(BaseSettings):
     assistant_max_rounds: int = 4
 
     enable_demo_data: bool = False
-    registry_api_url: str | None = None  # optional external company-registry lookup (see integrations/company_verification/registry.py)
+    registry_api_url: str | None = (
+        None  # optional external company-registry lookup (see integrations/company_verification/registry.py)
+    )
     registry_api_key: str | None = None
     directory_min_group: int = 2  # verified-offer directory entries below this size are hidden
     directory_comp_min_samples: int = 5
     enable_docs: bool | None = None  # default: on outside production; set true to expose Swagger on a demo deploy
+
+    @field_validator("ai_provider", mode="before")
+    @classmethod
+    def _normalize_ai_provider(cls, v: object) -> str:
+        """A typo or an unsupported value must never stop the API from starting: AI is optional, so fall back to 'none'."""
+        value = str(v or "none").strip().lower()
+        return value if value in {"none", "gemini", "groq", "grok", "anthropic"} else "none"
 
     @field_validator("database_url")
     @classmethod
@@ -96,7 +105,7 @@ class Settings(BaseSettings):
         """Render/Heroku hand out postgres:// or postgresql://; SQLAlchemy needs the psycopg driver name."""
         for prefix in ("postgres://", "postgresql://"):
             if v.startswith(prefix):
-                return "postgresql+psycopg://" + v[len(prefix):]
+                return "postgresql+psycopg://" + v[len(prefix) :]
         return v
 
     @property

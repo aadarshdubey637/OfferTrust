@@ -39,7 +39,9 @@ class FraudEvidence(Base):
     report_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("fraud_reports.id"), index=True)
     case_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("investigation_cases.id"), index=True)
     submitted_by: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"))
-    kind: Mapped[str] = mapped_column(String(40))  # SCREENSHOT_REFERENCE | MESSAGE_TEXT | URL | DOCUMENT_REFERENCE | NOTE
+    kind: Mapped[str] = mapped_column(
+        String(40)
+    )  # SCREENSHOT_REFERENCE | MESSAGE_TEXT | URL | DOCUMENT_REFERENCE | NOTE
     description: Mapped[str] = mapped_column(Text)
     content: Mapped[str | None] = mapped_column(Text)
     content_hash: Mapped[str | None] = mapped_column(String(64))

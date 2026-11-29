@@ -22,9 +22,25 @@ const tones = {
 export type Tone = keyof typeof tones;
 
 /** Status badge. Always render text (and an icon where the status carries meaning); never rely on colour alone. */
-export function Pill({ tone = "neutral", children, className, icon }: { tone?: Tone; children: React.ReactNode; className?: string; icon?: React.ReactNode }) {
+export function Pill({
+  tone = "neutral",
+  children,
+  className,
+  icon,
+}: {
+  tone?: Tone;
+  children: React.ReactNode;
+  className?: string;
+  icon?: React.ReactNode;
+}) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", tones[tone], className)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
+        tones[tone],
+        className,
+      )}
+    >
       {icon}
       {children}
     </span>
@@ -34,14 +50,27 @@ export function Pill({ tone = "neutral", children, className, icon }: { tone?: T
 /** Scrolls horizontally on small screens; the header stays visible while the body scrolls (max 70vh). Rows highlight on hover. */
 export function Table({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("max-h-[70vh] overflow-auto", className)}>
-      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm [&_tbody_tr:hover]:bg-[#f8fafc] [&_tbody_tr:last-child_td]:border-b-0">{children}</table>
+    <div
+      className={cn("max-h-[70vh] overflow-auto", className)}
+      tabIndex={0}
+      role="region"
+      aria-label="Table (scrollable)"
+    >
+      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm [&_tbody_tr:hover]:bg-[#f8fafc] [&_tbody_tr:last-child_td]:border-b-0">
+        {children}
+      </table>
     </div>
   );
 }
 export const Th = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
-  <th scope="col" className={cn("sticky top-0 z-10 border-b border-line bg-[#f8fafc] px-4 py-2.5 text-xs font-semibold text-slate", className)}>
-    {children}
+  <th
+    scope="col"
+    className={cn(
+      "sticky top-0 z-10 border-b border-line bg-[#f8fafc] px-4 py-2.5 text-xs font-semibold text-slate",
+      className,
+    )}
+  >
+    {children ?? <span className="sr-only">Actions</span>}
   </th>
 );
 export const Td = ({ children, className }: { children?: React.ReactNode; className?: string }) => (

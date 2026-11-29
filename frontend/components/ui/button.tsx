@@ -12,7 +12,12 @@ const variants = {
   success: "bg-brand text-white hover:bg-brand-hover",
   soft: "bg-brand-soft text-brand hover:bg-[#d5ebe5]",
 } as const;
-const sizes = { sm: "h-8 px-3 text-[13px]", md: "h-10 px-4 text-sm", lg: "h-12 px-6 text-base", icon: "h-9 w-9" } as const;
+const sizes = {
+  sm: "h-8 px-3 text-[13px]",
+  md: "h-10 px-4 text-sm",
+  lg: "h-12 px-6 text-base",
+  icon: "h-9 w-9",
+} as const;
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: keyof typeof variants;
@@ -44,6 +49,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   );
 });
 
-export function LinkButtonClass(variant: keyof typeof variants = "primary", size: keyof typeof sizes = "md", extra?: string) {
-  return cn("inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold transition-colors", variants[variant], sizes[size], extra);
+export function LinkButtonClass(
+  variant: keyof typeof variants = "primary",
+  size: keyof typeof sizes = "md",
+  extra?: string,
+) {
+  return cn(
+    "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold transition-colors",
+    variants[variant],
+    sizes[size],
+    extra,
+  );
 }

@@ -8,13 +8,18 @@ export async function POST(req: Request) {
   try {
     upstream = await fetch(`${API_URL}/api/v1/auth/login`, {
       method: "POST",
-      headers: { "content-type": "application/json", ...(forwardedFor(req) ? { "x-forwarded-for": forwardedFor(req)! } : {}) },
+      headers: {
+        "content-type": "application/json",
+        ...(forwardedFor(req) ? { "x-forwarded-for": forwardedFor(req)! } : {}),
+      },
       body,
       cache: "no-store",
     });
   } catch {
     return NextResponse.json(
-      { error: { code: "API_UNAVAILABLE", message: "The OfferTrust service is unreachable. Please try again shortly." } },
+      {
+        error: { code: "API_UNAVAILABLE", message: "The OfferTrust service is unreachable. Please try again shortly." },
+      },
       { status: 503 },
     );
   }

@@ -5,6 +5,7 @@
 * Retired keys keep verifying old credentials via CREDENTIAL_RETIRED_PUBLIC_KEYS ({"kid": "b64pub"}).
 * REVOKED_KEY_IDS (comma separated) marks compromised keys: credentials signed by them stop verifying.
 """
+
 from __future__ import annotations
 
 import base64

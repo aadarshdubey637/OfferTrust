@@ -3,6 +3,7 @@
 Every tool runs as the logged-in user through the same authorization the normal UI uses (ownership checks, consent,
 role-specific visibility). Tools never mutate anything. Roles come from the database, never from the model.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -21,13 +22,28 @@ CANDIDATE = {Role.CANDIDATE}
 ORG_AND_ADMIN = {Role.HR, Role.COMPANY_ADMIN, Role.VERIFICATION_ADMIN, Role.SUPER_ADMIN}
 
 CHECK_LABELS = {
-    "ORGANIZATION_IDENTITY": "Issuer identity", "ISSUER_CONFIRMATION": "Issuer confirmation", "OFFER_REFERENCE": "Reference and field match",
-    "CANDIDATE_MATCH": "Candidate match", "DOCUMENT_INTEGRITY": "Document integrity", "DUPLICATE": "Duplicate check",
-    "INCONSISTENCY": "Consistency analysis", "PROMPT_INJECTION": "Hostile-content screen", "LIFECYCLE": "Offer lifecycle",
-    "AI_ADVISORY": "AI observations (advisory)", "ENTITY_FLAG": "Review flags", "DOCUMENT_FORENSICS": "Document forensics",
+    "ORGANIZATION_IDENTITY": "Issuer identity",
+    "ISSUER_CONFIRMATION": "Issuer confirmation",
+    "OFFER_REFERENCE": "Reference and field match",
+    "CANDIDATE_MATCH": "Candidate match",
+    "DOCUMENT_INTEGRITY": "Document integrity",
+    "DUPLICATE": "Duplicate check",
+    "INCONSISTENCY": "Consistency analysis",
+    "PROMPT_INJECTION": "Hostile-content screen",
+    "LIFECYCLE": "Offer lifecycle",
+    "AI_ADVISORY": "AI observations (advisory)",
+    "ENTITY_FLAG": "Review flags",
+    "DOCUMENT_FORENSICS": "Document forensics",
     "SENDER_IDENTITY": "Sender identity",
 }
-RESULT_TEXT = {"PASS": "passed", "FAIL": "failed", "WARN": "needs attention", "PENDING": "pending", "UNKNOWN": "could not be determined", "INFO": "informational"}
+RESULT_TEXT = {
+    "PASS": "passed",
+    "FAIL": "failed",
+    "WARN": "needs attention",
+    "PENDING": "pending",
+    "UNKNOWN": "could not be determined",
+    "INFO": "informational",
+}
 
 
 @dataclass
@@ -64,7 +80,9 @@ def _resolve(db: Session, user: User, value: Any) -> uuid.UUID | None:
     text = str(value or "").strip()
     if len(text) < 2:
         return None
-    items, _ = offer_service.list_offers(db, user, status=None, verification=None, org_id=None, q=text, sort="-created_at", limit=2, offset=0)
+    items, _ = offer_service.list_offers(
+        db, user, status=None, verification=None, org_id=None, q=text, sort="-created_at", limit=2, offset=0
+    )
     return items[0].id if len(items) == 1 else None  # ambiguous or unknown -> the caller refuses
 
 
@@ -74,18 +92,30 @@ def _fail(code: str) -> ToolResult:
 
 # ---------- tools ----------
 def get_my_offers(db: Session, user: User, args: dict) -> ToolResult:
-    items, total = offer_service.list_offers(db, user, status=None, verification=None, org_id=None, q=None, sort="-created_at", limit=20, offset=0)
+    items, total = offer_service.list_offers(
+        db, user, status=None, verification=None, org_id=None, q=None, sort="-created_at", limit=20, offset=0
+    )
     rows = []
     for o in items:
         v = offer_service.build_view(db, user, o)
         comp = v.get("compensation") or {}
-        rows.append({
-            "offer_id": str(o.id), "offertrust_id": o.offertrust_id, "company": v.get("organization_name") or o.claimed_company_name,
-            "job_title": o.job_title, "location": o.location, "offer_status": o.current_offer_status.value,
-            "verification_status": o.verification_status.value, "issue_date": o.issue_date.isoformat() if o.issue_date else None,
-            "joining_date": o.joining_date.isoformat() if o.joining_date else None, "currency": comp.get("currency") or o.currency,
-            "annual_ctc": comp.get("annual_ctc"), "fixed": comp.get("fixed_compensation"), "variable": comp.get("variable_compensation"),
-        })
+        rows.append(
+            {
+                "offer_id": str(o.id),
+                "offertrust_id": o.offertrust_id,
+                "company": v.get("organization_name") or o.claimed_company_name,
+                "job_title": o.job_title,
+                "location": o.location,
+                "offer_status": o.current_offer_status.value,
+                "verification_status": o.verification_status.value,
+                "issue_date": o.issue_date.isoformat() if o.issue_date else None,
+                "joining_date": o.joining_date.isoformat() if o.joining_date else None,
+                "currency": comp.get("currency") or o.currency,
+                "annual_ctc": comp.get("annual_ctc"),
+                "fixed": comp.get("fixed_compensation"),
+                "variable": comp.get("variable_compensation"),
+            }
+        )
     return ToolResult({"total": total, "offers": rows}, {"type": "offer_list", "offers": rows})
 
 
@@ -101,11 +131,25 @@ def explain_verification(db: Session, user: User, args: dict) -> ToolResult:
     for c in v["checks"]:
         det = c.get("details") or {}
         extra = [s.get("message") for s in det.get("signals", []) if isinstance(s, dict)][:5]
-        checks.append({"type": c["check_type"], "label": CHECK_LABELS.get(c["check_type"], c["check_type"]), "result": c["result"],
-                       "result_text": RESULT_TEXT.get(c["result"], c["result"]), "reason": c["explanation"], "observations": extra})
-    data = {"offer_id": str(v["offer_id"]), "offertrust_id": v["offertrust_id"], "verification_status": v["verification_status"].value,
-            "lifecycle_status": v["lifecycle_status"].value, "checks": checks, "credential_eligible": v["credential_eligible"],
-            "credential_blockers": v["credential_ineligibility_reasons"]}
+        checks.append(
+            {
+                "type": c["check_type"],
+                "label": CHECK_LABELS.get(c["check_type"], c["check_type"]),
+                "result": c["result"],
+                "result_text": RESULT_TEXT.get(c["result"], c["result"]),
+                "reason": c["explanation"],
+                "observations": extra,
+            }
+        )
+    data = {
+        "offer_id": str(v["offer_id"]),
+        "offertrust_id": v["offertrust_id"],
+        "verification_status": v["verification_status"].value,
+        "lifecycle_status": v["lifecycle_status"].value,
+        "checks": checks,
+        "credential_eligible": v["credential_eligible"],
+        "credential_blockers": v["credential_ineligibility_reasons"],
+    }
     return ToolResult(data, {"type": "verification", **data})
 
 
@@ -120,23 +164,61 @@ def compare_offers(db: Session, user: User, args: dict) -> ToolResult:
         cmp = compensation_service.compare_my_offers(db, user, ids)
     except AppError:
         return _fail("offer_not_found_or_no_compensation")
-    rows = [{"offer_id": str(o["offer_id"]), "offertrust_id": o["offertrust_id"], "job_title": o["job_title"], "currency": o["currency"],
-             "annual_ctc": o["annual_ctc"], "fixed": o["fixed_compensation"], "variable": o["variable_compensation"],
-             "variable_share": o["variable_share_of_ctc"], "rank": o.get("rank_in_currency"), "delta_vs_highest": o.get("delta_vs_highest"),
-             "verification_status": o["verification_status"]} for o in cmp["offers"]]
-    return ToolResult({"offers": rows, "note": cmp["note"]}, {"type": "comparison", "offers": rows, "note": cmp["note"]})
+    rows = [
+        {
+            "offer_id": str(o["offer_id"]),
+            "offertrust_id": o["offertrust_id"],
+            "job_title": o["job_title"],
+            "currency": o["currency"],
+            "annual_ctc": o["annual_ctc"],
+            "fixed": o["fixed_compensation"],
+            "variable": o["variable_compensation"],
+            "variable_share": o["variable_share_of_ctc"],
+            "rank": o.get("rank_in_currency"),
+            "delta_vs_highest": o.get("delta_vs_highest"),
+            "verification_status": o["verification_status"],
+        }
+        for o in cmp["offers"]
+    ]
+    return ToolResult(
+        {"offers": rows, "note": cmp["note"]}, {"type": "comparison", "offers": rows, "note": cmp["note"]}
+    )
 
 
-_ID = {"type": "string", "description": "The offer_id from get_my_offers (preferred), or its OfferTrust ID (OT-...) or exact job title"}
-REGISTRY: dict[str, Tool] = {t.name: t for t in [
-    Tool("get_my_offers", "List the signed-in candidate's own offers with company, role, statuses and compensation they are allowed to see.",
-         {"type": "object", "properties": {}, "required": []}, CANDIDATE, get_my_offers),
-    Tool("explain_verification", "Explain WHY an offer has its verification status: every check with its result and reason. Read-only.",
-         {"type": "object", "properties": {"offer_id": _ID}, "required": ["offer_id"]}, CANDIDATE | ORG_AND_ADMIN, explain_verification),
-    Tool("compare_offers", "Compare the candidate's own offers' compensation (same-currency ranking). Needs 2 to 5 offer ids.",
-         {"type": "object", "properties": {"offer_ids": {"type": "array", "items": _ID, "minItems": 2, "maxItems": 5}}, "required": ["offer_ids"]},
-         CANDIDATE, compare_offers),
-]}
+_ID = {
+    "type": "string",
+    "description": "The offer_id from get_my_offers (preferred), or its OfferTrust ID (OT-...) or exact job title",
+}
+REGISTRY: dict[str, Tool] = {
+    t.name: t
+    for t in [
+        Tool(
+            "get_my_offers",
+            "List the signed-in candidate's own offers with company, role, statuses and compensation they are allowed to see.",
+            {"type": "object", "properties": {}, "required": []},
+            CANDIDATE,
+            get_my_offers,
+        ),
+        Tool(
+            "explain_verification",
+            "Explain WHY an offer has its verification status: every check with its result and reason. Read-only.",
+            {"type": "object", "properties": {"offer_id": _ID}, "required": ["offer_id"]},
+            CANDIDATE | ORG_AND_ADMIN,
+            explain_verification,
+        ),
+        Tool(
+            "compare_offers",
+            "Compare the candidate's own offers' compensation (same-currency ranking). Needs 2 to 5 offer ids.",
+            {
+                "type": "object",
+                "properties": {"offer_ids": {"type": "array", "items": _ID, "minItems": 2, "maxItems": 5}},
+                "required": ["offer_ids"],
+            },
+            CANDIDATE,
+            compare_offers,
+        ),
+    ]
+}
 
 
 def tools_for(role: Role) -> list[Tool]:

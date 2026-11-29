@@ -1,4 +1,5 @@
 """Private object storage. Local-disk backend; swap for S3/Supabase by implementing the same interface."""
+
 from __future__ import annotations
 
 import os
