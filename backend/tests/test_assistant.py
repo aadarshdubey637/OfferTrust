@@ -34,7 +34,7 @@ def call(name, **args):
     return ChatTurn(tool_calls=[ToolCall(f"t_{name}", name, args)])
 
 
-def ask(client, h, message="hi", history=None):
+def ask(client, h, message="tell me about the weather", history=None):
     return client.post("/api/v1/assistant/chat", headers=h, json={"message": message, "history": history or []})
 
 
@@ -311,3 +311,10 @@ def test_quick_answers_respect_permissions_and_fall_back_on_provider_failure(cli
     assert r["mode"] == "quick" and "Hidden" not in json.dumps(r) and "111111" not in json.dumps(r)
     make_user("hr@example.com", Role.HR)
     assert ask(client, auth(client, "hr@example.com"), "Check my offer status").json()["mode"] == "unavailable"
+
+
+def test_greetings_get_a_friendly_answer_without_ai(client):
+    h, _ = _candidate_with_offer(client)
+    for msg in ("hy", "Hello", "help", "What can you help me with?"):
+        r = ask(client, h, msg).json()
+        assert r["mode"] == "quick" and "OfferBuddy" in r["reply"], msg

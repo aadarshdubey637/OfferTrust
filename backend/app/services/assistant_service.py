@@ -90,7 +90,12 @@ def _human(s: str) -> str:
 
 def quick_answer(db: Session, user: User, message: str) -> tuple[str, list[dict]] | None:
     """Templated answers for the quick chips. Same tools, same permissions, no model. Returns (text, cards) or None."""
-    m = message.lower()
+    m = message.lower().strip()
+    words = set(re.findall(r"[a-z]+", m))
+    if words & {"hi", "hii", "hy", "hey", "hello", "namaste", "help"} and len(words) <= 4 or "what can you" in m:
+        hint = ("Try: Check my offer status, Why this verification result?, or Compare my offers."
+                if user.role == Role.CANDIDATE else "Try: Explain verification checks for an offer.")
+        return ("Hi, I'm OfferBuddy. I explain your offers and their verification results in plain language, and I can only read, never change anything. " + hint), []
     if user.role not in tools_mod.CANDIDATE and "verif" not in m:
         return None
     wants_status = any(k in m for k in ("status", "my offers", "offers ka"))
