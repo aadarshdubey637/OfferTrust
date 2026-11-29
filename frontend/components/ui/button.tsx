@@ -8,9 +8,9 @@ const variants = {
   dark: "bg-ink text-white hover:bg-navy-2",
   outline: "bg-white text-ink border border-line hover:bg-muted",
   ghost: "text-ink hover:bg-muted",
-  danger: "bg-bad text-white hover:bg-[#9a1d14]",
+  danger: "bg-bad text-white hover:bg-bad-hover",
   success: "bg-brand text-white hover:bg-brand-hover",
-  soft: "bg-brand-soft text-brand hover:bg-[#d5ebe5]",
+  soft: "bg-brand-soft text-brand hover:bg-brand-soft-hover",
 } as const;
 const sizes = {
   sm: "h-8 px-3 text-[13px]",

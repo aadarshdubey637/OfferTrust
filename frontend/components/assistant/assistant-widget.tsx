@@ -165,7 +165,7 @@ export function AssistantWidget({ role }: { role: Role }) {
                 maxLength={1000}
                 placeholder="Ask about your offers…"
                 aria-label="Message OfferBuddy"
-                className="h-10 min-w-0 flex-1 rounded-lg border border-line px-3 text-sm placeholder:text-[#6b7a8d] focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-line px-3 text-sm placeholder:text-placeholder focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
               />
               <button
                 type="submit"

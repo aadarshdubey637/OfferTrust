@@ -33,7 +33,7 @@ export function HowSection() {
       <div className="absolute -right-20 top-10 h-72 w-72 rounded-full bg-brand/25 blur-3xl" aria-hidden="true" />
       <div className="relative mx-auto max-w-6xl px-5">
         <Reveal>
-          <p className="text-sm font-semibold text-[#7fd1bc]">How OfferTrust works</p>
+          <p className="text-sm font-semibold text-brand-bright">How OfferTrust works</p>
           <h2 className="mt-2 max-w-2xl text-4xl font-semibold tracking-tight">
             From a PDF to a verifiable credential.
           </h2>

@@ -12,18 +12,36 @@
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
-@theme {
+/* `static`: always emit every token as a :root var, even when it is only referenced via var() in TSX. */
+@theme static {
+  --color-white: #fff; /* same as Tailwind's default; declared so var(--color-white) is always emitted */
+
   /* Text & structure */
   --color-ink: #0f1b2d;
   --color-slate: #5b6b7f; /* muted text */
   --color-canvas: #f5f7fa; /* app background */
   --color-line: #e3e8ef; /* borders */
   --color-muted: #eef2f6; /* quiet fills: table header, hover, skeleton */
+  --color-surface-subtle: #fafbfc; /* row hover, quiet panels */
+  --color-surface-soft: #f8fafc; /* list item hover, popover headers */
+  --color-line-strong: #c9d2de; /* hovered input/card border */
+  --color-placeholder: #6b7a8d; /* input placeholder text */
+  --color-dot-idle: #c7cdd8; /* inactive timeline dot */
+  --color-dot-read: #c3cad5; /* read-notification dot */
+  --color-ink-deep: #101828; /* darkest illustration ink */
 
   /* Primary = "verified" green */
   --color-brand: #0b6e5c;
   --color-brand-hover: #095a4b;
   --color-brand-soft: #e6f3ef;
+  --color-brand-soft-hover: #d5ebe5;
+  --color-brand-line: #bcdcd3; /* border on brand-soft */
+  --color-brand-2: #128a73; /* lighter brand, gradient stop */
+  --color-brand-vivid: #2fb08f; /* accents on dark surfaces */
+  --color-brand-glow: #4fc3a8; /* active indicator on navy */
+  --color-brand-bright: #7fd1bc; /* brand text/strokes on navy */
+  --color-brand-muted: #7fb5a8; /* partially verified */
+  --color-brand-dim: #7fa9a0; /* secondary chart series */
 
   /* Status colours: the same meaning everywhere */
   --color-ok: #0b6e5c; /* VERIFIED */
@@ -31,14 +49,54 @@
   --color-warn: #b7791f; /* PENDING / EXPIRED (icons, borders) */
   --color-warn-ink: #8a5a12; /* warning text on white or warn-soft */
   --color-warn-soft: #fdf3e1;
+  --color-warn-line: #efd9a8; /* border on warn-soft */
+  --color-warn-mid: #d6a24a; /* needs review (charts) */
+  --color-warn-light: #e3c07e; /* issuer confirmation pending (charts) */
+  --color-warn-wash: #fff6e5; /* marketing card gradient */
+  --color-amber: #d99a27; /* illustration accent */
   --color-bad: #b42318; /* REJECTED / TAMPERED / SIGNATURE_INVALID */
   --color-bad-soft: #fdecea;
+  --color-bad-hover: #9a1d14;
+  --color-bad-line: #f3c4bf; /* border on bad-soft */
+  --color-bad-line-soft: #f6c7ca; /* tampered result border */
+  --color-bad-light: #d9786f; /* disputed (charts) */
+  --color-bad-wash: #fff0f0; /* marketing card gradient */
+  --color-ok-line: #bfe7d5; /* verified result border */
   --color-info: #1d4ed8; /* in progress / informational */
   --color-info-soft: #eaf0fe;
+  --color-info-line: #c8d7fb; /* border on info-soft */
+  --color-info-faint: #fafbff; /* drop-zone hover */
+  --color-info-wash: #eaf0ff; /* marketing card gradient */
+  --color-glow-blue: #8fa8ff; /* hero gradient text */
+  --color-glow-indigo: #6b8cff;
+  --color-glow-green: #4fd1a5;
+
+  /* Charts */
+  --color-chart-grid: #e5e7eb;
+  --color-chart-axis: #667085;
+  --color-chart-cursor: #f1f3f6;
+  --color-chart-neutral: #98a2b3; /* unconfirmed */
+  --color-chart-navy: #17243a;
+  --color-chart-green: #15966a;
+
+  /* Illustrations */
+  --color-illo-line: #c7ddd7;
+  --color-illo-line-soft: #d2e4de;
+  --color-illo-fill: #ddebe7;
+  --color-illo-wash: #eef6f3;
+  --color-illo-paper-line: #dde3f0;
 
   /* Dark surface used only for the sidebar and the passport card */
   --color-navy: #0f1b2d;
   --color-navy-2: #16253b;
+  --color-navy-3: #22344d; /* active nav item */
+  --color-navy-hover: #1a2a42;
+  --color-navy-text: #9fb0c4; /* sidebar text */
+  --color-navy-text-muted: #8ea0b6;
+  --color-navy-text-strong: #c3cedb;
+  --color-hero-from: #0b1a2e; /* dashboard hero banner gradient */
+  --color-hero-to: #10372f;
+  --color-hero-text: #c9d6e4;
 
   --radius-card: 12px;
   --shadow-card: none; /* cards rely on a 1px border, not shadows */

@@ -40,7 +40,7 @@ export function Sidebar({ role, onNavigate, rail = false }: { role: Role; onNavi
           {rail ? <LogoMark size={30} /> : <Logo dark />}
         </Link>
       </div>
-      {!rail && <p className="px-5 pb-1 pt-4 text-xs font-semibold text-[#9fb0c4]">{ROLE_LABEL[role]} workspace</p>}
+      {!rail && <p className="px-5 pb-1 pt-4 text-xs font-semibold text-navy-text">{ROLE_LABEL[role]} workspace</p>}
       <nav
         aria-label="Primary"
         className={cn("flex-1 overflow-y-auto pb-4 pt-2", rail ? "space-y-1 px-2" : "space-y-3 px-3")}
@@ -57,7 +57,7 @@ export function Sidebar({ role, onNavigate, rail = false }: { role: Role; onNavi
                 <button
                   onClick={() => toggle(s.title!)}
                   aria-expanded={!isClosed}
-                  className="mb-1 flex w-full items-center justify-between rounded px-3 py-1 text-xs font-semibold text-[#8ea0b6] hover:text-white"
+                  className="mb-1 flex w-full items-center justify-between rounded px-3 py-1 text-xs font-semibold text-navy-text-muted hover:text-white"
                 >
                   {s.title}
                   <ChevronDown
@@ -86,12 +86,14 @@ export function Sidebar({ role, onNavigate, rail = false }: { role: Role; onNavi
                           className={cn(
                             "relative flex min-h-10 items-center gap-3 rounded-lg py-2 text-sm font-medium transition-colors",
                             rail ? "justify-center px-0" : "px-3",
-                            active ? "bg-[#22344d] text-white" : "text-[#c3cedb] hover:bg-[#1a2a42] hover:text-white",
+                            active
+                              ? "bg-navy-3 text-white"
+                              : "text-navy-text-strong hover:bg-navy-hover hover:text-white",
                           )}
                         >
                           {active && (
                             <span
-                              className="absolute left-0 top-2 h-6 w-[3px] rounded-r bg-[#4fc3a8]"
+                              className="absolute left-0 top-2 h-6 w-[3px] rounded-r bg-brand-glow"
                               aria-hidden="true"
                             />
                           )}
@@ -108,7 +110,7 @@ export function Sidebar({ role, onNavigate, rail = false }: { role: Role; onNavi
         })}
       </nav>
       {!rail && (
-        <p className="border-t border-white/10 px-5 py-3 text-xs leading-relaxed text-[#9fb0c4]">
+        <p className="border-t border-white/10 px-5 py-3 text-xs leading-relaxed text-navy-text">
           Verification is based on evidence. Unverified never means fake.
         </p>
       )}

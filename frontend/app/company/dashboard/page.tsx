@@ -61,7 +61,7 @@ export default function CompanyDashboard() {
             expires={org.active.verification_expires_at}
           />
           {!verifiedOrg && (
-            <p role="alert" className="rounded-xl border border-[#efd9a8] bg-warn-soft p-4 text-sm text-warn-ink">
+            <p role="alert" className="rounded-xl border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">
               Your organization is awaiting verification. Offers you issue stay unconfirmed and credentials can&apos;t
               be created until it&apos;s approved.{" "}
               <Link href="/company/verification" className="font-semibold underline">

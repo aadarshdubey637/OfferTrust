@@ -10,19 +10,19 @@ export function ProblemSection() {
       FileWarning,
       "Fake & edited letters",
       "A PDF can look perfect and still be forged — or look unusual and be genuine. Appearance is not proof.",
-      "from-[#FFF6E5]",
+      "from-warn-wash",
     ],
     [
       Search,
       "Unverifiable pay claims",
       "Recruiters can't confirm what a competing offer really pays, so decisions rest on trust alone.",
-      "from-[#EAF0FF]",
+      "from-info-wash",
     ],
     [
       Users,
       "Impersonation & reuse",
       "Fraudsters copy company templates and recycle the same document across many candidates.",
-      "from-[#FFF0F0]",
+      "from-bad-wash",
     ],
   ];
   return (

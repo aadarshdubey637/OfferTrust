@@ -79,7 +79,7 @@ export function AnalyticsView({
           <Card>
             <CardHeader title="Offers by lifecycle status" />
             <CardBody>
-              <CountBarChart data={life} label="Offers by lifecycle status" color="#17243A" />
+              <CountBarChart data={life} label="Offers by lifecycle status" color="var(--color-chart-navy)" />
             </CardBody>
           </Card>
           <Card className="lg:col-span-2">
@@ -91,7 +91,12 @@ export function AnalyticsView({
               {byCompany.length === 0 ? (
                 <p className="text-sm text-slate">No company has enough verified offers to display yet.</p>
               ) : (
-                <CountBarChart data={byCompany} label="Verified offers by company" color="#15966A" horizontal />
+                <CountBarChart
+                  data={byCompany}
+                  label="Verified offers by company"
+                  color="var(--color-chart-green)"
+                  horizontal
+                />
               )}
             </CardBody>
           </Card>

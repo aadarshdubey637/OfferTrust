@@ -51,13 +51,13 @@ export function Hero() {
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-32 lg:grid-cols-[1.05fr_1fr] lg:pt-36">
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <span className="border border-white/10 bg-navy-2 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/85">
-            <Sparkles className="h-3.5 w-3.5 text-[#7fd1bc]" /> Offer verification network · evidence, privacy,
+            <Sparkles className="h-3.5 w-3.5 text-brand-bright" /> Offer verification network · evidence, privacy,
             transparency
           </span>
           <h1 className="mt-6 text-[44px] font-semibold leading-[1.04] tracking-tight text-white sm:text-6xl lg:text-[68px]">
             Trust every offer.
             <br />
-            <span className="bg-linear-to-r from-[#8FA8FF] via-[#6b8cff] to-[#4fd1a5] bg-clip-text text-transparent">
+            <span className="bg-linear-to-r from-glow-blue via-glow-indigo to-glow-green bg-clip-text text-transparent">
               Verify every opportunity.
             </span>
           </h1>
@@ -92,7 +92,7 @@ export function Hero() {
               const Icon = I as typeof ShieldCheck;
               return (
                 <li key={t as string} className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 text-[#7fd1bc]" />
+                  <Icon className="h-4 w-4 text-brand-bright" />
                   {t as string}
                 </li>
               );

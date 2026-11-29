@@ -83,7 +83,7 @@ export function OffersCard({
             <li key={o.id}>
               <button
                 onClick={() => onSelect(o)}
-                className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-[#f8fafc]"
+                className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-surface-soft"
               >
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-ink">{o.job_title}</span>

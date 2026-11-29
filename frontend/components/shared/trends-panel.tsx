@@ -8,10 +8,10 @@ import { ApiError } from "@/lib/api/client";
 import { useTrends } from "@/lib/hooks/queries";
 
 const SERIES = [
-  { key: "offers_created", label: "Offers created", color: "#1D4ED8" },
-  { key: "verified", label: "Verified", color: "#0B6E5C" },
-  { key: "issuer_issued", label: "Issued by companies", color: "#B7791F" },
-  { key: "candidate_submitted", label: "Submitted by candidates", color: "#5B6B7F" },
+  { key: "offers_created", label: "Offers created", color: "var(--color-info)" },
+  { key: "verified", label: "Verified", color: "var(--color-brand)" },
+  { key: "issuer_issued", label: "Issued by companies", color: "var(--color-warn)" },
+  { key: "candidate_submitted", label: "Submitted by candidates", color: "var(--color-slate)" },
 ] as const;
 
 /** Recruitment trends over the last six months. Aggregates only; small groups are suppressed by the API. */

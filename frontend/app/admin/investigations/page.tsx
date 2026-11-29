@@ -61,7 +61,7 @@ export default function Investigations() {
               </thead>
               <tbody>
                 {data!.items.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#FAFBFC]">
+                  <tr key={c.id} className="hover:bg-surface-subtle">
                     <Td>
                       <Link href={`/admin/investigations/${c.id}`} className="font-medium text-brand hover:underline">
                         <Mono>{c.case_number}</Mono>

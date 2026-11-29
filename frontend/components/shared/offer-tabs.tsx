@@ -79,7 +79,7 @@ export function VerificationTab({ ver }: { ver: ReturnType<typeof useVerificatio
         </>
       )}
       {ver.data?.duplicate && (
-        <div className="border-t border-line bg-[#FAFBFC] px-5 py-4 text-[13px] text-slate">
+        <div className="border-t border-line bg-surface-subtle px-5 py-4 text-[13px] text-slate">
           <span className="font-medium text-navy">Duplicate intelligence:</span>{" "}
           {ver.data.duplicate.privacy_safe_message} Other people&apos;s identities are never disclosed.
         </div>

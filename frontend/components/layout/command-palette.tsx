@@ -122,7 +122,7 @@ export function CommandPalette({ role, open, onClose }: { role: Role; open: bool
               role="combobox"
               aria-expanded="true"
               aria-controls="cmd-list"
-              className="h-12 flex-1 bg-transparent text-sm text-ink placeholder:text-[#6b7a8d] focus:outline-none"
+              className="h-12 flex-1 bg-transparent text-sm text-ink placeholder:text-placeholder focus:outline-none"
             />
             <kbd className="rounded border border-line px-1.5 text-xs text-slate">Esc</kbd>
           </div>

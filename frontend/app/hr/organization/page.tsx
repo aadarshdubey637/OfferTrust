@@ -32,7 +32,7 @@ export default function OrganizationPage() {
             />
           ))}
           {active && active.verification_status !== "VERIFIED" && (
-            <p className="rounded-xl border border-[#efd9a8] bg-warn-soft p-4 text-sm text-warn-ink">
+            <p className="rounded-xl border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">
               Your organization is awaiting verification. Ask your company admin to complete verification under Company
               → Verification status.
             </p>

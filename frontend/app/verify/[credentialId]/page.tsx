@@ -61,7 +61,7 @@ export default function PublicVerifyPage({ params }: { params: Promise<{ credent
           {data && (
             <>
               <div
-                className={`mb-4 flex items-start gap-3 rounded-xl border p-4 ${data.valid ? "border-[#bfe7d5] bg-ok-soft" : "border-[#f6c7ca] bg-bad-soft"}`}
+                className={`mb-4 flex items-start gap-3 rounded-xl border p-4 ${data.valid ? "border-ok-line bg-ok-soft" : "border-bad-line-soft bg-bad-soft"}`}
                 role="status"
               >
                 {data.valid ? (

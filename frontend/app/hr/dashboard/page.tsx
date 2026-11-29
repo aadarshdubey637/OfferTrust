@@ -107,7 +107,7 @@ export default function HrDashboard() {
         </div>
       ) : (
         <div className="mb-6">
-          <p className="mb-3 rounded-xl border border-[#efd9a8] bg-warn-soft p-4 text-sm text-warn-ink">
+          <p className="mb-3 rounded-xl border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">
             You don&apos;t belong to an organization yet. Ask your company admin to add you, or register your
             organization below.
           </p>
@@ -179,7 +179,7 @@ export default function HrDashboard() {
         >
           <TrendChart
             data={daily}
-            series={[{ key: "value", label: "Requests", color: "#0B6E5C" }]}
+            series={[{ key: "value", label: "Requests", color: "var(--color-brand)" }]}
             label="Verification requests per day"
             height={200}
           />

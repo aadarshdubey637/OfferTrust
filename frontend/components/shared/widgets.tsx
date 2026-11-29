@@ -110,7 +110,7 @@ export function VerificationTimeline({ items }: { items: TimelineItem[] }) {
             <span
               className={cn(
                 "absolute -left-[31px] top-1 h-3 w-3 rounded-full border-2 border-white ring-1",
-                major ? "bg-brand ring-brand" : "bg-[#C7CDD8] ring-[#C7CDD8]",
+                major ? "bg-brand ring-brand" : "bg-dot-idle ring-dot-idle",
               )}
               aria-hidden="true"
             />
@@ -133,7 +133,7 @@ export function VerificationTimeline({ items }: { items: TimelineItem[] }) {
 export function CompensationBreakdown({ comp, currency }: { comp: Compensation | null; currency?: string | null }) {
   if (!comp) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-dashed border-line bg-[#FAFBFC] p-4">
+      <div className="flex items-start gap-3 rounded-xl border border-dashed border-line bg-surface-subtle p-4">
         <Lock className="mt-0.5 h-4 w-4 text-slate" aria-hidden="true" />
         <div>
           <p className="text-sm font-medium text-navy">Compensation is private</p>

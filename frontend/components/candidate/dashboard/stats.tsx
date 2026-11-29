@@ -22,7 +22,7 @@ function StatLink({
   return (
     <Link
       href={href}
-      className="group block rounded-card border border-line bg-white p-5 hover:border-[#c9d2de]"
+      className="group block rounded-card border border-line bg-white p-5 hover:border-line-strong"
       aria-label={`${label}: ${value}. Open`}
     >
       <div className="flex items-center justify-between">

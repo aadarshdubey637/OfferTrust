@@ -10,14 +10,14 @@ export function Mono({ children, className }: { children: React.ReactNode; class
 }
 
 // Each pair is >= 4.5:1. `brand` is kept as an alias of `info` so older call sites keep meaning "in progress", not "verified".
-const info = "bg-info-soft text-info border-[#c8d7fb]";
+const info = "bg-info-soft text-info border-info-line";
 const tones = {
   neutral: "bg-muted text-slate border-line",
   info,
   brand: info,
-  ok: "bg-ok-soft text-ok border-[#bcdcd3]",
-  warn: "bg-warn-soft text-warn-ink border-[#efd9a8]",
-  bad: "bg-bad-soft text-bad border-[#f3c4bf]",
+  ok: "bg-ok-soft text-ok border-brand-line",
+  warn: "bg-warn-soft text-warn-ink border-warn-line",
+  bad: "bg-bad-soft text-bad border-bad-line",
 } as const;
 export type Tone = keyof typeof tones;
 
@@ -56,7 +56,7 @@ export function Table({ children, className }: { children: React.ReactNode; clas
       role="region"
       aria-label="Table (scrollable)"
     >
-      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm [&_tbody_tr:hover]:bg-[#f8fafc] [&_tbody_tr:last-child_td]:border-b-0">
+      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm [&_tbody_tr:hover]:bg-surface-soft [&_tbody_tr:last-child_td]:border-b-0">
         {children}
       </table>
     </div>
@@ -66,7 +66,7 @@ export const Th = ({ children, className }: { children?: React.ReactNode; classN
   <th
     scope="col"
     className={cn(
-      "sticky top-0 z-10 border-b border-line bg-[#f8fafc] px-4 py-2.5 text-xs font-semibold text-slate",
+      "sticky top-0 z-10 border-b border-line bg-surface-soft px-4 py-2.5 text-xs font-semibold text-slate",
       className,
     )}
   >

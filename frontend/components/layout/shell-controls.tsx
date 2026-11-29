@@ -100,7 +100,7 @@ export function SearchButton({ onOpen }: { onOpen: () => void }) {
     <button
       onClick={onOpen}
       aria-label="Search (Ctrl+K)"
-      className="relative hidden h-10 w-full max-w-md flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3 text-left text-sm text-slate hover:border-[#c9d2de] sm:flex"
+      className="relative hidden h-10 w-full max-w-md flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3 text-left text-sm text-slate hover:border-line-strong sm:flex"
     >
       <Search className="h-4 w-4" aria-hidden="true" /> <span className="flex-1">Search offers, pages, actions…</span>
       <kbd className="rounded border border-line px-1.5 text-xs">Ctrl K</kbd>

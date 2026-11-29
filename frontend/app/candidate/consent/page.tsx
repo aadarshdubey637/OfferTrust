@@ -218,7 +218,7 @@ export default function ConsentCenter() {
       ) : (
         <div className="space-y-6">
           {expiring.length > 0 && (
-            <p role="status" className="rounded-xl border border-[#efd9a8] bg-warn-soft p-3 text-sm text-warn-ink">
+            <p role="status" className="rounded-xl border border-warn-line bg-warn-soft p-3 text-sm text-warn-ink">
               {expiring.length} grant(s) expire within 7 days.
             </p>
           )}

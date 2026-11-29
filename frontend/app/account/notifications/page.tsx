@@ -63,7 +63,7 @@ export default function NotificationsPage() {
                 <li key={n.id}>
                   <button
                     className={cn(
-                      "flex w-full items-start gap-3 px-5 py-4 text-left hover:bg-[#FAFBFC]",
+                      "flex w-full items-start gap-3 px-5 py-4 text-left hover:bg-surface-subtle",
                       !n.is_read && "bg-info-soft/60",
                     )}
                     onClick={async () => {
@@ -74,7 +74,7 @@ export default function NotificationsPage() {
                     }}
                   >
                     <span
-                      className={cn("mt-2 h-2 w-2 shrink-0 rounded-full", n.is_read ? "bg-[#c3cad5]" : "bg-info")}
+                      className={cn("mt-2 h-2 w-2 shrink-0 rounded-full", n.is_read ? "bg-dot-read" : "bg-info")}
                       aria-hidden="true"
                     />
                     <span className="min-w-0 flex-1">

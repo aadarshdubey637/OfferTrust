@@ -70,7 +70,7 @@ export function FileUpload({
         }}
         className={cn(
           "cursor-pointer rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors",
-          drag ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-brand/50 hover:bg-[#FAFBFF]",
+          drag ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-brand/50 hover:bg-info-faint",
         )}
       >
         <UploadCloud className="mx-auto h-9 w-9 text-brand" aria-hidden="true" />

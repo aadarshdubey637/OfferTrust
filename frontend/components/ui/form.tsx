@@ -1,9 +1,9 @@
 import { cloneElement, forwardRef, isValidElement, useId } from "react";
 import { cn } from "@/lib/utils";
 
-// 8px radius, 1px border, visible focus ring. Placeholder #6B7A8D keeps >= 4.5:1 on white.
+// 8px radius, 1px border, visible focus ring. Placeholder (placeholder token) keeps >= 4.5:1 on white.
 const base =
-  "w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-[#6b7a8d] transition-colors hover:border-[#c9d2de] focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:bg-muted disabled:text-slate aria-[invalid=true]:border-bad aria-[invalid=true]:ring-bad/20";
+  "w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-placeholder transition-colors hover:border-line-strong focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:bg-muted disabled:text-slate aria-[invalid=true]:border-bad aria-[invalid=true]:ring-bad/20";
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...p },

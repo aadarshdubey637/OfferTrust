@@ -145,7 +145,7 @@ export function OffersTable({
             </thead>
             <tbody>
               {data!.items.map((o) => (
-                <tr key={o.id} className="hover:bg-[#FAFBFC]">
+                <tr key={o.id} className="hover:bg-surface-subtle">
                   <Td className="font-medium text-navy">
                     {variant === "company"
                       ? (o.candidate_name ?? "Candidate")

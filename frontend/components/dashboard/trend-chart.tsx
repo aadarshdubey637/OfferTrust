@@ -28,9 +28,19 @@ export function TrendChart({
       <div style={{ height }} className="w-full">
         <ResponsiveContainer>
           <AreaChart data={data} margin={{ left: 0, right: 12, top: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-            <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#5B6B7F" }} axisLine={false} tickLine={false} />
-            <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#5B6B7F" }} axisLine={false} tickLine={false} />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-chart-grid)" />
+            <XAxis
+              dataKey="name"
+              tick={{ fontSize: 12, fill: "var(--color-slate)" }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              allowDecimals={false}
+              tick={{ fontSize: 12, fill: "var(--color-slate)" }}
+              axisLine={false}
+              tickLine={false}
+            />
             <Tooltip />
             {series.length > 1 && <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />}
             {series.map((s) => (

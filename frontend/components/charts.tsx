@@ -14,18 +14,26 @@ import {
   YAxis,
 } from "recharts";
 
-export const CHART_COLORS = ["#0B6E5C", "#1D4ED8", "#B7791F", "#5B6B7F", "#B42318", "#7FA9A0", "#16253B"];
+export const CHART_COLORS = [
+  "var(--color-brand)",
+  "var(--color-info)",
+  "var(--color-warn)",
+  "var(--color-slate)",
+  "var(--color-bad)",
+  "var(--color-brand-dim)",
+  "var(--color-navy-2)",
+];
 const STATUS_COLOR: Record<string, string> = {
-  VERIFIED: "#0B6E5C",
-  PARTIALLY_VERIFIED: "#7FB5A8",
-  PENDING: "#B7791F",
-  PROCESSING: "#1D4ED8",
-  NEEDS_REVIEW: "#D6A24A",
-  ISSUER_CONFIRMATION_PENDING: "#E3C07E",
-  EVIDENCE_REVIEW: "#D6A24A",
-  UNCONFIRMED: "#98A2B3",
-  REJECTED: "#B42318",
-  DISPUTED: "#D9786F",
+  VERIFIED: "var(--color-brand)",
+  PARTIALLY_VERIFIED: "var(--color-brand-muted)",
+  PENDING: "var(--color-warn)",
+  PROCESSING: "var(--color-info)",
+  NEEDS_REVIEW: "var(--color-warn-mid)",
+  ISSUER_CONFIRMATION_PENDING: "var(--color-warn-light)",
+  EVIDENCE_REVIEW: "var(--color-warn-mid)",
+  UNCONFIRMED: "var(--color-chart-neutral)",
+  REJECTED: "var(--color-bad)",
+  DISPUTED: "var(--color-bad-light)",
 };
 
 export function StackedPayChart({
@@ -41,19 +49,27 @@ export function StackedPayChart({
       <div className="h-72 w-full">
         <ResponsiveContainer>
           <BarChart data={data} margin={{ left: 8, right: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-            <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#667085" }} tickLine={false} axisLine={false} />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-chart-grid)" />
+            <XAxis
+              dataKey="name"
+              tick={{ fontSize: 12, fill: "var(--color-chart-axis)" }}
+              tickLine={false}
+              axisLine={false}
+            />
             <YAxis
-              tick={{ fontSize: 12, fill: "#667085" }}
+              tick={{ fontSize: 12, fill: "var(--color-chart-axis)" }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(v) => (v >= 100000 ? `${(v / 100000).toFixed(v % 100000 ? 1 : 0)}L` : String(v))}
             />
-            <Tooltip formatter={(v) => Number(v).toLocaleString("en-IN")} cursor={{ fill: "#F1F3F6" }} />
+            <Tooltip
+              formatter={(v) => Number(v).toLocaleString("en-IN")}
+              cursor={{ fill: "var(--color-chart-cursor)" }}
+            />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-            <Bar dataKey="Fixed" stackId="a" fill="#16253B" />
-            <Bar dataKey="Variable" stackId="a" fill="#1D4ED8" />
-            <Bar dataKey="Bonus" stackId="a" fill="#0B6E5C" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="Fixed" stackId="a" fill="var(--color-navy-2)" />
+            <Bar dataKey="Variable" stackId="a" fill="var(--color-info)" />
+            <Bar dataKey="Bonus" stackId="a" fill="var(--color-brand)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -65,7 +81,7 @@ export function StackedPayChart({
 export function CountBarChart({
   data,
   label,
-  color = "#0B6E5C",
+  color = "var(--color-brand)",
   horizontal,
 }: {
   data: { name: string; value: number }[];
@@ -87,14 +103,14 @@ export function CountBarChart({
               strokeDasharray="3 3"
               vertical={!horizontal}
               horizontal={horizontal ? false : true}
-              stroke="#E5E7EB"
+              stroke="var(--color-chart-grid)"
             />
             {horizontal ? (
               <>
                 <XAxis
                   type="number"
                   allowDecimals={false}
-                  tick={{ fontSize: 12, fill: "#667085" }}
+                  tick={{ fontSize: 12, fill: "var(--color-chart-axis)" }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -102,23 +118,28 @@ export function CountBarChart({
                   type="category"
                   dataKey="name"
                   width={150}
-                  tick={{ fontSize: 12, fill: "#667085" }}
+                  tick={{ fontSize: 12, fill: "var(--color-chart-axis)" }}
                   axisLine={false}
                   tickLine={false}
                 />
               </>
             ) : (
               <>
-                <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#667085" }} axisLine={false} tickLine={false} />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 12, fill: "var(--color-chart-axis)" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fontSize: 12, fill: "#667085" }}
+                  tick={{ fontSize: 12, fill: "var(--color-chart-axis)" }}
                   axisLine={false}
                   tickLine={false}
                 />
               </>
             )}
-            <Tooltip cursor={{ fill: "#F1F3F6" }} />
+            <Tooltip cursor={{ fill: "var(--color-chart-cursor)" }} />
             <Bar dataKey="value" name="Offers" fill={color} radius={4} />
           </BarChart>
         </ResponsiveContainer>

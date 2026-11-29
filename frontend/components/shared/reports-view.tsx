@@ -72,7 +72,7 @@ function Inner({ subtitle }: { subtitle: string }) {
                 <li key={r.id}>
                   <button
                     onClick={() => setSel(r)}
-                    className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4 text-left hover:bg-[#FAFBFC]"
+                    className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4 text-left hover:bg-surface-subtle"
                   >
                     <div className="min-w-0">
                       <p className="font-medium text-navy">{titleCase(r.category)}</p>

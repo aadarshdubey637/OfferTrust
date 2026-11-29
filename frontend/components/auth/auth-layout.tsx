@@ -45,7 +45,7 @@ export function AuthLayout({
           <h2 className="text-4xl font-semibold leading-tight tracking-tight">
             Trust every offer.
             <br />
-            <span className="bg-linear-to-r from-[#8FA8FF] to-[#4fd1a5] bg-clip-text text-transparent">
+            <span className="bg-linear-to-r from-glow-blue to-glow-green bg-clip-text text-transparent">
               Verify every opportunity.
             </span>
           </h2>

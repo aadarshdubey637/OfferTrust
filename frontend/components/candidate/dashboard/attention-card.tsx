@@ -30,7 +30,7 @@ export function AttentionCard({ loading, items }: { loading: boolean; items: Att
             <li key={a.key}>
               <button
                 onClick={a.onClick}
-                className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-[#f8fafc]"
+                className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-surface-soft"
               >
                 <span className="flex items-center gap-3 text-sm text-ink">
                   <span

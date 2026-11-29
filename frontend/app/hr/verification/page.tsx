@@ -86,7 +86,7 @@ function Workspace() {
       {!orgOk && (
         <p
           role="alert"
-          className="mb-5 flex items-start gap-2 rounded-xl border border-[#efd9a8] bg-warn-soft p-4 text-sm text-warn-ink"
+          className="mb-5 flex items-start gap-2 rounded-xl border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink"
         >
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           {active
@@ -187,7 +187,7 @@ function Workspace() {
                 <>
                   <Result r={res} />
                   {denied.length > 0 && (
-                    <div className="mt-4 rounded-xl border border-dashed border-line bg-[#FAFBFC] p-4">
+                    <div className="mt-4 rounded-xl border border-dashed border-line bg-surface-subtle p-4">
                       <p className="flex items-center gap-2 text-sm font-medium text-navy">
                         <Lock className="h-4 w-4" /> Not shared with you
                       </p>

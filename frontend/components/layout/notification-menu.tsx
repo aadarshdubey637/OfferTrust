@@ -111,13 +111,13 @@ export function NotificationMenu({ role }: { role: Role }) {
                 .filter(([, l]) => l.length > 0)
                 .map(([label, list]) => (
                   <li key={label}>
-                    <p className="bg-[#f8fafc] px-4 py-1.5 text-xs font-semibold text-slate">{label}</p>
+                    <p className="bg-surface-soft px-4 py-1.5 text-xs font-semibold text-slate">{label}</p>
                     <ul>
                       {list.map((n) => (
                         <li key={n.id}>
                           <button
                             className={cn(
-                              "flex w-full gap-3 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-[#f8fafc]",
+                              "flex w-full gap-3 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-surface-soft",
                               !n.is_read && "bg-info-soft/60",
                             )}
                             onClick={async () => {
@@ -153,7 +153,7 @@ export function NotificationMenu({ role }: { role: Role }) {
           <Link
             href="/account/notifications"
             onClick={() => setOpen(false)}
-            className="block border-t border-line px-4 py-2.5 text-center text-[13px] font-medium text-brand hover:bg-[#FAFBFC]"
+            className="block border-t border-line px-4 py-2.5 text-center text-[13px] font-medium text-brand hover:bg-surface-subtle"
           >
             View all
           </Link>
