@@ -185,3 +185,37 @@ dialog::backdrop {
 .scrollbar-hidden::-webkit-scrollbar {
   display: none;
 }
+
+/* Landing trust strip: seamless marquee (content is duplicated, so -50% loops exactly). */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee 40s linear infinite;
+}
+.marquee-track:hover,
+.marquee-track:focus-within {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 1rem;
+  }
+  .marquee-track > ul {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 1rem;
+  }
+  .marquee-track > ul[aria-hidden="true"] {
+    display: none;
+  }
+}
