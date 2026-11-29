@@ -32,6 +32,7 @@ More in [docs/screenshots](docs/screenshots).
 - **Fraud and accountability:** reports, evidence, investigations, human decisions, appeals reviewed by a different admin, and evidence-backed flags on users, organizations, offers and contacts (never public, with review dates).
 - **Transparency:** verified-offers directory by company and role, compensation comparison and k-anonymous benchmarks, coordinator and admin dashboards. Aggregates only; small groups are hidden.
 - **Role dashboards:** candidate (verification progress ring, offers by status, trust timeline, quick actions), HR (request history, consent funnel, inline credential check in a drawer), company (lifecycle and verification charts, review drawer for candidate-submitted offers), admin (review workload, oldest pending items, open investigations, audit-chain status).
+- **Tamper-evident ledger (blockchain-style anchoring):** anyone can fetch an Ed25519-signed checkpoint of the hash-chained audit log, keep it anywhere (even on a blockchain) and later verify that no earlier record was edited or deleted. No personal data is published.
 - **Recruitment trends:** monthly offers created and verified, issuer-issued vs candidate-submitted, verified offers by role (k-anonymous).
 - **OfferBuddy assistant:** read-only, role-aware chat (Groq, Gemini, Grok or Anthropic; optional). It explains verification results, compares offers, explains probation/notice/bond clauses found in the letter, estimates in-hand pay with deterministic code, lists what needs attention and drafts (never submits) a fraud report; HR and admins get queue, case-summary and stats tools. Answers in Hindi and English, falls back to templated answers without an AI key, and cannot change anything. Details: [ASSISTANT.md](ASSISTANT.md).
 
@@ -62,10 +63,10 @@ Optional AI: copy `backend/.env.example` to `backend/.env` and set `AI_PROVIDER=
 
 ## Tests
 ```bash
-cd backend && python -m pytest tests -q          # 113 tests; set TEST_DATABASE_URL=postgresql+psycopg://... to run on PostgreSQL
+cd backend && python -m pytest tests -q          # 117 tests; set TEST_DATABASE_URL=postgresql+psycopg://... to run on PostgreSQL
 cd backend && ruff check app tests scripts && ruff format --check app tests scripts && python -m mypy app
 
-cd frontend && npm test                           # 54 unit/component tests (Vitest)
+cd frontend && npm test                           # 56 unit/component tests (Vitest)
 cd frontend && npm run typecheck && npm run lint && npm run build
 
 # real-browser checks (API + web running, demo data seeded; set CHROME_PATH if Chrome is not found)

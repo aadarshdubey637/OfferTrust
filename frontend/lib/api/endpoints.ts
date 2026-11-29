@@ -148,3 +148,14 @@ export const Analytics = {
   directory: (q?: Q) => api.get<T.DirectoryPage>("/directory/verified-offers", q),
   benchmark: (q: Q) => api.get<T.Benchmark>("/compensation/benchmarks", q),
 };
+export const Ledger = {
+  checkpoint: () => api.get<T.LedgerCheckpoint>("/public/ledger/checkpoint"),
+  verify: (cp: T.LedgerCheckpoint) =>
+    api.post<T.LedgerVerdict>("/public/ledger/verify", {
+      sequence: cp.sequence,
+      head_hash: cp.head_hash,
+      anchored_at: cp.anchored_at,
+      key_id: cp.key_id,
+      signature: cp.signature,
+    }),
+};

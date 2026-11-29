@@ -464,3 +464,19 @@ export interface Benchmark {
   p75?: number;
   basis?: string;
 }
+
+/** Signed checkpoint of the public audit hash chain (no personal data). */
+export interface LedgerCheckpoint {
+  sequence: number;
+  head_hash: string;
+  anchored_at: string;
+  key_id: string;
+  signature: string;
+  algorithm?: string;
+  public_key?: string;
+}
+
+export interface LedgerVerdict {
+  status: "INTACT" | "TAMPERED" | "UNKNOWN_SEQUENCE" | "INVALID_SIGNATURE";
+  sequence: number;
+}

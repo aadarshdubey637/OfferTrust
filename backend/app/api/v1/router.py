@@ -10,6 +10,7 @@ from app.api.v1.endpoints import (
     credentials,
     documents,
     fraud,
+    ledger,
     misc,
     offers,
     organizations,
@@ -23,6 +24,7 @@ api_router.include_router(organizations.router)
 api_router.include_router(offers.router)
 api_router.include_router(documents.router)
 api_router.include_router(credentials.public)
+api_router.include_router(ledger.router)
 api_router.include_router(credentials.router)
 api_router.include_router(consent.router)
 api_router.include_router(consent.hr)

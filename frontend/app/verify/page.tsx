@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
+import { LedgerAnchor } from "@/components/shared/ledger-anchor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
 
@@ -53,6 +54,7 @@ export default function VerifyLookup() {
             Verify
           </Button>
         </form>
+        <LedgerAnchor />
       </main>
     </div>
   );

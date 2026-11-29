@@ -18,7 +18,7 @@ npm install
 npm run dev                             # needs API_URL (defaults to http://localhost:8000)
 ```
 
-Automated checks: `cd backend && python -m pytest tests -q` (113 tests), `python -m mypy app` and `cd frontend && npm run typecheck && npm run lint && npm run build`.
+Automated checks: `cd backend && python -m pytest tests -q` (117 tests), `python -m mypy app` and `cd frontend && npm run typecheck && npm run lint && npm run build`.
 
 **Demo accounts** (password `DemoPass!2026`): candidate `priya@demo.offertrust.dev`, company HR `rahul@acme.demo`, company admin `admin@acme.demo`,
 verifier HR `vera@globex.demo`, reviewers `reviewer1@offertrust.demo` / `reviewer2@offertrust.demo`, super admin `super@offertrust.demo`.
@@ -41,6 +41,7 @@ API login: `POST /api/v1/auth/login {"email","password"}` -> bearer token.
 | Document authenticity | `integrity` + `forensics_service.py` + `SENDER_IDENTITY` check | `tests/test_forensics_directory.py` |
 | Transparency: verified offers by company and role, comparison, coordinator and admin dashboards | `compensation_service.py`, `GET /directory/verified-offers`, `/transparency/*` | `tests/test_hardening.py`, `test_forensics_directory.py` |
 | Fraud reporting, investigation, appeals, evidence-backed blacklist, decision records | `services/fraud_service.py` | `tests/test_workflows.py::test_fraud_investigation...`, `test_hardening.py` |
+| Blockchain-style immutable verification records: signed public checkpoints of the hash-chained audit log, re-checkable by anyone | `services/ledger_service.py`, `endpoints/ledger.py`, `components/shared/ledger-anchor.tsx` | `tests/test_ledger.py` (intact, grows, tamper detected, forged rejected) |
 | Signed credentials, QR, public-safe verification page | `services/credential_service.py` | `GET /api/v1/public/credentials/{id}`, `tests/test_verification.py` |
 | Secure storage | `core/storage.py` (random private keys), upload validation | `tests/test_documents.py` |
 | AI assistant (read-only, role-gated, audited): offer status, explain checks, compare, clauses, in-hand estimate, pending actions, fraud-report draft (never submitted), HR queue, admin case summary and stats | `services/assistant_service.py`, `assistant_tools.py`, `assistant_tools_ext.py`, `inhand_calculator.py`, `POST /api/v1/assistant/chat` | `tests/test_assistant.py`, `tests/test_trends_inhand.py` |
@@ -56,14 +57,14 @@ VERIFIED needs issuer confirmation; non-owners get 404 instead of 403; compensat
 * The assistant is read-only and live in the UI (13 role-gated tools plus a quick-answer fallback; see [ASSISTANT.md](ASSISTANT.md)). Clause explanation only reports clauses present in the stored extracted fields (it never invents one); extraction copies probation, notice, bond, penalty and non-compete sentences verbatim (`extraction_service.collect_clause_terms`), and anything not stated shows "not found". The in-hand estimate is deterministic code using documented India new-regime assumptions, INR only, and is not tax advice.
 * Accessibility is scanned with axe-core (A/AA) on 33 pages: 0 violations. It is not a substitute for manual screen-reader testing, which was not done.
 * Not supported by the backend: password reset, email verification, user-management screen, HR document download.
-* The rate limiter is per process. Notifications are in-app only. Blockchain is intentionally not used (Ed25519 signatures plus a hash-chained audit trail instead).
+* The rate limiter is per process. Notifications are in-app only. No public blockchain is used: the hash-chained audit trail is anchored with Ed25519-signed public checkpoints (`GET /api/v1/public/ledger/checkpoint`, `POST /api/v1/public/ledger/verify`, card on `/verify`). A saved checkpoint can be stored anywhere, including a blockchain transaction, and later proves no earlier record was rewritten; it carries no personal data.
 
 ## 4. Evaluation focus areas, mapped to evidence
 | Area | Evidence |
 |---|---|
 | Problem statement alignment | Section 2 above: every requirement maps to code and a test |
 | Security | Frontend security headers (frame-ancestors, nosniff, referrer, HSTS), `npm audit` 0 vulnerabilities, verified JWT (iss/aud/exp, roles only from DB), non-owner 404s, consent re-checked live and row-locked, private random-name storage, upload validation, prompt-injection screening, hash-chained audit log, DB-level append-only triggers (tested on Postgres), httpOnly cookie via server-side proxy, no secrets in git (`SECURITY.md`) |
-| Testing | 113 backend tests (unit, integration, security, authorization) on SQLite and PostgreSQL (`TEST_DATABASE_URL`); 54 frontend unit/component tests (Vitest); 8 real-browser end-to-end checks (`npm run e2e`); axe-core accessibility scan (`npm run a11y`); CI in `.github/workflows/ci.yml` |
+| Testing | 117 backend tests (unit, integration, security, authorization) on SQLite and PostgreSQL (`TEST_DATABASE_URL`); 56 frontend unit/component tests (Vitest); 8 real-browser end-to-end checks (`npm run e2e`); axe-core accessibility scan (`npm run a11y`); CI in `.github/workflows/ci.yml` |
 | Code quality | mypy clean on all 93 backend modules (checked in CI), every function at McCabe complexity 10 or less (ruff `C90` enforced), about 95% docstring coverage, large services split by responsibility (`verification_checks`, `claim_verification_service`, `fraud_decisions`/`fraud_signals`, shared AI wire format in `integrations/ai/wire.py`); Ruff (lint + format) and Prettier clean, ESLint 0 problems, strict TypeScript; layered: endpoints (no logic) > services > models; single authorization choke-points (`consent_service.authorize`, `offer_service.load_offer_for_user`); fixed-rule verification engine; typed API client and hooks in the frontend |
 | Efficiency | Pagination everywhere, debounced search, server-side filtering, lazy-loaded charts, bounded reads for uploads, idempotent background processing with attempt limits |
 | Accessibility | Native `<dialog>` modals (focus trap, Esc), skip link, labelled forms, `aria-current/pressed/expanded`, status = text + icon (never colour alone), AA-checked contrast tokens, reduced-motion support, keyboard command palette |

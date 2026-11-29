@@ -121,6 +121,11 @@ def record_isolated(action: str, **kwargs) -> None:
         db.close()
 
 
+def recompute_hash(row: AuditLog) -> str:
+    """The hash this row should carry given its stored content and previous hash."""
+    return _entry_hash(row.prev_hash, _payload(row))
+
+
 def verify_chain(db: Session, limit: int = 100000) -> dict:
     """Recompute the audit hash chain; returns whether it is intact and where it breaks."""
     prev = GENESIS
