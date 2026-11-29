@@ -6,7 +6,7 @@ import { useState } from "react";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/shared/page";
 import { OrgBadge } from "@/components/shared/status";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Select, Textarea } from "@/components/ui/form";
 import { Skeleton, Table, Td, Th } from "@/components/ui/misc";
@@ -129,6 +129,7 @@ export default function OrganizationsQueue() {
         subtitle="Organizations that have started verification. Domain proof alone never verifies an organization — a reviewer decides."
       />
       <Card>
+        <CardHeader eyebrow="Onboarding" title="Organizations" className="border-b border-line" />
         {isLoading ? (
           <TableSkeleton />
         ) : error ? (

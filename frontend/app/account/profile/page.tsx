@@ -37,7 +37,7 @@ export default function ProfilePage() {
       <PageHeader title="Profile & settings" subtitle="Your name is used to match the candidate on offer documents." />
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
-          <CardHeader title="Profile" />
+          <CardHeader eyebrow="About you" title="Profile" />
           <CardBody>
             {profile.isLoading ? (
               <Skeleton className="h-48" />
@@ -74,7 +74,7 @@ export default function ProfilePage() {
         </Card>
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Account" />
+            <CardHeader eyebrow="Sign-in" title="Account" />
             <CardBody className="space-y-3 text-sm">
               {me.data && (
                 <>
@@ -95,7 +95,7 @@ export default function ProfilePage() {
             </CardBody>
           </Card>
           <Card>
-            <CardHeader title="Security & privacy" />
+            <CardHeader eyebrow="Your data" title="Security & privacy" />
             <CardBody className="space-y-2 text-[13px] text-slate">
               <p>Your session token is kept in a secure, HTTP-only cookie and is never readable by page scripts.</p>
               <p>

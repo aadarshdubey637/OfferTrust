@@ -6,7 +6,7 @@ import { useState } from "react";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/shared/page";
 import { CheckResultBadge, LifecycleBadge, VerificationBadge } from "@/components/shared/status";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Select, Textarea } from "@/components/ui/form";
 import { Mono, Skeleton, Table, Td, Th } from "@/components/ui/misc";
@@ -139,6 +139,7 @@ export default function VerificationQueue() {
         subtitle="Offers whose signals need a human decision. Review the evidence, then record a reasoned action."
       />
       <Card>
+        <CardHeader eyebrow="Queue" title="Pending offers" className="border-b border-line" />
         {isLoading ? (
           <TableSkeleton />
         ) : error ? (

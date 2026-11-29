@@ -5,6 +5,7 @@ import { CheckCircle2, Clock, ShieldX } from "lucide-react";
 import Link from "next/link";
 import { use } from "react";
 import { Logo } from "@/components/brand/logo";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { ErrorState } from "@/components/shared/page";
 import { CopyButton, CredentialCard } from "@/components/shared/widgets";
 import { Card, CardBody } from "@/components/ui/card";
@@ -25,10 +26,10 @@ export default function PublicVerifyPage({ params }: { params: Promise<{ credent
   const notFound = error instanceof ApiError && error.status === 404;
   return (
     <div className="bg-canvas min-h-screen">
-      <header className="border-b border-white/60 bg-white/60 backdrop-blur-xl">
+      <header className="border-b border-line bg-canvas">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <Link href="/">
-            <Logo />
+          <Link href="/" aria-label="OfferTrust home">
+            <Logo serif />
           </Link>
           <Link href="/verify" className={LinkButtonClass("outline", "sm")}>
             Check another
@@ -36,7 +37,8 @@ export default function PublicVerifyPage({ params }: { params: Promise<{ credent
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-5 py-10">
-        <h1 className="text-2xl font-semibold tracking-tight text-navy">Credential verification</h1>
+        <Eyebrow>Public verification</Eyebrow>
+        <h1 className="mt-2 font-display text-3xl leading-tight text-ink">Credential verification</h1>
         <p className="mt-1 font-mono text-sm text-slate">{id}</p>
         <div className="mt-6">
           {isLoading && <Skeleton className="h-80 w-full rounded-2xl" />}
@@ -46,7 +48,7 @@ export default function PublicVerifyPage({ params }: { params: Promise<{ credent
                 <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-muted text-slate">
                   <ShieldX className="h-7 w-7" />
                 </span>
-                <h2 className="mt-4 text-lg font-semibold text-navy">No credential found</h2>
+                <h2 className="mt-4 text-lg font-semibold text-ink">No credential found</h2>
                 <p className="mx-auto mt-1 max-w-sm text-sm text-slate">
                   We have no record of this credential ID. Check for typos. This does not by itself indicate fraud.
                 </p>
@@ -70,7 +72,7 @@ export default function PublicVerifyPage({ params }: { params: Promise<{ credent
                   <ShieldX className="mt-0.5 h-5 w-5 text-bad" />
                 )}
                 <div>
-                  <p className="font-semibold text-navy">
+                  <p className="font-semibold text-ink">
                     {data.valid ? "This credential is currently valid" : "This credential is not currently valid"}
                   </p>
                   <p className="text-sm text-slate">

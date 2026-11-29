@@ -1,7 +1,5 @@
-"use client";
-
 import { ChevronDown } from "lucide-react";
-import { Reveal } from "./reveal";
+import { SectionHeading } from "./section-heading";
 
 const FAQ = [
   [
@@ -23,17 +21,15 @@ const FAQ = [
 ];
 export function FaqSection() {
   return (
-    <section id="faq" className="mx-auto max-w-3xl px-5 py-24">
-      <Reveal>
-        <h2 className="text-center text-4xl font-semibold tracking-tight text-navy">Questions, answered honestly</h2>
-      </Reveal>
+    <section id="faq" aria-labelledby="faq-title" className="mx-auto max-w-3xl scroll-mt-24 px-5 py-20">
+      <SectionHeading id="faq-title" eyebrow="FAQ" title="Questions, answered honestly." />
       <div className="mt-10 space-y-3">
         {FAQ.map(([q, a]) => (
           <details
             key={q}
             className="border border-line bg-white group rounded-2xl px-5 py-4 [&_summary::-webkit-details-marker]:hidden"
           >
-            <summary className="flex cursor-pointer items-center justify-between gap-4 text-[15px] font-medium text-navy">
+            <summary className="flex cursor-pointer items-center justify-between gap-4 text-[15px] font-medium text-ink">
               {q}
               <ChevronDown
                 className="h-4 w-4 shrink-0 text-slate transition-transform group-open:rotate-180"

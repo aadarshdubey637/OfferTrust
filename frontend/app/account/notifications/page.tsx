@@ -7,7 +7,7 @@ import { useState } from "react";
 import { notificationHref } from "@/components/layout/notification-menu";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/shared/page";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { Notifications } from "@/lib/api/endpoints";
 import { timeAgo, titleCase } from "@/lib/format";
 import { useMe, useNotifications } from "@/lib/hooks/queries";
@@ -50,6 +50,11 @@ export default function NotificationsPage() {
         }
       />
       <Card>
+        <CardHeader
+          eyebrow="Inbox"
+          title={unreadOnly ? "Unread updates" : "All updates"}
+          className="border-b border-line"
+        />
         {isLoading ? (
           <TableSkeleton />
         ) : error ? (

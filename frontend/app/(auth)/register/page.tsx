@@ -92,7 +92,7 @@ export default function RegisterPage() {
                 )}
               >
                 <r.icon className={cn("h-5 w-5", role === r.id ? "text-brand" : "text-slate")} aria-hidden="true" />
-                <span className="mt-2 block text-sm font-semibold text-navy">{r.title}</span>
+                <span className="mt-2 block text-sm font-semibold text-ink">{r.title}</span>
                 <span className="text-xs text-slate">{r.desc}</span>
               </button>
             ))}

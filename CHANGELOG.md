@@ -11,6 +11,7 @@
 - **Trust summary and printable report:** each offer shows checks passed / need review / failed and what to read first; the verification report prints or saves as PDF.
 - **Dashboards:** candidate (progress ring, status donut, trust timeline, quick actions), HR (request history, consent funnel, inline credential check), company (lifecycle and verification charts, review drawer), admin (workload, oldest pending, open investigations, audit-chain badge).
 - Route-level error boundaries (`app/error.tsx`, `app/global-error.tsx`).
+- **Warm visual redesign across the whole app:** cream canvas and light sidebar with uppercase section labels, deep-green hero panels with a stat strip on every role dashboard, serif display headings (DM Serif Display via `next/font`), amber eyebrow labels on every card, CTC bars, offer-status stepper, verification check list and "who can see what" consent indicators on the candidate dashboard; landing, sign-in and public verify pages in the same language. Every new colour pair is AA-checked (ratios noted in `globals.css`).
 
 ### Changed (code quality, no behaviour change)
 - Backend: mypy clean (checked in CI), McCabe complexity at most 10 everywhere (ruff `C90`), about 95% docstring coverage; large services split by responsibility (verification checks, claim verification, fraud decisions and signals, extraction rules, offer lifecycle, credential signing, AI wire format).

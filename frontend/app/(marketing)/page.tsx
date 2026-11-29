@@ -12,7 +12,7 @@ import { TransparencySection } from "@/components/marketing/transparency-section
 
 export default function Landing() {
   return (
-    <div className="bg-white">
+    <div className="bg-canvas">
       <Navbar />
       <main>
         <Hero />

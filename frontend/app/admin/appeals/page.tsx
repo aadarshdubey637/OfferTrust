@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/shared/page";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Select, Textarea } from "@/components/ui/form";
 import { Pill, Table, Td, Th } from "@/components/ui/misc";
@@ -40,6 +40,7 @@ export default function AppealsQueue() {
         subtitle="Affected parties can contest a decision. The original decision-maker cannot review the appeal."
       />
       <Card>
+        <CardHeader eyebrow="Due process" title="Submitted appeals" className="border-b border-line" />
         <div className="border-b border-line p-4">
           <Select
             value={status}

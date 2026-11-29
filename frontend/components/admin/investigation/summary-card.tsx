@@ -20,7 +20,7 @@ export function SummaryCard({
 }) {
   return (
     <Card>
-      <CardHeader title="Advisory summary" description="AI or rule-based. Never a finding." />
+      <CardHeader eyebrow="Assistant" title="Advisory summary" description="AI or rule-based. Never a finding." />
       <CardBody>
         {summary ? (
           <>

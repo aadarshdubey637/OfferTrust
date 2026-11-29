@@ -1,29 +1,24 @@
-"use client";
+import { Fingerprint, ListChecks, Lock, ScrollText } from "lucide-react";
 
-import { EyeOff, Fingerprint, Flag, Lock, ScrollText, ShieldCheck } from "lucide-react";
+const ITEMS = [
+  [ListChecks, "13 explainable checks"],
+  [Fingerprint, "Ed25519-signed passports"],
+  [Lock, "Consent you control"],
+  [ScrollText, "Tamper-evident ledger"],
+] as const;
 
+/** Dark forest trust strip under the hero. Only claims the product actually implements. */
 export function PrincipleStrip() {
-  const items = [
-    [ShieldCheck, "Issuer-first verification"],
-    [Lock, "Consent-based sharing"],
-    [Fingerprint, "Ed25519-signed credentials"],
-    [ScrollText, "Tamper-evident audit trail"],
-    [EyeOff, "Minimal public checks"],
-    [Flag, "Evidence-backed fraud review"],
-  ];
   return (
-    <div className="relative overflow-hidden border-b border-line bg-white py-5">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-9 gap-y-3 px-5">
-        {items.map(([I, t]) => {
-          const Icon = I as typeof ShieldCheck;
-          return (
-            <span key={t as string} className="flex items-center gap-2 text-[13px] font-medium text-slate">
-              <Icon className="h-4 w-4 text-brand" />
-              {t as string}
-            </span>
-          );
-        })}
-      </div>
-    </div>
+    <section aria-label="Trust highlights" className="border-t border-forest-line bg-forest-deep">
+      <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-4 px-5 py-6 md:grid-cols-4">
+        {ITEMS.map(([Icon, t]) => (
+          <li key={t} className="flex items-center gap-2.5 text-sm font-medium text-forest-ink">
+            <Icon className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+            {t}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

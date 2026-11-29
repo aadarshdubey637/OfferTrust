@@ -7,7 +7,7 @@ import { titleCase } from "@/lib/format";
 export function AppealsCard({ appeals }: { appeals: Appeal[] }) {
   return (
     <Card>
-      <CardHeader title="Appeals" />
+      <CardHeader eyebrow="Due process" title="Appeals" />
       <ul className="divide-y divide-line">
         {appeals.map((a) => (
           <li key={a.id} className="space-y-1 px-5 py-3.5 text-sm">

@@ -4,7 +4,7 @@ import { FileSearch } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/shared/page";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { Select } from "@/components/ui/form";
 import { Mono, Pill, Table, Td, Th } from "@/components/ui/misc";
 import { formatDate, titleCase } from "@/lib/format";
@@ -20,6 +20,7 @@ export default function Investigations() {
     <>
       <PageHeader title="Investigations" subtitle="Case files with evidence, timeline, decisions and appeals." />
       <Card>
+        <CardHeader eyebrow="Case files" title="Cases" className="border-b border-line" />
         <div className="border-b border-line p-4">
           <Select
             value={status}

@@ -224,6 +224,7 @@ export default function ConsentCenter() {
           )}
           <Card>
             <CardHeader
+              eyebrow="Requests"
               title={`Pending requests (${pending.length})`}
               description="Nothing is shared until you approve."
             />
@@ -245,7 +246,7 @@ export default function ConsentCenter() {
             )}
           </Card>
           <Card>
-            <CardHeader title={`Active grants (${active.length})`} />
+            <CardHeader eyebrow="Access" title={`Active grants (${active.length})`} />
             {active.length === 0 ? (
               <p className="p-5 text-sm text-slate">No active grants.</p>
             ) : (
@@ -262,7 +263,7 @@ export default function ConsentCenter() {
           </Card>
           {past.length > 0 && (
             <Card>
-              <CardHeader title="Past requests" />
+              <CardHeader eyebrow="History" title="Past requests" />
               <ul className="divide-y divide-line">
                 {past.map((c) => (
                   <Row key={c.id} c={c} />

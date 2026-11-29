@@ -20,7 +20,7 @@ export function TimelineCard({
 }) {
   return (
     <Card>
-      <CardHeader title="Timeline & notes" />
+      <CardHeader eyebrow="Activity" title="Timeline & notes" />
       <CardBody>
         <ol className="relative space-y-4 border-l border-line pl-5">
           {timeline.map((t) => (

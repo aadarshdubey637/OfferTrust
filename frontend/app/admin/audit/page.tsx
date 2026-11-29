@@ -5,7 +5,7 @@ import { CheckCircle2, ScrollText, XCircle } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/shared/page";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/form";
 import { Mono, Pill, Table, Td, Th } from "@/components/ui/misc";
 import { Admin } from "@/lib/api/endpoints";
@@ -42,6 +42,7 @@ export default function AuditPage() {
         </p>
       )}
       <Card>
+        <CardHeader eyebrow="Append-only" title="Entries" className="border-b border-line" />
         <div className="border-b border-line p-4">
           <Input
             value={action}

@@ -54,7 +54,7 @@ export function DecisionCard({
 }) {
   return (
     <Card>
-      <CardHeader title="Decision" />
+      <CardHeader eyebrow="Outcome" title="Decision" />
       <CardBody className="space-y-4">
         {current && (
           <div className="rounded-lg bg-muted p-3 text-sm">

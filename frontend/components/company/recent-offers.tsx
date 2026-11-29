@@ -20,11 +20,13 @@ export function RecentOffers({
   loading,
   error,
   onRetry,
+  className = "mt-6",
 }: {
   offers: Offer[];
   loading: boolean;
   error: unknown;
   onRetry: () => void;
+  className?: string;
 }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortKey>("newest");
@@ -43,7 +45,8 @@ export function RecentOffers({
 
   return (
     <SectionCard
-      className="mt-6"
+      className={className}
+      eyebrow="Recent"
       title="Recent offers"
       padded={false}
       loading={loading}
@@ -64,7 +67,7 @@ export function RecentOffers({
         ) : undefined
       }
     >
-      <div className="flex flex-wrap gap-2 border-b border-line px-5 py-3">
+      <div className="flex flex-wrap gap-2 border-y border-line px-6 py-3">
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -84,17 +87,17 @@ export function RecentOffers({
         </Select>
       </div>
       {rows.length === 0 ? (
-        <p className="p-5 text-sm text-slate">No offers match your search.</p>
+        <p className="px-6 py-5 text-sm text-slate">No offers match your search.</p>
       ) : (
         <ul className="divide-y divide-line">
           {rows.map((o) => (
             <li key={o.id}>
               <Link
                 href={`/company/offers/${o.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-muted"
+                className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 hover:bg-muted"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-navy">{o.job_title}</p>
+                  <p className="truncate font-semibold text-ink">{o.job_title}</p>
                   <p className="text-[13px] text-slate">
                     {o.candidate_name ?? "Candidate"} · <Mono>{o.offertrust_id}</Mono> · {formatDate(o.created_at)}
                   </p>

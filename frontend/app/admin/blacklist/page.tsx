@@ -47,6 +47,7 @@ export default function RestrictedRecords() {
       </p>
       <Card>
         <CardHeader
+          eyebrow="Restricted list"
           title="Records"
           action={
             <Select
@@ -128,6 +129,7 @@ export default function RestrictedRecords() {
       </Card>
       <Card className="mt-6">
         <CardHeader
+          eyebrow="Signals"
           title="Intelligence signals"
           description="Pseudonymous, explainable leads. Reviewing a signal never creates a record."
         />

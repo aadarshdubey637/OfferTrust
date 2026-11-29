@@ -99,7 +99,7 @@ function Workspace() {
       )}
       <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]">
         <Card>
-          <CardHeader title="1 · Request verification" />
+          <CardHeader eyebrow="Credentials" title="1 · Request verification" />
           <CardBody className="space-y-5">
             <Field label="Credential ID" htmlFor="cid" required>
               <Input
@@ -170,6 +170,7 @@ function Workspace() {
         <div className="space-y-6">
           <Card>
             <CardHeader
+              eyebrow="Verification"
               title="2 · Result"
               description={
                 res

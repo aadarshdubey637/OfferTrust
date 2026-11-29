@@ -40,6 +40,7 @@ export default function CandidateCheck() {
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Card>
           <CardHeader
+            eyebrow="Consent"
             title="Request consent across all offers"
             description="The candidate chooses what to share. You see nothing until they approve."
           />
@@ -123,7 +124,7 @@ export default function CandidateCheck() {
           </CardBody>
         </Card>
         <Card className="h-fit">
-          <CardHeader title="How it works" />
+          <CardHeader eyebrow="Privacy" title="How it works" />
           <CardBody className="space-y-2.5 text-sm text-slate">
             <p>1. You ask for specific information and state your purpose.</p>
             <p>2. The candidate reviews the request and can approve only part of it.</p>

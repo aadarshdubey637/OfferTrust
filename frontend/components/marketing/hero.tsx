@@ -1,190 +1,84 @@
 "use client";
 
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { ArrowRight, EyeOff, Fingerprint, Lock, QrCode, ShieldCheck, Sparkles } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { LogoMark } from "@/components/brand/logo";
-import { OrbitRings, SceneBackdrop } from "@/components/illustrations";
+import { CheckList } from "@/components/dashboard/check-list";
+import { CtcBar } from "@/components/dashboard/ctc-bar";
 import { LinkButtonClass } from "@/components/ui/button";
+import { Eyebrow } from "@/components/ui/eyebrow";
+import { Pill } from "@/components/ui/misc";
+import type { CheckOutcome } from "@/lib/candidate-dashboard";
 
-function TiltCard({ children }: { children: React.ReactNode }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const rx = useSpring(useTransform(y, [-0.5, 0.5], [9, -9]), { stiffness: 140, damping: 16 });
-  const ry = useSpring(useTransform(x, [-0.5, 0.5], [-11, 11]), { stiffness: 140, damping: 16 });
+const PREVIEW_CHECKS: { key: string; label: string; outcome: CheckOutcome }[] = [
+  { key: "integrity", label: "Document integrity", outcome: "Passed" },
+  { key: "issuer", label: "Issuer confirmation", outcome: "Passed" },
+  { key: "duplicate", label: "Duplicate letters", outcome: "None found" },
+];
+
+/** Illustrative product mock built from the real UI primitives. Hidden from assistive tech; the caption names it. */
+function ProductPreview() {
   return (
-    <motion.div
-      style={{ rotateX: rx, rotateY: ry, transformPerspective: 1000 }}
-      onMouseMove={(e) => {
-        const b = e.currentTarget.getBoundingClientRect();
-        x.set((e.clientX - b.left) / b.width - 0.5);
-        y.set((e.clientY - b.top) / b.height - 0.5);
-      }}
-      onMouseLeave={() => {
-        x.set(0);
-        y.set(0);
-      }}
-      className="will-change-transform"
-    >
-      {children}
-    </motion.div>
+    <figure className="w-full max-w-md justify-self-center lg:justify-self-end">
+      <div aria-hidden="true" className="rounded-2xl border border-line bg-white p-5 text-ink sm:p-6">
+        <Eyebrow as="div">Your offers</Eyebrow>
+        <div className="mt-3 rounded-xl border border-line p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-semibold text-ink">Senior Software Engineer</div>
+              <div className="text-xs text-slate">Example Org (demo)</div>
+            </div>
+            <Pill tone="ok" icon={<ShieldCheck className="h-3.5 w-3.5" />}>
+              Verified
+            </Pill>
+          </div>
+          <div className="mt-4">
+            <CtcBar split={{ total: 2400000, fixed: 2000000, variable: 400000 }} max={2600000} />
+          </div>
+        </div>
+        <div className="mt-4 rounded-xl bg-surface-subtle p-4">
+          <div className="mb-3 text-xs font-semibold text-slate">Checks</div>
+          <CheckList items={PREVIEW_CHECKS} />
+        </div>
+      </div>
+      <figcaption className="mt-3 text-center text-xs text-forest-ink">
+        Product preview — illustrative, not real data
+      </figcaption>
+    </figure>
   );
 }
 
-const rows = [
-  ["Issuer", "Example Org (demo)"],
-  ["Issuer status", "Verified"],
-  ["Offer", "Active"],
-  ["Integrity", "Valid"],
-  ["Level", "Issuer confirmed"],
-  ["Revocation", "None"],
-];
-
 export function Hero() {
+  const reduce = useReducedMotion();
   return (
-    <section className="relative overflow-hidden">
-      <SceneBackdrop className="opacity-90" />
-      <div className="bg-navy absolute inset-0" aria-hidden="true" />
-      <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-brand/30 blur-3xl" aria-hidden="true" />
-      <div className="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-ok/25 blur-3xl" aria-hidden="true" />
-
-      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-32 lg:grid-cols-[1.05fr_1fr] lg:pt-36">
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-          <span className="border border-white/10 bg-navy-2 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/85">
-            <Sparkles className="h-3.5 w-3.5 text-brand-bright" /> Offer verification network · evidence, privacy,
-            transparency
-          </span>
-          <h1 className="mt-6 text-[44px] font-semibold leading-[1.04] tracking-tight text-white sm:text-6xl lg:text-[68px]">
-            Trust every offer.
-            <br />
-            <span className="bg-linear-to-r from-glow-blue via-glow-indigo to-glow-green bg-clip-text text-transparent">
-              Verify every opportunity.
-            </span>
+    <section aria-labelledby="hero-title" className="bg-forest text-white">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-28 sm:pt-32 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <Eyebrow tone="light" className="mb-4">
+            Verified recruitment offers
+          </Eyebrow>
+          <h1 id="hero-title" className="font-display text-[40px] leading-[1.08] text-white sm:text-5xl lg:text-6xl">
+            Trust every offer. Verify every opportunity.
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/70">
-            One trusted platform to verify recruitment offers, protect compensation privacy, and build confidence
-            between candidates and recruiters.
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-forest-ink">
+            One platform to verify recruitment offers, keep compensation private, and build confidence between
+            candidates and recruiters.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link
-              href="/verify"
-              className={LinkButtonClass("primary", "lg", "shadow-[0_10px_30px_-8px_rgba(49,94,251,0.7)]")}
-            >
-              Verify an offer <ArrowRight className="h-4 w-4" />
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/register" className={LinkButtonClass("cream", "lg")}>
+              Get started <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <a
-              href="#how"
-              className={LinkButtonClass(
-                "outline",
-                "lg",
-                "border-white/20 bg-transparent text-white hover:bg-white/10",
-              )}
-            >
-              Explore how it works
-            </a>
+            <Link href="/verify" className={LinkButtonClass("onDark", "lg")}>
+              Verify a credential
+            </Link>
           </div>
-          <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/75">
-            {[
-              [ShieldCheck, "Issuer-first verification"],
-              [Lock, "Consent-controlled pay"],
-              [Fingerprint, "Ed25519-signed credentials"],
-            ].map(([I, t]) => {
-              const Icon = I as typeof ShieldCheck;
-              return (
-                <li key={t as string} className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 text-brand-bright" />
-                  {t as string}
-                </li>
-              );
-            })}
-          </ul>
         </motion.div>
-
-        <div className="relative mx-auto h-[500px] w-full max-w-[520px]">
-          <OrbitRings className="absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-90" />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 30 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.15 }}
-            className="absolute inset-x-4 top-12"
-          >
-            <TiltCard>
-              <div className="border border-white/10 bg-navy-2 relative overflow-hidden rounded-3xl p-6 text-white">
-                <div className="relative flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <LogoMark size={30} />
-                    <span className="text-sm font-semibold">Verification Passport</span>
-                  </div>
-                  <span className="relative inline-flex items-center gap-1.5 rounded-full bg-ok px-3 py-1 text-xs font-semibold">
-                    <span className="absolute inset-0 rounded-full bg-ok/60" aria-hidden="true" />
-                    <ShieldCheck className="relative h-3.5 w-3.5" />
-                    <span className="relative">Valid</span>
-                  </span>
-                </div>
-                <p className="relative mt-6 text-[11px]st text-white/75">Credential ID</p>
-                <p className="relative mt-1 font-mono text-[22px]">OTC-DEMO-0000000000</p>
-                <dl className="relative mt-5 grid grid-cols-2 gap-x-6 gap-y-3">
-                  {rows.map(([k, v]) => (
-                    <div key={k}>
-                      <dt className="text-[10.5px] text-white/75">{k}</dt>
-                      <dd className="text-sm font-medium">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="relative mt-6 flex items-center justify-between border-t border-white/10 pt-4">
-                  <span className="flex items-center gap-1.5 text-[11px] text-white/75">
-                    <EyeOff className="h-3 w-3" /> No salary or personal data
-                  </span>
-                  <QrCode className="h-10 w-10 text-white/80" aria-hidden="true" />
-                </div>
-              </div>
-            </TiltCard>
-          </motion.div>
-
-          <motion.div
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-            className="border border-line bg-white absolute -left-2 top-2 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
-          >
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ok-soft text-ok">
-              <ShieldCheck className="h-4 w-4" />
-            </span>
-            <span>
-              <span className="block text-[13px] font-semibold text-navy">Issuer verified</span>
-              <span className="text-[11px] text-slate">Confirmed by authorized member</span>
-            </span>
-          </motion.div>
-          <motion.div
-            animate={{ y: [0, 12, 0] }}
-            transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
-            className="border border-line bg-white absolute -right-3 top-[44%] flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
-          >
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-soft text-brand">
-              <Fingerprint className="h-4 w-4" />
-            </span>
-            <span>
-              <span className="block text-[13px] font-semibold text-navy">Integrity valid</span>
-              <span className="text-[11px] text-slate">SHA-256 · signature OK</span>
-            </span>
-          </motion.div>
-          <motion.div
-            animate={{ y: [0, -12, 0] }}
-            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 1.6 }}
-            className="border border-line bg-white absolute -bottom-1 left-6 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
-          >
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-warn-soft text-warn-ink">
-              <Lock className="h-4 w-4" />
-            </span>
-            <span>
-              <span className="block text-[13px] font-semibold text-navy">Compensation private</span>
-              <span className="text-[11px] text-slate">Shared only with consent</span>
-            </span>
-          </motion.div>
-        </div>
+        <ProductPreview />
       </div>
-      <p className="relative pb-6 text-center text-xs text-white/75">
-        Illustration only — a sample credential, not a real verification.
-      </p>
     </section>
   );
 }

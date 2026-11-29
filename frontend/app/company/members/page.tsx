@@ -39,7 +39,7 @@ export default function MembersPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
           <Card>
-            <CardHeader title={`${active.display_name} members`} />
+            <CardHeader eyebrow="Team" title={`${active.display_name} members`} />
             {members.isLoading ? (
               <TableSkeleton rows={3} />
             ) : members.error ? (
@@ -72,7 +72,7 @@ export default function MembersPage() {
             )}
           </Card>
           <Card className="h-fit">
-            <CardHeader title="Add a member" description="They must already have an HR account." />
+            <CardHeader eyebrow="Access" title="Add a member" description="They must already have an HR account." />
             <CardBody>
               <form
                 className="space-y-4"

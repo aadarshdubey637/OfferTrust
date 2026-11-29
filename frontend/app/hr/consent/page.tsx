@@ -22,7 +22,11 @@ export default function HrConsentPage() {
         subtitle="What candidates have allowed you to see. Access is evaluated live: if a candidate revokes it, it disappears here immediately."
       />
       <Card>
-        <CardHeader title="Currently authorized" description="Each view of this data is logged for the candidate." />
+        <CardHeader
+          eyebrow="Authorized data"
+          title="Currently authorized"
+          description="Each view of this data is logged for the candidate."
+        />
         {auth.isLoading ? (
           <TableSkeleton rows={2} />
         ) : auth.error ? (
@@ -89,7 +93,7 @@ export default function HrConsentPage() {
         )}
       </Card>
       <Card className="mt-6">
-        <CardHeader title="My consent requests" />
+        <CardHeader eyebrow="Consent" title="My consent requests" />
         {reqs.isLoading ? (
           <TableSkeleton rows={3} />
         ) : reqs.error ? (

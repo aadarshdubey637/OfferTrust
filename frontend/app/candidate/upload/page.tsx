@@ -137,6 +137,7 @@ function Wizard() {
             <FileUpload file={file} onFile={setFile} disabled={busy} />
             <Card>
               <CardHeader
+                eyebrow="Company"
                 title="Issuing company (recommended)"
                 description="Linking the company lets it confirm your offer. You can skip this and add it later."
               />
@@ -158,7 +159,7 @@ function Wizard() {
             </Button>
           </div>
           <Card className="h-fit">
-            <CardHeader title="What happens to your file" />
+            <CardHeader eyebrow="Privacy" title="What happens to your file" />
             <CardBody className="space-y-3 text-sm text-slate">
               <p>• Checked as a real PDF (type, size, pages, no active content).</p>
               <p>• Stored privately under a random name — never publicly accessible.</p>
@@ -174,7 +175,7 @@ function Wizard() {
             {doc.data?.processing_status === "FAILED" ? (
               <>
                 <AlertTriangle className="mx-auto h-9 w-9 text-bad" />
-                <h2 className="mt-3 text-lg font-semibold text-navy">Processing failed</h2>
+                <h2 className="mt-3 font-display text-2xl text-ink">Processing failed</h2>
                 <p className="mt-1 text-sm text-slate">
                   {doc.data.processing_error ?? "The document could not be processed."}
                 </p>
@@ -193,7 +194,7 @@ function Wizard() {
             ) : (
               <>
                 <Loader2 className="mx-auto h-9 w-9 animate-spin text-brand" />
-                <h2 className="mt-3 text-lg font-semibold text-navy">Processing your document</h2>
+                <h2 className="mt-3 font-display text-2xl text-ink">Processing your document</h2>
                 <p className="mt-1 text-sm text-slate">
                   Status:{" "}
                   <span className="font-medium text-ink">{titleCase(doc.data?.processing_status ?? "STORED")}</span>.
@@ -221,7 +222,7 @@ function Wizard() {
             <Card>
               <CardBody className="py-12 text-center">
                 <AlertTriangle className="mx-auto h-8 w-8 text-warn" />
-                <h2 className="mt-3 text-lg font-semibold text-navy">No readable text was found</h2>
+                <h2 className="mt-3 font-display text-2xl text-ink">No readable text was found</h2>
                 <p className="mx-auto mt-1 max-w-md text-sm text-slate">
                   This looks like a scanned image and OCR is unavailable. The document has been sent for review, or you
                   can add details manually on the offer page.
@@ -237,6 +238,7 @@ function Wizard() {
           ) : (
             <Card>
               <CardHeader
+                eyebrow="Extraction"
                 title="Review extracted details"
                 description="Original values are preserved. Corrections are stored separately. Highlighted fields are uncertain."
               />
@@ -350,7 +352,7 @@ function Wizard() {
         <Card>
           <CardBody className="py-14 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-ok" />
-            <h2 className="mt-3 text-xl font-semibold text-navy">Submitted for verification</h2>
+            <h2 className="mt-3 font-display text-2xl text-ink">Submitted for verification</h2>
             <p className="mx-auto mt-1 max-w-md text-sm text-slate">
               Your confirmed details were applied to the offer. If a company is linked, it can now confirm the offer.
               You&apos;ll be notified when its status changes.

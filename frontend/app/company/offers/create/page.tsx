@@ -10,7 +10,7 @@ import { FileUpload } from "@/components/shared/file-upload";
 import { PageHeader } from "@/components/shared/page";
 import { Stepper } from "@/components/shared/widgets";
 import { Button, LinkButtonClass } from "@/components/ui/button";
-import { Card, CardBody } from "@/components/ui/card";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/form";
 import { describeError } from "@/lib/api/client";
 import { Offers } from "@/lib/api/endpoints";
@@ -141,7 +141,7 @@ export default function CreateOffer() {
       <Card>
         <CardBody className="py-14 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-ok" />
-          <h2 className="mt-3 text-xl font-semibold text-navy">Offer issued</h2>
+          <h2 className="mt-3 font-display text-2xl text-ink">Offer issued</h2>
           <p className="mt-1 font-mono text-sm text-slate">{done.offertrust_id}</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-slate">
             Verification status:{" "}
@@ -182,6 +182,7 @@ export default function CreateOffer() {
       )}
       <Stepper steps={STEPS.map((s) => s.name)} current={step} />
       <Card>
+        <CardHeader eyebrow={`Step ${step + 1} of ${STEPS.length}`} title={STEPS[step].name} />
         <CardBody className="space-y-4">
           <div className={step === 0 ? "space-y-4" : "hidden"}>
             <Field

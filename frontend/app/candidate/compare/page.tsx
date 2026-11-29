@@ -45,7 +45,7 @@ export default function ComparePage() {
         subtitle="Your own compensation, side by side — computed from the offers you hold. Offers are compared only within the same currency."
       />
       <Card>
-        <CardHeader title="Compensation comparison" />
+        <CardHeader eyebrow="Side by side" title="Compensation comparison" />
         {cmp.isLoading ? (
           <TableSkeleton rows={3} />
         ) : cmp.error ? (
@@ -110,6 +110,7 @@ export default function ComparePage() {
 
       <Card className="mt-6">
         <CardHeader
+          eyebrow="Benchmark"
           title="Market benchmark"
           description="Anonymous ranges from VERIFIED offers only. Hidden when fewer than 5 offers match, to protect privacy."
         />

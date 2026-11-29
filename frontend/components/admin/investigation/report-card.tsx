@@ -6,7 +6,7 @@ import type { FraudReport } from "@/lib/api/types";
 export function ReportCard({ report, offerTrustId }: { report: FraudReport; offerTrustId: string | undefined }) {
   return (
     <Card>
-      <CardHeader title="Report" />
+      <CardHeader eyebrow="Origin" title="Report" />
       <CardBody className="space-y-2 text-sm">
         <p className="whitespace-pre-wrap text-ink">{report.description}</p>
         <p className="text-xs text-slate">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -75,7 +76,8 @@ export function LedgerAnchor() {
 
   return (
     <section aria-labelledby="ledger-title" className="mt-12 rounded-2xl border border-line bg-white p-6 text-left">
-      <h2 id="ledger-title" className="flex items-center gap-2 text-lg font-semibold text-navy">
+      <Eyebrow className="mb-1.5">Audit integrity</Eyebrow>
+      <h2 id="ledger-title" className="flex items-center gap-2 font-display text-2xl leading-tight text-ink">
         <Link2 className="h-5 w-5 text-brand" aria-hidden="true" /> Tamper-evident ledger
       </h2>
       <p className="mt-1 text-sm text-slate">
@@ -91,7 +93,7 @@ export function LedgerAnchor() {
           Verify checkpoint
         </Button>
       </div>
-      <label htmlFor="ledger-json" className="mt-4 block text-sm font-medium text-navy">
+      <label htmlFor="ledger-json" className="mt-4 block text-sm font-medium text-ink">
         Checkpoint (JSON)
       </label>
       <Textarea

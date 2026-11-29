@@ -7,7 +7,7 @@ import { useState } from "react";
 import { CATEGORIES } from "@/components/shared/report-constants";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/shared/page";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Select, Textarea } from "@/components/ui/form";
 import { Pill, Table, Td, Th } from "@/components/ui/misc";
@@ -62,6 +62,7 @@ export default function FraudQueue() {
         subtitle="Reports are leads, not findings. Triage them, open a case, and decide on evidence."
       />
       <Card>
+        <CardHeader eyebrow="Reports" title="Report inbox" className="border-b border-line" />
         <div className="flex flex-wrap gap-3 border-b border-line p-4">
           <Select
             value={status}

@@ -1,27 +1,29 @@
 "use client";
 
+import { FileText, PlusCircle } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 import { CountBarChart } from "@/components/dashboard/lazy";
 import { SegmentBar } from "@/components/dashboard/segment-bar";
 import { SectionCard } from "@/components/dashboard/section-card";
 import { IssuerReviewDrawer } from "@/components/company/issuer-review";
 import { RecentOffers } from "@/components/company/recent-offers";
-import { HeroBanner } from "@/components/shared/hero-banner";
-import { FileText, Hourglass, PlusCircle, ShieldCheck, Users } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
+import { HeroPanel } from "@/components/shared/hero-banner";
 import { CreateOrganizationCard, OrgSummaryCard } from "@/components/shared/org-panels";
-import { StatCard } from "@/components/shared/page";
-import { LinkButtonClass } from "@/components/ui/button";
-import { Button } from "@/components/ui/button";
+import { Button, LinkButtonClass } from "@/components/ui/button";
 import type { Offer } from "@/lib/api/types";
 import { countBy, toChartRows } from "@/lib/dashboard";
-import { titleCase } from "@/lib/format";
+import { greeting, titleCase } from "@/lib/format";
 import { useActiveOrg } from "@/lib/hooks/org";
-import { useMembers, useOffers } from "@/lib/hooks/queries";
+import { useMe, useMembers, useOffers, useProfile } from "@/lib/hooks/queries";
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export default function CompanyDashboard() {
   const [reviewing, setReviewing] = useState<Offer | null>(null);
   const org = useActiveOrg();
+  const { data: me } = useMe();
+  const { data: profile } = useProfile();
   const offers = useOffers({ limit: 100, sort: "-created_at", organization_id: org.active?.id });
   const members = useMembers(org.active?.id);
   const items = offers.data?.items ?? [];
@@ -39,17 +41,39 @@ export default function CompanyDashboard() {
     titleCase,
   );
   const verifiedOrg = org.active?.verification_status === "VERIFIED";
+  const loading = offers.isLoading;
+  const name = profile?.full_name?.split(" ")[0] ?? me?.email.split("@")[0] ?? "";
+  const team = members.data ? ` across a team of ${members.data.total}` : "";
+  const sentence = loading
+    ? "Loading your offers…"
+    : items.length === 0
+      ? "Issue authentic offers, confirm candidate-submitted letters and keep an accurate record."
+      : `${plural(items.length, "offer", "offers")} on record${team}; ${verified} verified and ${plural(awaiting.length, "letter needs", "letters need")} your confirmation.`;
+  const stat = (v: number) => (loading ? null : v);
 
   return (
     <>
-      <HeroBanner
-        title="Company verification workspace"
-        subtitle="Issue authentic offers, confirm candidate-submitted letters and keep an accurate record."
+      <HeroPanel
+        eyebrow="Company verification workspace"
+        title={`${greeting()}${name ? `, ${name}` : ""}.`}
+        subtitle={sentence}
         actions={
-          <Link href="/company/offers/create" className={LinkButtonClass("primary")}>
-            <PlusCircle className="h-4 w-4" /> Issue an offer
-          </Link>
+          <>
+            <Link href="/company/offers/create" className={LinkButtonClass("cream")}>
+              <PlusCircle className="h-4 w-4" aria-hidden="true" /> Issue an offer
+            </Link>
+            <Link href="/company/offers" className={LinkButtonClass("onDark")}>
+              <FileText className="h-4 w-4" aria-hidden="true" /> All offers
+            </Link>
+          </>
         }
+        statsLabel="Offer summary"
+        stats={[
+          { label: "Offers issued", value: stat(issued) },
+          { label: "Offers verified", value: stat(verified) },
+          { label: "Pending confirmations", value: stat(awaiting.length), highlight: true },
+          { label: "Active offers", value: stat(activeOffers) },
+        ]}
       />
       {org.isLoading ? null : org.active ? (
         <div className="mb-6 space-y-3">
@@ -76,65 +100,23 @@ export default function CompanyDashboard() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Offers issued"
-          value={issued}
-          loading={offers.isLoading}
-          icon={<FileText className="h-5 w-5" />}
-        />
-        <StatCard
-          label="Offers verified"
-          value={verified}
-          loading={offers.isLoading}
-          icon={<ShieldCheck className="h-5 w-5" />}
-          tone="ok"
-        />
-        <StatCard
-          label="Pending confirmations"
-          value={awaiting.length}
-          loading={offers.isLoading}
-          icon={<Hourglass className="h-5 w-5" />}
-          tone="warn"
-          hint="Candidate-submitted offers naming you"
-        />
-        <StatCard
-          label="Active offers"
-          value={activeOffers}
-          loading={offers.isLoading}
-          icon={<Users className="h-5 w-5" />}
-          hint={members.data ? `${members.data.total} team member(s)` : undefined}
-        />
-      </div>
-
-      {awaiting.length > 0 && (
+      <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard
-          className="mt-6"
-          title="Needs your confirmation"
-          description="A candidate says these offers came from your organization. Confirm or deny them."
-          padded={false}
+          eyebrow="Offers"
+          title="Offers by lifecycle"
+          description="Offered, accepted, joined and more"
+          loading={loading}
+          error={offers.error}
+          onRetry={() => offers.refetch()}
+          empty={lifecycle.length === 0 ? <p className="text-sm text-slate">No offers yet.</p> : undefined}
         >
-          <ul className="divide-y divide-line">
-            {awaiting.slice(0, 5).map((o) => (
-              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
-                <span>
-                  <span className="font-medium text-navy">{o.job_title}</span>
-                  <span className="ml-2 text-[13px] text-slate">{o.candidate_name}</span>
-                </span>
-                <Button size="sm" variant="soft" onClick={() => setReviewing(o)}>
-                  Review
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <CountBarChart data={lifecycle} label="Offers by lifecycle status" horizontal />
         </SectionCard>
-      )}
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <SectionCard
+          eyebrow="Verification"
           title="Verification status"
           description="Where your offers stand"
-          loading={offers.isLoading}
+          loading={loading}
           error={offers.error}
           onRetry={() => offers.refetch()}
           empty={items.length === 0 ? <p className="text-sm text-slate">No offers yet.</p> : undefined}
@@ -153,19 +135,45 @@ export default function CompanyDashboard() {
             ]}
           />
         </SectionCard>
-        <SectionCard
-          title="Offers by lifecycle"
-          description="Offered, accepted, joined and more"
-          loading={offers.isLoading}
-          error={offers.error}
-          onRetry={() => offers.refetch()}
-          empty={lifecycle.length === 0 ? <p className="text-sm text-slate">No offers yet.</p> : undefined}
-        >
-          <CountBarChart data={lifecycle} label="Offers by lifecycle status" horizontal />
-        </SectionCard>
       </div>
 
-      <RecentOffers offers={items} loading={offers.isLoading} error={offers.error} onRetry={() => offers.refetch()} />
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.35fr]">
+        <SectionCard
+          eyebrow="Action needed"
+          title="Needs your confirmation"
+          description="A candidate says these offers came from your organization. Confirm or deny them."
+          padded={false}
+          loading={loading}
+          error={offers.error}
+          onRetry={() => offers.refetch()}
+          empty={
+            awaiting.length === 0 ? (
+              <p className="text-sm text-slate">Nothing is waiting for your confirmation.</p>
+            ) : undefined
+          }
+        >
+          <ul className="divide-y divide-line px-6 pb-2">
+            {awaiting.slice(0, 5).map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-3.5">
+                <span className="min-w-0">
+                  <span className="font-semibold text-ink">{o.job_title}</span>
+                  <span className="ml-2 text-[13px] text-slate">{o.candidate_name}</span>
+                </span>
+                <Button size="sm" variant="soft" onClick={() => setReviewing(o)}>
+                  Review
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+        <RecentOffers
+          className=""
+          offers={items}
+          loading={loading}
+          error={offers.error}
+          onRetry={() => offers.refetch()}
+        />
+      </div>
       <IssuerReviewDrawer offer={reviewing} onClose={() => setReviewing(null)} />
     </>
   );

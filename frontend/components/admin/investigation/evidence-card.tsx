@@ -35,7 +35,7 @@ export function EvidenceCard({
 }) {
   return (
     <Card>
-      <CardHeader title={`Evidence (${evidence.length})`} />
+      <CardHeader eyebrow="Case file" title={`Evidence (${evidence.length})`} />
       {evidence.length === 0 ? (
         <p className="p-5 text-sm text-slate">No evidence submitted yet.</p>
       ) : (
