@@ -10,18 +10,20 @@ import { Drawer } from "@/components/ui/dialog";
 import { Mono } from "@/components/ui/misc";
 import type { Offer } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 /** Fields a candidate submitted, shown so the issuer can compare them with their own records. */
 function SubmittedFields({ offer }: { offer: Offer }) {
+  const f = useAppT().company.review.fields;
   const rows: [string, React.ReactNode][] = [
-    ["Candidate", offer.candidate_name],
-    ["Job title", offer.job_title],
-    ["Offer reference", offer.offer_reference],
-    ["Company named", offer.claimed_company_name],
-    ["Department", offer.department],
-    ["Location", offer.location],
-    ["Issue date", formatDate(offer.issue_date)],
-    ["Joining date", formatDate(offer.joining_date)],
+    [f.candidate, offer.candidate_name],
+    [f.jobTitle, offer.job_title],
+    [f.reference, offer.offer_reference],
+    [f.company, offer.claimed_company_name],
+    [f.department, offer.department],
+    [f.location, offer.location],
+    [f.issued, formatDate(offer.issue_date)],
+    [f.joining, formatDate(offer.joining_date)],
   ];
   return (
     <dl className="divide-y divide-line rounded-xl border border-line">
@@ -42,6 +44,7 @@ function SubmittedFields({ offer }: { offer: Offer }) {
 export function IssuerReviewDrawer({ offer, onClose }: { offer: Offer | null; onClose: () => void }) {
   const qc = useQueryClient();
   const [responding, setResponding] = useState(false);
+  const t = useAppT().company.review;
   if (!offer) return null;
   const done = () => {
     setResponding(false);
@@ -50,25 +53,18 @@ export function IssuerReviewDrawer({ offer, onClose }: { offer: Offer | null; on
   };
   return (
     <>
-      <Drawer
-        open={!responding}
-        onClose={onClose}
-        title="Review submitted offer"
-        description="A candidate says this offer came from your organization."
-      >
+      <Drawer open={!responding} onClose={onClose} title={t.title} description={t.text}>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Mono>{offer.offertrust_id}</Mono>
           <LifecycleBadge status={offer.current_offer_status} />
           <VerificationBadge status={offer.verification_status} />
         </div>
         <SubmittedFields offer={offer} />
-        <p className="mt-4 rounded-xl bg-muted p-3 text-[13px] text-slate">
-          Compare these fields with your own records, then confirm or deny. Compensation is never exposed here.
-        </p>
+        <p className="mt-4 rounded-xl bg-muted p-3 text-[13px] text-slate">{t.note}</p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button onClick={() => setResponding(true)}>Respond as issuer</Button>
+          <Button onClick={() => setResponding(true)}>{t.respond}</Button>
           <Link href={`/company/offers/${offer.id}`} className={LinkButtonClass("outline")}>
-            Open full page
+            {t.openFull}
           </Link>
         </div>
       </Drawer>

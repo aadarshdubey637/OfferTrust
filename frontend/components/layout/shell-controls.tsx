@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Role } from "@/lib/api/types";
 import { useActiveOrg } from "@/lib/hooks/org";
 import { useProfile } from "@/lib/hooks/queries";
-import { ROLE_LABEL } from "@/lib/navigation";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 /** Organization switcher for users who belong to several organizations. */
 export function OrgSwitcher() {
@@ -43,6 +43,7 @@ export function UserMenu({ role, email }: { role: Role; email: string }) {
   const router = useRouter();
   const qc = useQueryClient();
   const { data: profile } = useProfile();
+  const t = useAppT();
   const name = profile?.full_name || email.split("@")[0];
   useEffect(() => {
     const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
@@ -73,7 +74,7 @@ export function UserMenu({ role, email }: { role: Role; email: string }) {
             <p className="truncate text-sm font-semibold text-ink">{name}</p>
             <p className="truncate text-xs text-slate">{email}</p>
             <p className="mt-1.5 inline-block rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-ink">
-              {ROLE_LABEL[role]}
+              {t.roles[role]}
             </p>
           </div>
           <Link
@@ -81,13 +82,13 @@ export function UserMenu({ role, email }: { role: Role; email: string }) {
             onClick={() => setOpen(false)}
             className="block rounded-lg px-3 py-2 text-sm hover:bg-muted"
           >
-            Profile & settings
+            {t.shell.profile}
           </Link>
           <button
             onClick={logout}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-bad hover:bg-bad-soft"
           >
-            <LogOut className="h-4 w-4" /> Sign out
+            <LogOut className="h-4 w-4" /> {t.shell.signOut}
           </button>
         </div>
       )}
@@ -96,13 +97,14 @@ export function UserMenu({ role, email }: { role: Role; email: string }) {
 }
 
 export function SearchButton({ onOpen }: { onOpen: () => void }) {
+  const t = useAppT();
   return (
     <button
       onClick={onOpen}
       aria-label="Search (Ctrl+K)"
       className="relative hidden h-11 w-full max-w-xl flex-1 items-center gap-3 rounded-2xl border border-line bg-white px-4 text-left text-sm text-slate hover:border-line-strong sm:flex"
     >
-      <Search className="h-4 w-4" aria-hidden="true" /> <span className="flex-1">Search offers, pages, actions…</span>
+      <Search className="h-4 w-4" aria-hidden="true" /> <span className="flex-1">{t.shell.search}</span>
       <kbd className="rounded-md border border-line bg-surface-soft px-2 py-0.5 font-sans text-xs text-slate">
         Ctrl K
       </kbd>

@@ -8,6 +8,7 @@ import { Mono, Pill, Skeleton } from "@/components/ui/misc";
 import type { Offer } from "@/lib/api/types";
 import { ageInDays } from "@/lib/dashboard";
 import { titleCase } from "@/lib/format";
+import { useAppT } from "@/lib/i18n/language-provider";
 import type { useAdminDashboard, useCases, useSignals } from "@/lib/hooks/queries";
 
 type Dash = ReturnType<typeof useAdminDashboard>;
@@ -28,19 +29,20 @@ export function QueueCard({
   q: { isLoading: boolean; error: unknown; refetch: () => unknown };
   oldest: Offer[];
 }) {
+  const t = useAppT().admin.queue;
   return (
     <SectionCard
-      eyebrow="Queue"
-      title="Oldest pending"
-      description="Queue age, oldest first"
+      eyebrow={t.eyebrow}
+      title={t.title}
+      description={t.text}
       padded={false}
       loading={q.isLoading}
       error={q.error}
       onRetry={() => q.refetch()}
-      empty={oldest.length === 0 ? quiet("The queue is empty.") : undefined}
+      empty={oldest.length === 0 ? quiet(t.empty) : undefined}
       action={
         <Link href="/admin/verifications" className={link}>
-          Open queue
+          {t.open}
         </Link>
       }
     >
@@ -51,7 +53,7 @@ export function QueueCard({
               <span className="font-medium text-ink">{o.job_title}</span> <Mono>{o.offertrust_id}</Mono>
             </span>
             <Pill tone={ageInDays(o.created_at) >= 3 ? "warn" : "neutral"}>
-              {ageInDays(o.created_at) < 1 ? "New today" : `${ageInDays(o.created_at)}d waiting`}
+              {ageInDays(o.created_at) < 1 ? t.today : t.days(ageInDays(o.created_at))}
             </Pill>
           </li>
         ))}
@@ -61,18 +63,19 @@ export function QueueCard({
 }
 
 export function CasesCard({ cases }: { cases: Cases }) {
+  const t = useAppT().admin.cases;
   return (
     <SectionCard
-      eyebrow="Investigations"
-      title="Open cases"
+      eyebrow={t.eyebrow}
+      title={t.title}
       padded={false}
       loading={cases.isLoading}
       error={cases.error}
       onRetry={() => cases.refetch()}
-      empty={cases.data?.items.length === 0 ? quiet("No open investigations.") : undefined}
+      empty={cases.data?.items.length === 0 ? quiet(t.empty) : undefined}
       action={
         <Link href="/admin/investigations" className={link}>
-          All cases
+          {t.all}
         </Link>
       }
     >
@@ -84,7 +87,7 @@ export function CasesCard({ cases }: { cases: Cases }) {
               className="flex items-center justify-between gap-3 px-6 py-3 text-sm hover:bg-muted"
             >
               <Mono>{c.case_number}</Mono>
-              <span className="text-slate">Opened {ageInDays(c.created_at)}d ago · Review →</span>
+              <span className="text-slate">{t.opened(ageInDays(c.created_at))}</span>
             </Link>
           </li>
         ))}
@@ -94,19 +97,20 @@ export function CasesCard({ cases }: { cases: Cases }) {
 }
 
 export function SignalsCard({ sig }: { sig: Signals }) {
+  const t = useAppT().admin.signals;
   return (
     <SectionCard
-      eyebrow="Signals"
-      title="Fraud signals"
-      description="Leads for human review — never findings. Pseudonymous and explainable."
+      eyebrow={t.eyebrow}
+      title={t.title}
+      description={t.text}
       padded={false}
       loading={sig.isLoading}
       error={sig.error}
       onRetry={() => sig.refetch()}
-      empty={sig.data?.items.length === 0 ? quiet("No open signals.") : undefined}
+      empty={sig.data?.items.length === 0 ? quiet(t.empty) : undefined}
       action={
         <Link href="/admin/blacklist" className={link}>
-          Review all
+          {t.all}
         </Link>
       }
     >
@@ -120,7 +124,7 @@ export function SignalsCard({ sig }: { sig: Signals }) {
               </p>
               <p className="mt-0.5 text-[13px] text-slate">{s.explanation}</p>
             </div>
-            <Pill tone={s.confidence === "HIGH" ? "bad" : "warn"}>{titleCase(s.confidence)} confidence</Pill>
+            <Pill tone={s.confidence === "HIGH" ? "bad" : "warn"}>{t.confidence(titleCase(s.confidence))}</Pill>
           </li>
         ))}
       </ul>
@@ -129,19 +133,20 @@ export function SignalsCard({ sig }: { sig: Signals }) {
 }
 
 export function ChainCard({ chain }: { chain: Chain }) {
+  const t = useAppT().admin.chain;
   const c = chain.data?.chain;
   const broken = c?.valid === false;
   const Icon = broken ? ShieldX : ShieldCheck;
   return (
     <SectionCard
-      eyebrow="Audit trail"
-      title="Chain integrity"
-      description="Every audit entry is hash-linked to the one before it."
+      eyebrow={t.eyebrow}
+      title={t.title}
+      description={t.text}
       loading={chain.isLoading}
       skeleton={<Skeleton className="mx-6 mb-6 h-10" />}
       action={
         <Link href="/admin/audit" className={link}>
-          Audit log
+          {t.link}
         </Link>
       }
     >
@@ -149,39 +154,34 @@ export function ChainCard({ chain }: { chain: Chain }) {
         className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium ${broken ? "bg-bad-soft text-bad" : "bg-ok-soft text-ok"}`}
       >
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {c
-          ? c.valid
-            ? `Audit chain intact: ${c.checked} entries verified`
-            : "Audit chain broken: investigate immediately"
-          : "Audit chain status unavailable"}
+        {c ? (c.valid ? t.intact(c.checked) : t.broken) : t.unavailable}
       </p>
     </SectionCard>
   );
 }
 
 export function WorkloadCard({ d }: { d: Dash }) {
+  const t = useAppT().admin.workload;
   const x = d.data;
   return (
     <SectionCard
-      eyebrow="Workload"
-      title="Review workload"
-      description={
-        x ? `Everything waiting on a human · ${x.offers_total} offers in total` : "Everything waiting on a human"
-      }
+      eyebrow={t.eyebrow}
+      title={t.title}
+      description={x ? t.total(x.offers_total) : t.text}
       loading={d.isLoading}
       error={d.error}
       onRetry={() => d.refetch()}
     >
       {x && (
         <SegmentBar
-          label="Review workload"
+          label={t.title}
           segments={[
-            { label: "Offers to review", value: x.offers_needing_review, color: "bg-warn" },
-            { label: "Awaiting issuer", value: x.offers_awaiting_issuer, color: "bg-info" },
-            { label: "Organizations", value: x.organizations_pending, color: "bg-brand" },
-            { label: "Open reports", value: x.reports_open, color: "bg-bad" },
-            { label: "Appeals", value: x.appeals_pending, color: "bg-ink" },
-            { label: "Flags due", value: x.flags_due_for_review, color: "bg-slate" },
+            { label: t.review, value: x.offers_needing_review, color: "bg-warn" },
+            { label: t.issuer, value: x.offers_awaiting_issuer, color: "bg-info" },
+            { label: t.orgs, value: x.organizations_pending, color: "bg-brand" },
+            { label: t.reports, value: x.reports_open, color: "bg-bad" },
+            { label: t.appeals, value: x.appeals_pending, color: "bg-ink" },
+            { label: t.flags, value: x.flags_due_for_review, color: "bg-slate" },
           ]}
         />
       )}

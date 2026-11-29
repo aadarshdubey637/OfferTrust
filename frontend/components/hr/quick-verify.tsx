@@ -13,6 +13,7 @@ import { Credentials } from "@/lib/api/endpoints";
 import type { VerifyResponse } from "@/lib/api/types";
 import { useActiveOrg } from "@/lib/hooks/org";
 import { useAction } from "@/lib/hooks/queries";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 const DEFAULT_CLAIMS = ["ISSUER", "CREDENTIAL_VALIDITY", "OFFER_STATUS", "DOCUMENT_INTEGRITY", "REVOCATION"];
 
@@ -22,6 +23,7 @@ const DEFAULT_CLAIMS = ["ISSUER", "CREDENTIAL_VALIDITY", "OFFER_STATUS", "DOCUME
  */
 export function QuickVerify() {
   const qc = useQueryClient();
+  const t = useAppT().hr.quick;
   const { active } = useActiveOrg();
   const [cid, setCid] = useState("");
   const [result, setResult] = useState<VerifyResponse | null>(null);
@@ -57,25 +59,26 @@ export function QuickVerify() {
           className="font-mono"
         />
         <Button type="submit" loading={verify.isPending} disabled={!cid.trim()}>
-          <ScanSearch className="h-4 w-4" /> Verify
+          <ScanSearch className="h-4 w-4" /> {t.verify}
         </Button>
       </form>
       <p className="mt-3 text-xs text-slate">
-        Runs the basic claims check. Need other claims or a different context?{" "}
+        {t.hint}{" "}
         <Link
           href={`/hr/verification${cid.trim() ? `?credential=${encodeURIComponent(cid.trim())}` : ""}`}
           className="font-medium text-brand underline"
         >
-          Open the full verifier
+          {t.full}
         </Link>
         .
       </p>
       <Drawer
         open={result !== null}
         onClose={() => setResult(null)}
-        title="Verification result"
-        description={result ? `Credential ${result.credential_id}` : undefined}
+        title={t.result}
+        description={result ? t.credential(result.credential_id) : undefined}
       >
+        {/* i18n boundary: the claim result rows (shared with the full verifier) stay English. */}
         {result && <Result r={result} />}
       </Drawer>
     </CardBody>

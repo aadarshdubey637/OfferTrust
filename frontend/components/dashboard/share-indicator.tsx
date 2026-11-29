@@ -1,13 +1,13 @@
 import type { ShareState } from "@/lib/candidate-dashboard";
 import { cn } from "@/lib/utils";
-
-const LABEL: Record<ShareState, string> = { shared: "Shared", partial: "Partly shared", none: "Not shared" };
+import { useAppT } from "@/lib/i18n/language-provider";
 
 /**
  * Read-only, switch-shaped indicator of whether a field is visible under an active consent grant.
  * It is not a control: it renders `role="img"` with an `aria-label`, plus a visible text label.
  */
 export function ShareIndicator({ state }: { state: ShareState }) {
+  const LABEL = useAppT().dash.share;
   const on = state !== "none";
   return (
     <span className="inline-flex items-center gap-2">

@@ -230,3 +230,8 @@ dialog::backdrop {
     display: none;
   }
 }
+
+/* Devanagari has no case and its letters join; wide uppercase tracking breaks words apart in Hindi. */
+html[lang="hi"] [class*="tracking-"] {
+  letter-spacing: normal;
+}

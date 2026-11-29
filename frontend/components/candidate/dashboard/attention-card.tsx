@@ -1,6 +1,7 @@
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 export interface AttentionItem {
   key: string;
@@ -12,9 +13,10 @@ export interface AttentionItem {
 
 /** "What needs your attention" card listing actionable items for the candidate. */
 export function AttentionCard({ loading, items }: { loading: boolean; items: AttentionItem[] }) {
+  const t = useAppT().candidate.attention;
   return (
     <Card className="mb-6">
-      <CardHeader title="What needs your attention" />
+      <CardHeader title={t.title} />
       {loading ? (
         <div className="p-5">
           <Skeleton className="h-12" />
@@ -22,7 +24,7 @@ export function AttentionCard({ loading, items }: { loading: boolean; items: Att
       ) : items.length === 0 ? (
         <CardBody className="flex items-center gap-3">
           <CheckCircle2 className="h-5 w-5 text-ok" aria-hidden="true" />
-          <p className="text-sm text-ink">You&apos;re all caught up. Nothing needs your action right now.</p>
+          <p className="text-sm text-ink">{t.caughtUp}</p>
         </CardBody>
       ) : (
         <ul className="divide-y divide-line">

@@ -17,19 +17,21 @@ import { ConsentBadge } from "@/components/shared/status";
 import { LinkButtonClass } from "@/components/ui/button";
 import { Mono, Pill } from "@/components/ui/misc";
 import { countByDay } from "@/lib/dashboard";
-import { formatDateTime, greeting, titleCase } from "@/lib/format";
+import { formatDateTime, titleCase } from "@/lib/format";
 import { useActiveOrg } from "@/lib/hooks/org";
 import { useHrRequests, useMe, useProfile, useVerificationRequests } from "@/lib/hooks/queries";
+import { useAppT } from "@/lib/i18n/language-provider";
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const allLink = (href: string) => (
+const allLink = (href: string, label: string) => (
   <Link href={href} className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand">
-    All <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+    {label} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
   </Link>
 );
 
 export default function HrDashboard() {
   const router = useRouter();
+  const tt = useAppT();
+  const t = tt.hr;
   const org = useActiveOrg();
   const { data: me } = useMe();
   const { data: profile } = useProfile();
@@ -54,34 +56,30 @@ export default function HrDashboard() {
   const firstRun = !loading && items.length === 0 && cons.length === 0;
   const name = profile?.full_name?.split(" ")[0] ?? me?.email.split("@")[0] ?? "";
   const total = reqs.data?.total ?? items.length;
-  const sentence = loading
-    ? "Loading your verification activity…"
-    : firstRun
-      ? "Verify credentials, ask for candidate consent, and see only what you're authorized to see."
-      : `${plural(done, "verification", "verifications")} completed of ${total}; ${plural(pending, "consent request is", "consent requests are")} waiting on candidates.`;
+  const sentence = loading ? t.loading : firstRun ? t.firstRun : t.hero(done, total, pending);
 
   return (
     <>
       <HeroPanel
-        eyebrow="Recruitment verification workspace"
-        title={`${greeting()}${name ? `, ${name}` : ""}.`}
+        eyebrow={t.eyebrow}
+        title={tt.greeting(new Date().getHours(), name)}
         subtitle={sentence}
         actions={
           <>
             <Link href="/hr/verification" className={LinkButtonClass("cream")}>
-              <ScanSearch className="h-4 w-4" aria-hidden="true" /> Verify a credential
+              <ScanSearch className="h-4 w-4" aria-hidden="true" /> {t.verify}
             </Link>
             <Link href="/hr/candidates" className={LinkButtonClass("onDark")}>
-              <UserSearch className="h-4 w-4" aria-hidden="true" /> Check a candidate
+              <UserSearch className="h-4 w-4" aria-hidden="true" /> {t.check}
             </Link>
           </>
         }
-        statsLabel="Verification and consent summary"
+        statsLabel={t.statsLabel}
         stats={[
-          { label: "Verification requests", value: reqs.isLoading ? null : total },
-          { label: "Completed verifications", value: reqs.isLoading ? null : done },
-          { label: "Pending consent", value: consents.isLoading ? null : pending, highlight: true },
-          { label: "Active authorizations", value: consents.isLoading ? null : active },
+          { label: t.stats.requests, value: reqs.isLoading ? null : total },
+          { label: t.stats.completed, value: reqs.isLoading ? null : done },
+          { label: t.stats.pendingConsent, value: consents.isLoading ? null : pending, highlight: true },
+          { label: t.stats.active, value: consents.isLoading ? null : active },
         ]}
       />
       {org.isLoading ? null : org.active ? (
@@ -96,10 +94,7 @@ export default function HrDashboard() {
         </div>
       ) : (
         <div className="mb-6">
-          <p className="mb-3 rounded-xl border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">
-            You don&apos;t belong to an organization yet. Ask your company admin to add you, or register your
-            organization below.
-          </p>
+          <p className="mb-3 rounded-xl border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">{t.noOrg}</p>
           <CreateOrganizationCard onCreated={() => router.refresh()} />
         </div>
       )}
@@ -107,14 +102,14 @@ export default function HrDashboard() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard
-          eyebrow="Verification"
-          title="Recent requests"
+          eyebrow={t.recent.eyebrow}
+          title={t.recent.title}
           padded={false}
-          action={allLink("/hr/requests")}
+          action={allLink("/hr/requests", t.all)}
           loading={reqs.isLoading}
           error={reqs.error}
           onRetry={() => reqs.refetch()}
-          empty={items.length === 0 ? <p className="text-sm text-slate">No requests yet.</p> : undefined}
+          empty={items.length === 0 ? <p className="text-sm text-slate">{t.recent.none}</p> : undefined}
         >
           <ul className="divide-y divide-line px-6 pb-2">
             {items.slice(0, 5).map((r) => (
@@ -126,27 +121,27 @@ export default function HrDashboard() {
                   </p>
                 </div>
                 <Pill tone={r.outcome === "OK" ? "ok" : r.outcome === "NOT_FOUND" ? "neutral" : "warn"}>
-                  {titleCase(r.outcome)}
+                  {titleCase(r.outcome) /* API enum: not translated */}
                 </Pill>
               </li>
             ))}
           </ul>
         </SectionCard>
         <SectionCard
-          eyebrow="Consent"
-          title="Consent funnel"
-          description="How candidates respond to your requests"
+          eyebrow={t.funnel.eyebrow}
+          title={t.funnel.title}
+          description={t.funnel.text}
           loading={consents.isLoading}
           error={consents.error}
           onRetry={() => consents.refetch()}
-          empty={cons.length === 0 ? <p className="text-sm text-slate">No consent requests yet.</p> : undefined}
+          empty={cons.length === 0 ? <p className="text-sm text-slate">{t.funnel.none}</p> : undefined}
         >
           <FunnelBars
             steps={[
-              { label: "Requested", value: cons.length },
-              { label: "Approved", value: approved },
-              { label: "Active now", value: active },
-              { label: "Revoked", value: revoked },
+              { label: t.funnel.requested, value: cons.length },
+              { label: t.funnel.approved, value: approved },
+              { label: t.funnel.activeNow, value: active },
+              { label: t.funnel.revoked, value: revoked },
             ]}
           />
         </SectionCard>
@@ -154,25 +149,25 @@ export default function HrDashboard() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.35fr]">
         <SectionCard
-          eyebrow="Credentials"
-          title="Verify a credential"
-          description="Enter the credential ID the candidate shared."
+          eyebrow={t.verifyCard.eyebrow}
+          title={t.verifyCard.title}
+          description={t.verifyCard.text}
           padded={false}
         >
           <QuickVerify />
           <div className="flex flex-wrap gap-2 border-t border-line px-6 py-4">
             <Link href="/hr/candidates" className={LinkButtonClass("outline", "sm")}>
-              Check a candidate&apos;s other offers
+              {t.verifyCard.otherOffers}
             </Link>
             <Link href="/hr/consent" className={LinkButtonClass("outline", "sm")}>
-              Authorized data
+              {t.verifyCard.authorized}
             </Link>
           </div>
         </SectionCard>
         <SectionCard
-          eyebrow="Activity"
-          title="Verification activity"
-          description="Requests per day, last 14 days"
+          eyebrow={t.activity.eyebrow}
+          title={t.activity.title}
+          description={t.activity.text}
           loading={reqs.isLoading}
           error={reqs.error}
           onRetry={() => reqs.refetch()}
@@ -180,8 +175,8 @@ export default function HrDashboard() {
             items.length === 0 ? (
               <EmptyState
                 icon={<SearchCheck className="h-6 w-6" />}
-                title="Your verification activity will appear here"
-                message="Run your first verification to build a record."
+                title={t.activity.emptyTitle}
+                message={t.activity.emptyText}
               />
             ) : undefined
           }
@@ -189,8 +184,8 @@ export default function HrDashboard() {
         >
           <TrendChart
             data={daily}
-            series={[{ key: "value", label: "Requests", color: "var(--color-brand)" }]}
-            label="Verification requests per day"
+            series={[{ key: "value", label: t.activity.series, color: "var(--color-brand)" }]}
+            label={t.activity.chart}
             height={200}
           />
         </SectionCard>
@@ -198,10 +193,10 @@ export default function HrDashboard() {
       {cons.length > 0 && (
         <SectionCard
           className="mt-6"
-          eyebrow="Consent"
-          title="Recent consent requests"
+          eyebrow={t.recentConsent.eyebrow}
+          title={t.recentConsent.title}
           padded={false}
-          action={allLink("/hr/consent")}
+          action={allLink("/hr/consent", t.all)}
         >
           <ul className="divide-y divide-line px-6 pb-2">
             {cons.slice(0, 4).map((c) => (

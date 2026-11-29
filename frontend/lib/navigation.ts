@@ -26,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/api/types";
+import type { AppDict } from "@/lib/i18n/app-en";
 
 export interface NavItem {
   label: string;
@@ -163,3 +164,13 @@ NAV.VERIFICATION_ADMIN = adminNav;
 NAV.SUPER_ADMIN = adminNav;
 
 export const HOME_ICON = Home;
+
+/** Translated nav item label (labels above are the English keys; hrefs never change). */
+export function navLabel(t: AppDict, label: string): string {
+  return (t.nav.items as Readonly<Record<string, string>>)[label] ?? label;
+}
+
+/** Translated sidebar section title. */
+export function sectionLabel(t: AppDict, title: string): string {
+  return (t.nav.sections as Readonly<Record<string, string>>)[title] ?? title;
+}

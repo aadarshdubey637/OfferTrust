@@ -11,12 +11,12 @@ import { LinkButtonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Admin } from "@/lib/api/endpoints";
 import { ageInDays } from "@/lib/dashboard";
-import { greeting } from "@/lib/format";
 import { useAdminDashboard, useCases, useMe, useProfile, useSignals } from "@/lib/hooks/queries";
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+import { useAppT } from "@/lib/i18n/language-provider";
 
 export default function AdminDashboard() {
+  const tt = useAppT();
+  const t = tt.admin;
   const { data: me } = useMe();
   const { data: profile } = useProfile();
   const d = useAdminDashboard();
@@ -32,45 +32,35 @@ export default function AdminDashboard() {
   const oldest = [...(pending.data?.items ?? [])].sort((a, b) => (a.created_at < b.created_at ? -1 : 1)).slice(0, 5);
   const name = profile?.full_name?.split(" ")[0] ?? me?.email.split("@")[0] ?? "";
 
-  let sentence = "Loading the review queue…";
+  let sentence = t.loading;
   if (x) {
     const n = x.offers_needing_review;
-    if (n === 0) sentence = "No verifications are waiting. The queue is clear.";
-    else {
-      const age = oldest[0] ? ageInDays(oldest[0].created_at, now) : null;
-      const ageText =
-        age === null
-          ? ""
-          : age < 1
-            ? "; the oldest arrived today"
-            : `; the oldest is ${plural(age, "day", "days")} old`;
-      sentence = `${plural(n, "verification is", "verifications are")} waiting${ageText}.`;
-    }
-  } else if (d.error) sentence = "Operational overview";
+    sentence = n === 0 ? t.clear : t.waiting(n, oldest[0] ? ageInDays(oldest[0].created_at, now) : null);
+  } else if (d.error) sentence = t.overview;
   const stat = (v: number | undefined) => (d.isLoading || v === undefined ? null : v);
 
   return (
     <>
       <HeroPanel
-        eyebrow="Investigation workspace"
-        title={`${greeting()}, ${name}.`}
+        eyebrow={t.eyebrow}
+        title={tt.greeting(new Date().getHours(), name)}
         subtitle={sentence}
         actions={
           <>
             <Link href="/admin/verifications" className={LinkButtonClass("cream")}>
-              <ListChecks className="h-4 w-4" aria-hidden="true" /> Review queue
+              <ListChecks className="h-4 w-4" aria-hidden="true" /> {t.reviewQueue}
             </Link>
             <Link href="/admin/investigations" className={LinkButtonClass("onDark")}>
-              <FileSearch className="h-4 w-4" aria-hidden="true" /> Open investigations
+              <FileSearch className="h-4 w-4" aria-hidden="true" /> {t.investigations}
             </Link>
           </>
         }
-        statsLabel="Work waiting on reviewers"
+        statsLabel={t.statsLabel}
         stats={[
-          { label: "Pending verifications", value: stat(x?.offers_needing_review), highlight: true },
-          { label: "Open cases", value: stat(x?.cases_open) },
-          { label: "Appeals", value: stat(x?.appeals_pending) },
-          { label: "Flags", value: stat(x?.active_flags) },
+          { label: t.stats.pending, value: stat(x?.offers_needing_review), highlight: true },
+          { label: t.stats.cases, value: stat(x?.cases_open) },
+          { label: t.stats.appeals, value: stat(x?.appeals_pending) },
+          { label: t.stats.flags, value: stat(x?.active_flags) },
         ]}
       />
       {d.error && (
@@ -90,8 +80,7 @@ export default function AdminDashboard() {
         </div>
       </div>
       <p className="mt-6 flex items-center gap-2 text-xs text-slate">
-        <ShieldQuestion className="h-4 w-4" aria-hidden="true" /> Human review required. No automated score can flag a
-        person or organization.
+        <ShieldQuestion className="h-4 w-4" aria-hidden="true" /> {t.human}
       </p>
     </>
   );

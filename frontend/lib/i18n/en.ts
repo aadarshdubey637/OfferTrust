@@ -1,7 +1,7 @@
 /**
  * English copy for the PUBLIC pages (landing, sign-in, register, public verify).
  * Source of truth for the dictionary shape: `hi.ts` must provide every key.
- * The signed-in app is intentionally English-only and does not use these dictionaries.
+ * The signed-in app uses `app-en.ts` / `app-hi.ts` (see `useAppT`).
  */
 export const en = {
   lang: {

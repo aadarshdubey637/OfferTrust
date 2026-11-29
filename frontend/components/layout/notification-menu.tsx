@@ -9,6 +9,7 @@ import { Notifications } from "@/lib/api/endpoints";
 import type { Notification, Role } from "@/lib/api/types";
 import { timeAgo } from "@/lib/format";
 import { useNotifications } from "@/lib/hooks/queries";
+import { useAppT } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
 
 export function notificationHref(n: Notification, role: Role): string | null {
@@ -51,6 +52,7 @@ export function NotificationMenu({ role }: { role: Role }) {
   const router = useRouter();
   const qc = useQueryClient();
   const { data } = useNotifications({ limit: 8 });
+  const t = useAppT().notifications;
   const unread = data?.items.filter((n) => !n.is_read).length ?? 0;
 
   useEffect(() => {
@@ -88,25 +90,23 @@ export function NotificationMenu({ role }: { role: Role }) {
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-line bg-white shadow-pop">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="font-display text-lg text-ink">Notifications</p>
+            <p className="font-display text-lg text-ink">{t.title}</p>
             {unread > 0 && (
               <button
                 onClick={markAll}
                 className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
               >
-                <CheckCheck className="h-3.5 w-3.5" /> Mark all read
+                <CheckCheck className="h-3.5 w-3.5" /> {t.markAll}
               </button>
             )}
           </div>
           <ul className="max-h-80 overflow-y-auto">
-            {data?.items.length === 0 && (
-              <li className="px-4 py-8 text-center text-sm text-slate">You&apos;re all caught up.</li>
-            )}
+            {data?.items.length === 0 && <li className="px-4 py-8 text-center text-sm text-slate">{t.caughtUp}</li>}
             {(() => {
               const today = new Date().toDateString();
               const groups = [
-                ["Today", data?.items.filter((n) => new Date(n.created_at).toDateString() === today) ?? []],
-                ["Earlier", data?.items.filter((n) => new Date(n.created_at).toDateString() !== today) ?? []],
+                [t.today, data?.items.filter((n) => new Date(n.created_at).toDateString() === today) ?? []],
+                [t.earlier, data?.items.filter((n) => new Date(n.created_at).toDateString() !== today) ?? []],
               ] as const;
               return groups
                 .filter(([, l]) => l.length > 0)
@@ -139,7 +139,7 @@ export function NotificationMenu({ role }: { role: Role }) {
                             <span className="min-w-0">
                               <span className="block text-sm font-medium text-ink">
                                 {n.title}
-                                {!n.is_read && <span className="sr-only"> (unread)</span>}
+                                {!n.is_read && <span className="sr-only">{t.unread}</span>}
                               </span>
                               <span className="text-xs text-slate">{timeAgo(n.created_at)}</span>
                             </span>
@@ -156,7 +156,7 @@ export function NotificationMenu({ role }: { role: Role }) {
             onClick={() => setOpen(false)}
             className="block border-t border-line px-4 py-2.5 text-center text-[13px] font-medium text-brand hover:bg-surface-subtle"
           >
-            View all
+            {t.viewAll}
           </Link>
         </div>
       )}

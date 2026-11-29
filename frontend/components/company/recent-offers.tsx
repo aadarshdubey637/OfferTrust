@@ -11,6 +11,7 @@ import { Mono } from "@/components/ui/misc";
 import type { Offer } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 type SortKey = "newest" | "oldest" | "title";
 
@@ -28,6 +29,8 @@ export function RecentOffers({
   onRetry: () => void;
   className?: string;
 }) {
+  const t = useAppT().company;
+  const r = t.recent;
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortKey>("newest");
   const dq = useDebouncedValue(q.trim().toLowerCase(), 200);
@@ -46,24 +49,20 @@ export function RecentOffers({
   return (
     <SectionCard
       className={className}
-      eyebrow="Recent"
-      title="Recent offers"
+      eyebrow={r.eyebrow}
+      title={r.title}
       padded={false}
       loading={loading}
       error={error}
       onRetry={onRetry}
       action={
         <Link href="/company/offers" className="text-[13px] font-medium text-brand">
-          All offers
+          {t.all}
         </Link>
       }
       empty={
         offers.length === 0 ? (
-          <EmptyState
-            icon={<FileText className="h-6 w-6" />}
-            title="No offers yet"
-            message="Issued and candidate-submitted offers will appear here."
-          />
+          <EmptyState icon={<FileText className="h-6 w-6" />} title={r.emptyTitle} message={r.emptyText} />
         ) : undefined
       }
     >
@@ -71,7 +70,7 @@ export function RecentOffers({
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search title, candidate or ID"
+          placeholder={r.search}
           aria-label="Search recent offers"
           className="max-w-xs"
         />
@@ -81,13 +80,13 @@ export function RecentOffers({
           aria-label="Sort offers"
           className="w-40"
         >
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-          <option value="title">Job title A–Z</option>
+          <option value="newest">{r.newest}</option>
+          <option value="oldest">{r.oldest}</option>
+          <option value="title">{r.byTitle}</option>
         </Select>
       </div>
       {rows.length === 0 ? (
-        <p className="px-6 py-5 text-sm text-slate">No offers match your search.</p>
+        <p className="px-6 py-5 text-sm text-slate">{r.noMatch}</p>
       ) : (
         <ul className="divide-y divide-line">
           {rows.map((o) => (
@@ -99,7 +98,7 @@ export function RecentOffers({
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-ink">{o.job_title}</p>
                   <p className="text-[13px] text-slate">
-                    {o.candidate_name ?? "Candidate"} · <Mono>{o.offertrust_id}</Mono> · {formatDate(o.created_at)}
+                    {o.candidate_name ?? r.candidate} · <Mono>{o.offertrust_id}</Mono> · {formatDate(o.created_at)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

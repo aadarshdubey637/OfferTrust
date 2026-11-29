@@ -1,5 +1,6 @@
 import { formatLpa } from "@/lib/candidate-dashboard";
 import { cn } from "@/lib/utils";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 export interface PayBar {
   key: string;
@@ -16,6 +17,7 @@ export interface PayBar {
  * amber market-median line. Pure HTML/CSS; the numbers are repeated in a screen-reader table.
  */
 export function PayChart({ bars }: { bars: PayBar[] }) {
+  const t = useAppT().candidate.pay;
   if (bars.length === 0) return null;
   const top = Math.max(...bars.map((b) => Math.max(b.total, b.median ?? 0))) * 1.12;
   const pct = (v: number) => `${(v / top) * 100}%`;
@@ -59,18 +61,19 @@ export function PayChart({ bars }: { bars: PayBar[] }) {
       </div>
       <figcaption className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-chart-fixed" aria-hidden="true" /> Fixed
+          <span className="h-2.5 w-2.5 rounded-sm bg-chart-fixed" aria-hidden="true" /> {t.fixed}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-chart-variable" aria-hidden="true" /> Variable
+          <span className="h-2.5 w-2.5 rounded-sm bg-chart-variable" aria-hidden="true" /> {t.variable}
         </span>
         {bars.some((b) => b.median != null) && (
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-4 border-t-2 border-dashed border-warn" aria-hidden="true" /> Market median
+            <span className="w-4 border-t-2 border-dashed border-warn" aria-hidden="true" /> {t.median}
           </span>
         )}
         <span>(LPA)</span>
       </figcaption>
+      {/* i18n boundary: the screen-reader data table stays English for now. */}
       <table className="sr-only">
         <caption>Annual CTC per offer in lakhs per annum</caption>
         <thead>

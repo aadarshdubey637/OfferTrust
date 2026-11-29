@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { Pill, type Tone } from "@/components/ui/misc";
 import { titleCase } from "@/lib/format";
+import type { AppDict } from "@/lib/i18n/app-en";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 interface Def {
   label: string;
@@ -170,15 +172,26 @@ export const CONSENT: Record<string, Def> = {
   EXPIRED: { label: "Expired", tone: "neutral", icon: <Clock className={ic} />, hint: "" },
 };
 
+type StatusKind = keyof AppDict["status"];
+
+/** Translated badge label for a known status code (unknown codes keep the title-cased fallback). */
+export function useStatusLabel(kind: StatusKind) {
+  const labels: Readonly<Record<string, string>> = useAppT().status[kind];
+  return (value: string, fallback: string) => labels[value] ?? fallback;
+}
+
 function Badge({
   map,
+  kind,
   value,
   fallbackIcon,
 }: {
   map: Record<string, Def>;
+  kind: StatusKind;
   value: string;
   fallbackIcon?: React.ReactNode;
 }) {
+  const label = useStatusLabel(kind);
   const d = map[value] ?? {
     label: titleCase(value),
     tone: "neutral" as Tone,
@@ -188,14 +201,18 @@ function Badge({
   return (
     <span title={d.hint || undefined}>
       <Pill tone={d.tone} icon={d.icon}>
-        {d.label}
+        {label(value, d.label)}
       </Pill>
     </span>
   );
 }
-export const VerificationBadge = ({ status }: { status: string }) => <Badge map={VERIFICATION} value={status} />;
-export const LifecycleBadge = ({ status }: { status: string }) => <Badge map={LIFECYCLE} value={status} />;
-export const OrgBadge = ({ status }: { status: string }) => <Badge map={ORG} value={status} />;
+export const VerificationBadge = ({ status }: { status: string }) => (
+  <Badge map={VERIFICATION} kind="verification" value={status} />
+);
+export const LifecycleBadge = ({ status }: { status: string }) => (
+  <Badge map={LIFECYCLE} kind="lifecycle" value={status} />
+);
+export const OrgBadge = ({ status }: { status: string }) => <Badge map={ORG} kind="org" value={status} />;
 const CONSENT_HR: Record<string, Def> = {
   ...CONSENT,
   REQUESTED: {
@@ -212,7 +229,12 @@ export const ConsentBadge = ({
 }: {
   status: string;
   perspective?: "candidate" | "hr";
-}) => <Badge map={perspective === "hr" ? CONSENT_HR : CONSENT} value={status} />;
+}) =>
+  perspective === "hr" ? (
+    <Badge map={CONSENT_HR} kind="consentHr" value={status} />
+  ) : (
+    <Badge map={CONSENT} kind="consent" value={status} />
+  );
 
 export function verificationHint(s: string) {
   return VERIFICATION[s]?.hint ?? "";

@@ -1,8 +1,7 @@
 import { Check } from "lucide-react";
 import type { StepperModel } from "@/lib/candidate-dashboard";
 import { cn } from "@/lib/utils";
-
-const STATE_TEXT = { done: "completed", current: "current step", todo: "not reached" } as const;
+import { useAppT } from "@/lib/i18n/language-provider";
 
 /**
  * Horizontal lifecycle stepper. Done = filled green circle with a tick, current = amber ring,
@@ -10,6 +9,11 @@ const STATE_TEXT = { done: "completed", current: "current step", todo: "not reac
  * Every state is also written out for screen readers.
  */
 export function Stepper({ model, label = "Offer progress" }: { model: StepperModel; label?: string }) {
+  const t = useAppT();
+  const STATE_TEXT = t.dash.step;
+  // step labels are the English lifecycle words ("Offered", "Joined"…); show them in the chosen language
+  const lifecycle: Readonly<Record<string, string>> = t.status.lifecycle;
+  const word = (l: string) => lifecycle[l.toUpperCase()] ?? l;
   return (
     <div>
       <ol aria-label={label} className="flex items-start">
@@ -48,7 +52,7 @@ export function Stepper({ model, label = "Offer progress" }: { model: StepperMod
               />
             </div>
             <span className={cn("mt-2 text-sm", s.state === "todo" ? "text-slate" : "font-semibold text-ink")}>
-              {s.label}
+              {word(s.label)}
             </span>
             <span className={cn("text-xs", s.state === "current" ? "text-warn-ink" : "text-slate")}>
               {STATE_TEXT[s.state]}
@@ -66,7 +70,7 @@ export function Stepper({ model, label = "Offer progress" }: { model: StepperMod
                 o.active ? "border-warn-line bg-warn-soft text-warn-ink" : "border-line bg-muted text-slate",
               )}
             >
-              {o.label}
+              {word(o.label)}
               {o.active && <span className="sr-only"> (current status)</span>}
             </li>
           ))}

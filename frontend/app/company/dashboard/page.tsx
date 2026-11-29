@@ -13,14 +13,16 @@ import { CreateOrganizationCard, OrgSummaryCard } from "@/components/shared/org-
 import { Button, LinkButtonClass } from "@/components/ui/button";
 import type { Offer } from "@/lib/api/types";
 import { countBy, toChartRows } from "@/lib/dashboard";
-import { greeting, titleCase } from "@/lib/format";
+import { titleCase } from "@/lib/format";
 import { useActiveOrg } from "@/lib/hooks/org";
 import { useMe, useMembers, useOffers, useProfile } from "@/lib/hooks/queries";
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+import { useAppT } from "@/lib/i18n/language-provider";
 
 export default function CompanyDashboard() {
   const [reviewing, setReviewing] = useState<Offer | null>(null);
+  const tt = useAppT();
+  const t = tt.company;
+  const lifecycleLabels: Readonly<Record<string, string>> = tt.status.lifecycle;
   const org = useActiveOrg();
   const { data: me } = useMe();
   const { data: profile } = useProfile();
@@ -38,41 +40,41 @@ export default function CompanyDashboard() {
   const rejected = items.filter((o) => ["REJECTED", "DISPUTED"].includes(o.verification_status)).length;
   const lifecycle = toChartRows(
     countBy(items, (o) => o.current_offer_status),
-    titleCase,
+    (s) => lifecycleLabels[s] ?? titleCase(s),
   );
   const verifiedOrg = org.active?.verification_status === "VERIFIED";
   const loading = offers.isLoading;
   const name = profile?.full_name?.split(" ")[0] ?? me?.email.split("@")[0] ?? "";
-  const team = members.data ? ` across a team of ${members.data.total}` : "";
+  const team = members.data ? members.data.total : null;
   const sentence = loading
-    ? "Loading your offers…"
+    ? t.loading
     : items.length === 0
-      ? "Issue authentic offers, confirm candidate-submitted letters and keep an accurate record."
-      : `${plural(items.length, "offer", "offers")} on record${team}; ${verified} verified and ${plural(awaiting.length, "letter needs", "letters need")} your confirmation.`;
+      ? t.empty
+      : t.hero(items.length, team, verified, awaiting.length);
   const stat = (v: number) => (loading ? null : v);
 
   return (
     <>
       <HeroPanel
-        eyebrow="Company verification workspace"
-        title={`${greeting()}${name ? `, ${name}` : ""}.`}
+        eyebrow={t.eyebrow}
+        title={tt.greeting(new Date().getHours(), name)}
         subtitle={sentence}
         actions={
           <>
             <Link href="/company/offers/create" className={LinkButtonClass("cream")}>
-              <PlusCircle className="h-4 w-4" aria-hidden="true" /> Issue an offer
+              <PlusCircle className="h-4 w-4" aria-hidden="true" /> {t.issue}
             </Link>
             <Link href="/company/offers" className={LinkButtonClass("onDark")}>
-              <FileText className="h-4 w-4" aria-hidden="true" /> All offers
+              <FileText className="h-4 w-4" aria-hidden="true" /> {t.all}
             </Link>
           </>
         }
-        statsLabel="Offer summary"
+        statsLabel={t.statsLabel}
         stats={[
-          { label: "Offers issued", value: stat(issued) },
-          { label: "Offers verified", value: stat(verified) },
-          { label: "Pending confirmations", value: stat(awaiting.length), highlight: true },
-          { label: "Active offers", value: stat(activeOffers) },
+          { label: t.stats.issued, value: stat(issued) },
+          { label: t.stats.verified, value: stat(verified) },
+          { label: t.stats.pending, value: stat(awaiting.length), highlight: true },
+          { label: t.stats.active, value: stat(activeOffers) },
         ]}
       />
       {org.isLoading ? null : org.active ? (
@@ -86,10 +88,9 @@ export default function CompanyDashboard() {
           />
           {!verifiedOrg && (
             <p role="alert" className="rounded-xl border border-warn-line bg-warn-soft p-4 text-sm text-warn-ink">
-              Your organization is awaiting verification. Offers you issue stay unconfirmed and credentials can&apos;t
-              be created until it&apos;s approved.{" "}
+              {t.awaitingOrg}{" "}
               <Link href="/company/verification" className="font-semibold underline">
-                Complete verification
+                {t.completeVerification}
               </Link>
             </p>
           )}
@@ -102,33 +103,33 @@ export default function CompanyDashboard() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <SectionCard
-          eyebrow="Offers"
-          title="Offers by lifecycle"
-          description="Offered, accepted, joined and more"
+          eyebrow={t.lifecycle.eyebrow}
+          title={t.lifecycle.title}
+          description={t.lifecycle.text}
           loading={loading}
           error={offers.error}
           onRetry={() => offers.refetch()}
-          empty={lifecycle.length === 0 ? <p className="text-sm text-slate">No offers yet.</p> : undefined}
+          empty={lifecycle.length === 0 ? <p className="text-sm text-slate">{t.noOffers}</p> : undefined}
         >
-          <CountBarChart data={lifecycle} label="Offers by lifecycle status" horizontal />
+          <CountBarChart data={lifecycle} label={t.lifecycle.chart} horizontal />
         </SectionCard>
         <SectionCard
-          eyebrow="Verification"
-          title="Verification status"
-          description="Where your offers stand"
+          eyebrow={t.verification.eyebrow}
+          title={t.verification.title}
+          description={t.verification.text}
           loading={loading}
           error={offers.error}
           onRetry={() => offers.refetch()}
-          empty={items.length === 0 ? <p className="text-sm text-slate">No offers yet.</p> : undefined}
+          empty={items.length === 0 ? <p className="text-sm text-slate">{t.noOffers}</p> : undefined}
         >
           <SegmentBar
-            label="Offers by verification status"
+            label={t.verification.chart}
             segments={[
-              { label: "Verified", value: verified, color: "bg-ok" },
-              { label: "Awaiting confirmation", value: awaiting.length, color: "bg-warn" },
-              { label: "Rejected or disputed", value: rejected, color: "bg-bad" },
+              { label: t.verification.verified, value: verified, color: "bg-ok" },
+              { label: t.verification.awaiting, value: awaiting.length, color: "bg-warn" },
+              { label: t.verification.rejected, value: rejected, color: "bg-bad" },
               {
-                label: "Other",
+                label: t.verification.other,
                 value: Math.max(0, items.length - verified - awaiting.length - rejected),
                 color: "bg-slate",
               },
@@ -139,18 +140,14 @@ export default function CompanyDashboard() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.35fr]">
         <SectionCard
-          eyebrow="Action needed"
-          title="Needs your confirmation"
-          description="A candidate says these offers came from your organization. Confirm or deny them."
+          eyebrow={t.confirm.eyebrow}
+          title={t.confirm.title}
+          description={t.confirm.text}
           padded={false}
           loading={loading}
           error={offers.error}
           onRetry={() => offers.refetch()}
-          empty={
-            awaiting.length === 0 ? (
-              <p className="text-sm text-slate">Nothing is waiting for your confirmation.</p>
-            ) : undefined
-          }
+          empty={awaiting.length === 0 ? <p className="text-sm text-slate">{t.confirm.none}</p> : undefined}
         >
           <ul className="divide-y divide-line px-6 pb-2">
             {awaiting.slice(0, 5).map((o) => (
@@ -160,7 +157,7 @@ export default function CompanyDashboard() {
                   <span className="ml-2 text-[13px] text-slate">{o.candidate_name}</span>
                 </span>
                 <Button size="sm" variant="soft" onClick={() => setReviewing(o)}>
-                  Review
+                  {t.confirm.review}
                 </Button>
               </li>
             ))}

@@ -10,18 +10,10 @@ import { LedgerAnchor } from "@/components/shared/ledger-anchor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
 import { LanguageToggle } from "@/components/shared/language-switch";
-import { LanguageProvider, useT } from "@/lib/i18n/language-provider";
+import { useT } from "@/lib/i18n/language-provider";
 
-/** Public credential lookup; copy follows the EN/hi toggle (the signed-in app stays English). */
+/** Public credential lookup; copy follows the app-wide EN/hi toggle. */
 export default function VerifyLookupPage() {
-  return (
-    <LanguageProvider>
-      <VerifyLookup />
-    </LanguageProvider>
-  );
-}
-
-function VerifyLookup() {
   const router = useRouter();
   const t = useT();
   const [id, setId] = useState("");

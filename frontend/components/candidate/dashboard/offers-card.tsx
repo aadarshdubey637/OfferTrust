@@ -3,12 +3,13 @@ import Link from "next/link";
 import { CtcBar } from "@/components/dashboard/ctc-bar";
 import { SectionCard } from "@/components/dashboard/section-card";
 import { EmptyState, TableSkeleton } from "@/components/shared/page";
-import { LIFECYCLE, VerificationBadge } from "@/components/shared/status";
+import { useStatusLabel, VerificationBadge } from "@/components/shared/status";
 import { LinkButtonClass } from "@/components/ui/button";
 import { Mono, Pill, Table, Td, Th } from "@/components/ui/misc";
 import type { Offer } from "@/lib/api/types";
 import { splitCtc } from "@/lib/candidate-dashboard";
 import { titleCase } from "@/lib/format";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 /** Company name as the candidate knows it, never invented. */
 export const companyOf = (o: Offer) => o.organization_name ?? o.claimed_company_name ?? "Company not linked";
@@ -27,12 +28,14 @@ export function OffersCard({
   items: Offer[];
   onSelect: (offer: Offer) => void;
 }) {
+  const { offers: t, upload } = useAppT().candidate;
+  const lifecycle = useStatusLabel("lifecycle");
   const rows = items.slice(0, 8).map((o) => ({ o, split: splitCtc(o.compensation) }));
   const max = Math.max(0, ...rows.map((r) => r.split?.total ?? 0));
   return (
     <SectionCard
-      eyebrow="Verified offers"
-      title="Your offers"
+      eyebrow={t.eyebrow}
+      title={t.title}
       padded={false}
       loading={loading}
       skeleton={<TableSkeleton rows={4} />}
@@ -41,11 +44,11 @@ export function OffersCard({
       empty={
         items.length === 0 ? (
           <EmptyState
-            title="No offers have been uploaded yet"
-            message="Upload an offer letter to start verification."
+            title={t.emptyTitle}
+            message={t.emptyText}
             action={
               <Link href="/candidate/upload" className={LinkButtonClass("primary", "sm")}>
-                <Plus className="h-4 w-4" /> Upload offer letter
+                <Plus className="h-4 w-4" /> {upload}
               </Link>
             }
           />
@@ -53,7 +56,7 @@ export function OffersCard({
       }
       action={
         <Link href="/candidate/offers" className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
-          View all <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          {t.viewAll} <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       }
     >
@@ -61,10 +64,10 @@ export function OffersCard({
         <Table className="max-h-none">
           <thead>
             <tr>
-              <Th>Company and role</Th>
-              <Th>CTC (fixed + variable)</Th>
-              <Th>Verification</Th>
-              <Th>Status</Th>
+              <Th>{t.company}</Th>
+              <Th>{t.ctc}</Th>
+              <Th>{t.verification}</Th>
+              <Th>{t.status}</Th>
             </tr>
           </thead>
           <tbody>
@@ -83,13 +86,13 @@ export function OffersCard({
                   </p>
                 </Td>
                 <Td className="w-[30%] py-4">
-                  <CtcBar split={split} max={max} emptyLabel="CTC not added yet" />
+                  <CtcBar split={split} max={max} emptyLabel={t.noCtc} />
                 </Td>
                 <Td className="py-4">
                   <VerificationBadge status={o.verification_status} />
                 </Td>
                 <Td className="py-4">
-                  <Pill>{LIFECYCLE[o.current_offer_status]?.label ?? titleCase(o.current_offer_status)}</Pill>
+                  <Pill>{lifecycle(o.current_offer_status, titleCase(o.current_offer_status))}</Pill>
                 </Td>
               </tr>
             ))}

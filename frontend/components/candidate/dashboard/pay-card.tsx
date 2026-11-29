@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/misc";
 import { Analytics } from "@/lib/api/endpoints";
 import type { Offer } from "@/lib/api/types";
 import { splitCtc } from "@/lib/candidate-dashboard";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 const PayChart = dynamic(() => import("@/components/candidate/dashboard/pay-chart").then((m) => m.PayChart), {
   ssr: false,
@@ -20,6 +21,7 @@ const PayChart = dynamic(() => import("@/components/candidate/dashboard/pay-char
 
 /** "Compare pay": stacked fixed/variable per INR offer, with a market median only where a real benchmark exists. */
 export function PayCard({ offers, loading }: { offers: Offer[]; loading: boolean }) {
+  const t = useAppT().candidate.pay;
   const base = useMemo(
     () =>
       offers
@@ -52,20 +54,14 @@ export function PayCard({ offers, loading }: { offers: Offer[]; loading: boolean
   }));
   return (
     <SectionCard
-      eyebrow="Compensation"
-      title="Compare pay"
+      eyebrow={t.eyebrow}
+      title={t.title}
       loading={loading}
       skeleton={<Skeleton className="mx-6 mb-6 h-72" />}
-      empty={
-        bars.length === 0 ? (
-          <p className="text-sm text-slate">
-            None of your offers state a compensation figure in INR yet, so there is nothing to compare.
-          </p>
-        ) : undefined
-      }
+      empty={bars.length === 0 ? <p className="text-sm text-slate">{t.empty}</p> : undefined}
       action={
         <Link href="/candidate/compare" className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
-          Compare <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          {t.compare} <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       }
     >

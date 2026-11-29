@@ -5,6 +5,7 @@ import { MotionConfig } from "framer-motion";
 import { useState } from "react";
 import { Toaster } from "sonner";
 import { ApiError } from "@/lib/api/client";
+import { LanguageProvider } from "@/lib/i18n/language-provider";
 
 // Solid toasts with the same status palette as the badges (text + icon + colour).
 const toastVars = {
@@ -43,7 +44,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
   return (
     <QueryClientProvider client={client}>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <LanguageProvider>
+        <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      </LanguageProvider>
       <Toaster position="top-right" richColors closeButton theme="light" style={toastVars} />
     </QueryClientProvider>
   );

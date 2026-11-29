@@ -14,7 +14,9 @@ import { Button, LinkButtonClass } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/misc";
 import type { Role } from "@/lib/api/types";
 import { useMe } from "@/lib/hooks/queries";
-import { ROLE_HOME, ROLE_LABEL } from "@/lib/navigation";
+import { useAppT } from "@/lib/i18n/language-provider";
+import { ROLE_HOME } from "@/lib/navigation";
+import { LanguageToggle } from "@/components/shared/language-switch";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "@/components/layout/sidebar";
 import { OrgSwitcher, UserMenu, SearchButton } from "@/components/layout/shell-controls";
@@ -24,6 +26,7 @@ const RAIL_KEY = "ot_nav_rail";
 export function AppShell({ allow, children }: { allow: Role[]; children: React.ReactNode }) {
   const { data: me, isLoading, error, refetch } = useMe();
   const path = usePathname();
+  const t = useAppT();
   const [palette, setPalette] = useState(false);
   const [rail, setRail] = useState<boolean>(() =>
     typeof window === "undefined" ? false : localStorage.getItem(RAIL_KEY) === "1",
@@ -76,13 +79,12 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
       <div className="grid min-h-screen place-items-center p-6">
         <div className="max-w-md text-center">
           <Logo className="mb-6" />
-          <h1 className="font-display text-2xl text-ink">This area isn&apos;t available for your role</h1>
+          <h1 className="font-display text-2xl text-ink">{t.shell.wrongRoleTitle}</h1>
           <p className="mt-2 text-sm text-slate">
-            You&apos;re signed in as {ROLE_LABEL[me.role]}. Pages here are for{" "}
-            {allow.map((r) => ROLE_LABEL[r]).join(" / ")}.
+            {t.shell.wrongRole(t.roles[me.role], allow.map((r) => t.roles[r]).join(" / "))}
           </p>
           <Link href={ROLE_HOME[me.role]} className={LinkButtonClass("primary", "md", "mt-5")}>
-            Go to my workspace
+            {t.shell.goHome}
           </Link>
         </div>
       </div>
@@ -100,7 +102,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2"
       >
-        Skip to content
+        {t.shell.skip}
       </a>
       <aside
         data-print-hide
@@ -174,6 +176,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
         </Button>
         <div className="ml-auto flex items-center gap-2">
           {showOrg && <OrgSwitcher />}
+          <LanguageToggle className="hidden sm:inline-flex" />
           <NotificationMenu role={me.role} />
           <UserMenu role={me.role} email={me.email} />
         </div>
@@ -188,6 +191,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
       >
         {children}
       </motion.main>
+      {/* i18n boundary: the assistant widget and the command palette stay English for now. */}
       <AssistantWidget role={me.role} />
       <CommandPalette role={me.role} open={palette} onClose={() => setPalette(false)} />
     </div>

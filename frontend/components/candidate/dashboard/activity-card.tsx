@@ -8,15 +8,17 @@ import { isWarningType } from "@/lib/candidate-dashboard";
 import { timeAgo } from "@/lib/format";
 import { useNotifications } from "@/lib/hooks/queries";
 import { cn } from "@/lib/utils";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 /** "Recent activity": the latest notifications, amber dot for things to look at, green otherwise. */
 export function ActivityCard() {
+  const t = useAppT().candidate.activity;
   const notes = useNotifications({ limit: 5 });
   const items = notes.data?.items ?? [];
   return (
     <SectionCard
-      eyebrow="Audit trail"
-      title="Recent activity"
+      eyebrow={t.eyebrow}
+      title={t.title}
       className="h-full"
       loading={notes.isLoading}
       skeleton={<Skeleton className="mx-6 mb-6 h-40" />}
@@ -24,7 +26,7 @@ export function ActivityCard() {
       onRetry={() => notes.refetch()}
     >
       {items.length === 0 ? (
-        <p className="text-sm text-slate">No activity yet.</p>
+        <p className="text-sm text-slate">{t.none}</p>
       ) : (
         <ol className="divide-y divide-line">
           {items.map((n) => {
@@ -48,7 +50,7 @@ export function ActivityCard() {
         </ol>
       )}
       <Link href="/candidate/reports" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand">
-        Report a suspicious offer <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        {t.report} <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
     </SectionCard>
   );

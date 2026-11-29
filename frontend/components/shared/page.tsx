@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
 import { ApiError } from "@/lib/api/client";
+import { useAppT } from "@/lib/i18n/language-provider";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({
@@ -109,19 +110,13 @@ export function EmptyState({
 }
 
 export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetry?: () => void; compact?: boolean }) {
+  const t = useAppT().common;
   const e = error instanceof ApiError ? error : null;
   const offline = e?.status === 0 || e?.status === 503;
   const denied = e?.status === 403;
-  const title = offline
-    ? "We can't reach OfferTrust right now"
-    : denied
-      ? "You don't have access to this"
-      : e?.status === 404
-        ? "Not found"
-        : "Something went wrong";
-  const msg = offline
-    ? "The service is unavailable. Check your connection and try again."
-    : (e?.message ?? "An unexpected error occurred.");
+  const title = offline ? t.offlineTitle : denied ? t.deniedTitle : e?.status === 404 ? t.notFound : t.errorTitle;
+  // backend error messages are shown as sent (never translated)
+  const msg = offline ? t.offlineMsg : (e?.message ?? t.unexpected);
   return (
     <div className={cn("flex flex-col items-center text-center", compact ? "px-4 py-8" : "px-6 py-14")} role="alert">
       <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-bad-soft text-bad">
@@ -129,10 +124,14 @@ export function ErrorState({ error, onRetry, compact }: { error: unknown; onRetr
       </div>
       <h2 className="text-base font-semibold text-ink">{title}</h2>
       <p className="mt-1 max-w-md text-sm text-slate">{msg}</p>
-      {e?.requestId && <p className="mt-2 font-mono text-[11px] text-slate">Reference: {e.requestId}</p>}
+      {e?.requestId && (
+        <p className="mt-2 font-mono text-[11px] text-slate">
+          {t.reference}: {e.requestId}
+        </p>
+      )}
       {onRetry && !denied && (
         <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
-          <RefreshCw className="h-3.5 w-3.5" /> Try again
+          <RefreshCw className="h-3.5 w-3.5" /> {t.retry}
         </Button>
       )}
     </div>
@@ -160,14 +159,13 @@ export function Pagination({
   offset: number;
   onChange: (offset: number) => void;
 }) {
+  const t = useAppT().common;
   if (total <= limit) return null;
   const page = Math.floor(offset / limit) + 1;
   const pages = Math.ceil(total / limit);
   return (
     <div className="flex items-center justify-between border-t border-line px-4 py-3 text-[13px] text-slate">
-      <span>
-        {offset + 1}–{Math.min(offset + limit, total)} of {total}
-      </span>
+      <span>{t.range(offset + 1, Math.min(offset + limit, total), total)}</span>
       <div className="flex items-center gap-2">
         <Button
           variant="outline"
@@ -178,9 +176,7 @@ export function Pagination({
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <span aria-live="polite">
-          Page {page} / {pages}
-        </span>
+        <span aria-live="polite">{t.page(page, pages)}</span>
         <Button
           variant="outline"
           size="sm"

@@ -17,13 +17,17 @@ import { ConfirmDialog } from "@/components/shared/widgets";
 import { LinkButtonClass } from "@/components/ui/button";
 import { Consents } from "@/lib/api/endpoints";
 import type { Consent, Offer } from "@/lib/api/types";
-import { activeGrants, heroSentence, offerCounts } from "@/lib/candidate-dashboard";
-import { formatDate, greeting } from "@/lib/format";
+import { activeGrants, offerCounts } from "@/lib/candidate-dashboard";
+import { formatDate } from "@/lib/format";
 import { useAction, useConsents, useMe, useOffers, useProfile } from "@/lib/hooks/queries";
+import { useAppT } from "@/lib/i18n/language-provider";
 
 export default function CandidateDashboard() {
   const router = useRouter();
   const qc = useQueryClient();
+  const t = useAppT();
+  const c = t.candidate;
+  const a = c.attention;
   const { data: me } = useMe();
   const { data: profile } = useProfile();
   const offers = useOffers({ limit: 100, sort: "-created_at" });
@@ -52,7 +56,7 @@ export default function CandidateDashboard() {
   const offersLoading = offers.isLoading;
 
   const reject = useAction((id: string) => Consents.reject(id), {
-    success: "Request denied",
+    success: "Request denied", // i18n boundary: mutation toasts stay English
     onSuccess: () => {
       setDenying(null);
       qc.invalidateQueries({ queryKey: ["consents"] });
@@ -60,39 +64,38 @@ export default function CandidateDashboard() {
   });
   const revoke = useRevoke();
   const toConsent = () => document.getElementById("consent-section")?.scrollIntoView({ behavior: "smooth" });
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
   const attention: AttentionItem[] = [];
   if (requested.length)
     attention.push({
       key: "req",
       icon: <KeyRound className="h-4 w-4" />,
-      text: `${plural(requested.length, "recruiter request needs", "recruiter requests need")} your decision`,
-      cta: "Review requests",
+      text: a.requests(requested.length),
+      cta: a.reviewRequests,
       onClick: toConsent,
     });
   if (needsReview.length)
     attention.push({
       key: "rev",
       icon: <AlertTriangle className="h-4 w-4" />,
-      text: plural(needsReview.length, "offer needs review", "offers need review"),
-      cta: "See why",
+      text: a.review(needsReview.length),
+      cta: a.seeWhy,
       onClick: () => setDrawer(needsReview[0]),
     });
   if (expiringGrants.length)
     attention.push({
       key: "exp",
       icon: <Clock className="h-4 w-4" />,
-      text: `${plural(expiringGrants.length, "access grant expires", "access grants expire")} within 3 days`,
-      cta: "Manage access",
+      text: a.grants(expiringGrants.length),
+      cta: a.manageAccess,
       onClick: toConsent,
     });
   if (nearExpiry.length)
     attention.push({
       key: "near",
       icon: <Clock className="h-4 w-4" />,
-      text: `${nearExpiry[0].job_title} is valid until ${formatDate(nearExpiry[0].expiry_date)}`,
-      cta: "Open offer",
+      text: a.validUntil(nearExpiry[0].job_title, formatDate(nearExpiry[0].expiry_date)),
+      cta: a.openOffer,
       onClick: () => router.push(`/candidate/offers/${nearExpiry[0].id}`),
     });
 
@@ -100,25 +103,25 @@ export default function CandidateDashboard() {
   return (
     <>
       <HeroPanel
-        eyebrow="Your workspace"
-        title={`${greeting()}, ${name}.`}
-        subtitle={offersLoading ? "Loading your offers…" : heroSentence(items.length, counts)}
+        eyebrow={c.eyebrow}
+        title={t.greeting(new Date().getHours(), name)}
+        subtitle={offersLoading ? c.loading : c.hero(items.length, counts.pending)}
         actions={
           <>
             <Link href="/candidate/upload" className={LinkButtonClass("cream")}>
-              <Upload className="h-4 w-4" aria-hidden="true" /> Upload offer letter
+              <Upload className="h-4 w-4" aria-hidden="true" /> {c.upload}
             </Link>
             <Link href="/candidate/compare" className={LinkButtonClass("onDark")}>
-              <GitCompare className="h-4 w-4" aria-hidden="true" /> Compare offers
+              <GitCompare className="h-4 w-4" aria-hidden="true" /> {c.compare}
             </Link>
           </>
         }
-        statsLabel="Offers by verification result"
+        statsLabel={c.statsLabel}
         stats={[
-          { label: "Verified", value: stat(counts.verified) },
-          { label: "Pending", value: stat(counts.pending), highlight: true },
-          { label: "Rejected", value: stat(counts.rejected) },
-          { label: "Expired", value: stat(counts.expired) },
+          { label: c.stats.verified, value: stat(counts.verified) },
+          { label: c.stats.pending, value: stat(counts.pending), highlight: true },
+          { label: c.stats.rejected, value: stat(counts.rejected) },
+          { label: c.stats.expired, value: stat(counts.expired) },
         ]}
       />
 
@@ -160,9 +163,9 @@ export default function CandidateDashboard() {
         open={!!denying}
         onClose={() => setDenying(null)}
         danger
-        title="Deny this request?"
-        description="The recruiter is told the request was declined. They can send a new one."
-        confirmLabel="Deny request"
+        title={c.deny.title}
+        description={c.deny.text}
+        confirmLabel={c.deny.confirm}
         loading={reject.isPending}
         onConfirm={() => denying && reject.mutate(denying.id)}
       />
@@ -170,9 +173,9 @@ export default function CandidateDashboard() {
         open={!!revoking}
         onClose={() => setRevoking(null)}
         danger
-        title="Revoke access?"
-        description="The recruiter loses access immediately."
-        confirmLabel="Revoke access"
+        title={c.revoke.title}
+        description={c.revoke.text}
+        confirmLabel={c.revoke.confirm}
         loading={revoke.isPending}
         onConfirm={() => revoking && revoke.mutate(revoking.id, { onSuccess: () => setRevoking(null) })}
       />

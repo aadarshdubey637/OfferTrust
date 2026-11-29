@@ -9,7 +9,7 @@ const OPTIONS: readonly (readonly [Lang, string, string])[] = [
   ["hi", "हिं", "हिंदी"],
 ];
 
-/** Compact "EN | हिं" button group for the public pages (aria-pressed marks the active language). */
+/** Compact "EN | हिं" button group (public pages and the app top bar) (aria-pressed marks the active language). */
 export function LanguageToggle({ className }: { className?: string }) {
   const { lang, setLang } = useLanguage();
   const t = useT();
