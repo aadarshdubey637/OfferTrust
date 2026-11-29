@@ -221,7 +221,7 @@ export function CredentialCard({ cred, compact }: { cred: PublicCredential; comp
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="security-pattern relative overflow-hidden rounded-2xl border border-white/10 bg-linear-to-br from-navy to-navy-2 p-6 text-white shadow-pop"
+      className="relative overflow-hidden rounded-2xl border border-white/10 bg-linear-to-br from-navy to-navy-2 p-6 text-white shadow-pop"
     >
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2.5">

@@ -44,20 +44,13 @@ export function Hero() {
   return (
     <section className="relative overflow-hidden">
       <SceneBackdrop className="opacity-90" />
-      <div className="aurora-dark absolute inset-0" aria-hidden="true" />
-      <div className="grid-lines absolute inset-0 opacity-30 [filter:invert(1)]" aria-hidden="true" />
-      <div
-        className="animate-drift absolute -left-24 top-10 h-72 w-72 rounded-full bg-brand/30 blur-3xl"
-        aria-hidden="true"
-      />
-      <div
-        className="animate-drift absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-ok/25 blur-3xl [animation-delay:-6s]"
-        aria-hidden="true"
-      />
+      <div className="bg-navy absolute inset-0" aria-hidden="true" />
+      <div className="absolute -left-24 top-10 h-72 w-72 rounded-full bg-brand/30 blur-3xl" aria-hidden="true" />
+      <div className="absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-ok/25 blur-3xl" aria-hidden="true" />
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-24 pt-32 lg:grid-cols-[1.05fr_1fr] lg:pt-36">
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-          <span className="glass-dark inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/85">
+          <span className="border border-white/10 bg-navy-2 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/85">
             <Sparkles className="h-3.5 w-3.5 text-[#7fd1bc]" /> Offer verification network · evidence, privacy,
             transparency
           </span>
@@ -84,7 +77,7 @@ export function Hero() {
               className={LinkButtonClass(
                 "outline",
                 "lg",
-                "glass-dark border-white/20 bg-transparent text-white hover:bg-white/10",
+                "border-white/20 bg-transparent text-white hover:bg-white/10",
               )}
             >
               Explore how it works
@@ -108,7 +101,7 @@ export function Hero() {
         </motion.div>
 
         <div className="relative mx-auto h-[500px] w-full max-w-[520px]">
-          <OrbitRings className="absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 animate-float-slow opacity-90" />
+          <OrbitRings className="absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-90" />
           <motion.div
             initial={{ opacity: 0, scale: 0.92, y: 30 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -116,18 +109,14 @@ export function Hero() {
             className="absolute inset-x-4 top-12"
           >
             <TiltCard>
-              <div className="glass-dark relative overflow-hidden rounded-3xl p-6 text-white">
-                <div
-                  className="shimmer animate-shimmer pointer-events-none absolute inset-0 opacity-30"
-                  aria-hidden="true"
-                />
+              <div className="border border-white/10 bg-navy-2 relative overflow-hidden rounded-3xl p-6 text-white">
                 <div className="relative flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <LogoMark size={30} />
                     <span className="text-sm font-semibold">Verification Passport</span>
                   </div>
                   <span className="relative inline-flex items-center gap-1.5 rounded-full bg-ok px-3 py-1 text-xs font-semibold">
-                    <span className="animate-pulse-ring absolute inset-0 rounded-full bg-ok/60" aria-hidden="true" />
+                    <span className="absolute inset-0 rounded-full bg-ok/60" aria-hidden="true" />
                     <ShieldCheck className="relative h-3.5 w-3.5" />
                     <span className="relative">Valid</span>
                   </span>
@@ -155,7 +144,7 @@ export function Hero() {
           <motion.div
             animate={{ y: [0, -10, 0] }}
             transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-            className="glass absolute -left-2 top-2 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
+            className="border border-line bg-white absolute -left-2 top-2 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
           >
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-ok-soft text-ok">
               <ShieldCheck className="h-4 w-4" />
@@ -168,7 +157,7 @@ export function Hero() {
           <motion.div
             animate={{ y: [0, 12, 0] }}
             transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
-            className="glass absolute -right-3 top-[44%] flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
+            className="border border-line bg-white absolute -right-3 top-[44%] flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
           >
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-soft text-brand">
               <Fingerprint className="h-4 w-4" />
@@ -181,7 +170,7 @@ export function Hero() {
           <motion.div
             animate={{ y: [0, -12, 0] }}
             transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 1.6 }}
-            className="glass absolute -bottom-1 left-6 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
+            className="border border-line bg-white absolute -bottom-1 left-6 flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
           >
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-warn-soft text-warn-ink">
               <Lock className="h-4 w-4" />

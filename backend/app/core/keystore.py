@@ -27,6 +27,7 @@ def _pub_b64(key: Ed25519PrivateKey | Ed25519PublicKey) -> str:
 
 
 def generate_seed_b64() -> str:
+    """A new random Ed25519 seed, base64-encoded (for generating signing keys)."""
     seed = Ed25519PrivateKey.generate().private_bytes(
         serialization.Encoding.Raw, serialization.PrivateFormat.Raw, serialization.NoEncryption()
     )
@@ -54,10 +55,12 @@ _cache: dict[tuple[str, str | None, str], Ed25519PrivateKey] = {}
 
 
 def active_key_id() -> str:
+    """Identifier of the key currently used to sign credentials."""
     return get_settings().credential_key_id
 
 
 def active_private_key() -> Ed25519PrivateKey:
+    """The active Ed25519 private key, derived from the configured seed."""
     s = get_settings()
     ck = (s.credential_key_id, s.credential_signing_key, s.credential_key_dir)
     if ck not in _cache:
@@ -66,10 +69,12 @@ def active_private_key() -> Ed25519PrivateKey:
 
 
 def active_public_b64() -> str:
+    """The active public key, base64-encoded."""
     return _pub_b64(active_private_key())
 
 
 def revoked_key_ids() -> set[str]:
+    """Key ids whose signatures must no longer verify."""
     return {k.strip() for k in get_settings().revoked_key_ids.split(",") if k.strip()}
 
 
@@ -89,4 +94,5 @@ def public_key_for(key_id: str) -> Ed25519PublicKey | None:
 
 
 def sign(message: bytes) -> bytes:
+    """Sign a payload with the active key."""
     return active_private_key().sign(message)

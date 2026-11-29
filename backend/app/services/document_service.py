@@ -38,6 +38,7 @@ DOC_TRANSITIONS: dict[DocumentStatus, set[DocumentStatus]] = {
 
 
 def set_doc_status(doc: OfferDocument, new: DocumentStatus, error: str | None = None) -> None:
+    """Move a document through its processing state machine."""
     if new != doc.processing_status and new not in DOC_TRANSITIONS[doc.processing_status]:
         raise InvalidTransition(f"Document cannot move from {doc.processing_status.value} to {new.value}")
     doc.processing_status = new
@@ -49,8 +50,8 @@ def _safe_label(filename: str | None) -> str:
     return re.sub(r"[^A-Za-z0-9._ -]", "_", base)[:100] or "document.pdf"
 
 
-def validate_pdf(filename: str | None, content_type: str | None, data: bytes) -> int:
-    """All three signals (extension, MIME, magic bytes) must agree, then the file must parse safely."""
+def _check_envelope(filename: str | None, content_type: str | None, data: bytes) -> None:
+    """Size, extension, MIME type and magic bytes must all agree before the file is parsed."""
     s = get_settings()
     if not data:
         raise ValidationFailed("Empty file", code="EMPTY_FILE")
@@ -62,24 +63,39 @@ def validate_pdf(filename: str | None, content_type: str | None, data: bytes) ->
         raise ValidationFailed("Content-Type must be application/pdf", code="INVALID_MIME_TYPE")
     if not data.startswith(b"%PDF-"):
         raise ValidationFailed("File is not a PDF (bad signature)", code="INVALID_FILE_SIGNATURE")
+
+
+def _check_page_count(doc) -> int:
+    if doc.is_encrypted or doc.needs_pass:
+        raise ValidationFailed("Encrypted PDFs are not supported", code="ENCRYPTED_PDF")
+    pages = doc.page_count
+    if pages < 1:
+        raise ValidationFailed("PDF has no pages", code="CORRUPT_PDF")
+    max_pages = get_settings().max_pdf_pages
+    if pages > max_pages:
+        raise ValidationFailed(f"PDF exceeds {max_pages} pages", code="TOO_MANY_PAGES")
+    return pages
+
+
+def _reject_active_content(doc) -> None:
+    """Inspect PDF object dictionaries (not compressed stream bytes) for active/embedded content."""
+    for xref in range(1, doc.xref_length()):
+        try:
+            obj = doc.xref_object(xref, compressed=False)
+        except Exception:  # an unreadable object cannot be inspected; structural parsing already passed
+            continue
+        if _ACTIVE_CONTENT.search(obj):
+            raise ValidationFailed("PDF contains active or embedded content", code="ACTIVE_CONTENT_REJECTED")
+
+
+def validate_pdf(filename: str | None, content_type: str | None, data: bytes) -> int:
+    """All three signals (extension, MIME, magic bytes) must agree, then the file must parse safely."""
+    _check_envelope(filename, content_type, data)
     try:
         with pymupdf.open(stream=data, filetype="pdf") as doc:
-            if doc.is_encrypted or doc.needs_pass:
-                raise ValidationFailed("Encrypted PDFs are not supported", code="ENCRYPTED_PDF")
-            pages = doc.page_count
-            if pages < 1:
-                raise ValidationFailed("PDF has no pages", code="CORRUPT_PDF")
-            if pages > s.max_pdf_pages:
-                raise ValidationFailed(f"PDF exceeds {s.max_pdf_pages} pages", code="TOO_MANY_PAGES")
+            pages = _check_page_count(doc)
             doc.load_page(0)  # force a structural parse
-            # Inspect PDF object dictionaries (not compressed stream bytes) for active/embedded content.
-            for xref in range(1, doc.xref_length()):
-                try:
-                    obj = doc.xref_object(xref, compressed=False)
-                except Exception:
-                    continue
-                if _ACTIVE_CONTENT.search(obj):
-                    raise ValidationFailed("PDF contains active or embedded content", code="ACTIVE_CONTENT_REJECTED")
+            _reject_active_content(doc)
             return pages
     except ValidationFailed:
         raise
@@ -90,6 +106,7 @@ def validate_pdf(filename: str | None, content_type: str | None, data: bytes) ->
 def upload_document(
     db: Session, user: User, offer_id: uuid.UUID, filename: str | None, content_type: str | None, data: bytes
 ) -> OfferDocument:
+    """Validate, scan and store an uploaded PDF, then queue it for processing."""
     offer = offer_service.load_offer_for_user(db, user, offer_id, org_permission="ISSUE_OFFERS", allow_admin=False)
     is_owner = offer.candidate_id == user.id
     issuer = offer.source == OfferSource.ISSUER_ISSUED and not is_owner
@@ -176,6 +193,7 @@ def get_document_for_user(
 
 
 def list_documents(db: Session, user: User, offer_id: uuid.UUID) -> list[OfferDocument]:
+    """Documents of an offer visible to the user."""
     offer = offer_service.load_offer_for_user(db, user, offer_id)
     return list(
         db.execute(
@@ -185,6 +203,7 @@ def list_documents(db: Session, user: User, offer_id: uuid.UUID) -> list[OfferDo
 
 
 def download(db: Session, user: User, doc_id: uuid.UUID) -> tuple[bytes, str]:
+    """Raw bytes of a document for its owner or an authorised reviewer."""
     doc, offer = get_document_for_user(db, user, doc_id)
     if is_admin(user) and offer.candidate_id != user.id:
         raise Forbidden("Administrators cannot download private offer documents", code="ADMIN_DOWNLOAD_FORBIDDEN")
@@ -195,6 +214,7 @@ def download(db: Session, user: User, doc_id: uuid.UUID) -> tuple[bytes, str]:
 
 
 def extraction_view(db: Session, user: User, doc_id: uuid.UUID) -> tuple[OfferDocument, list[ExtractedOfferField]]:
+    """Extracted fields of a document with their review state."""
     doc, offer = get_document_for_user(db, user, doc_id)
     if offer.candidate_id != user.id and not (
         offer.organization_id and get_membership(db, offer.organization_id, user.id)

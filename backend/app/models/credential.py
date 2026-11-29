@@ -1,3 +1,5 @@
+"""Credential, signature, revocation, consent and verification-request tables."""
+
 from __future__ import annotations
 
 import uuid
@@ -15,6 +17,8 @@ from app.utils.time import utcnow
 
 
 class OfferCredential(Base):
+    """Database table: offer credential."""
+
     __tablename__ = "offer_credentials"
     id: Mapped[uuid.UUID] = uuid_pk()
     credential_id: Mapped[str] = mapped_column(String(40), unique=True, index=True)
@@ -35,6 +39,8 @@ class OfferCredential(Base):
 
 
 class CredentialSignature(Base):
+    """Database table: credential signature."""
+
     __tablename__ = "credential_signatures"
     id: Mapped[uuid.UUID] = uuid_pk()
     credential_pk: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("offer_credentials.id"), unique=True)
@@ -47,6 +53,8 @@ class CredentialSignature(Base):
 
 
 class CredentialRevocation(Base):
+    """Database table: credential revocation."""
+
     __tablename__ = "credential_revocations"
     id: Mapped[uuid.UUID] = uuid_pk()
     credential_pk: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("offer_credentials.id"), index=True)
@@ -57,6 +65,8 @@ class CredentialRevocation(Base):
 
 
 class ConsentGrant(Base):
+    """Database table: consent grant."""
+
     __tablename__ = "consent_grants"
     id: Mapped[uuid.UUID] = uuid_pk()
     offer_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("offers.id"), index=True)  # NULL = all offers
@@ -76,6 +86,8 @@ class ConsentGrant(Base):
 
 
 class ConsentAccessLog(Base):
+    """Database table: consent access log."""
+
     __tablename__ = "consent_access_logs"
     id: Mapped[uuid.UUID] = uuid_pk()
     consent_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("consent_grants.id"), index=True)
@@ -90,6 +102,8 @@ class ConsentAccessLog(Base):
 
 
 class VerificationRequest(Base):
+    """Database table: verification request."""
+
     __tablename__ = "verification_requests"
     id: Mapped[uuid.UUID] = uuid_pk()
     verifier_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id"), index=True)

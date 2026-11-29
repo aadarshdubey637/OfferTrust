@@ -1,7 +1,11 @@
+"""Enumerations shared by models, services and schemas."""
+
 from enum import StrEnum
 
 
 class Role(StrEnum):
+    """Allowed values for role."""
+
     CANDIDATE = "CANDIDATE"
     HR = "HR"
     COMPANY_ADMIN = "COMPANY_ADMIN"
@@ -11,16 +15,22 @@ class Role(StrEnum):
 
 
 class UserStatus(StrEnum):
+    """Allowed values for user status."""
+
     ACTIVE = "ACTIVE"
     DISABLED = "DISABLED"
 
 
 class OrganizationStatus(StrEnum):
+    """Allowed values for organization status."""
+
     ACTIVE = "ACTIVE"
     SUSPENDED = "SUSPENDED"
 
 
 class OrgVerificationStatus(StrEnum):
+    """Allowed values for org verification status."""
+
     UNVERIFIED = "UNVERIFIED"
     PENDING = "PENDING"
     VERIFIED = "VERIFIED"
@@ -30,16 +40,22 @@ class OrgVerificationStatus(StrEnum):
 
 
 class OrgMemberRole(StrEnum):
+    """Allowed values for org member role."""
+
     ADMIN = "ADMIN"
     HR = "HR"
 
 
 class MemberStatus(StrEnum):
+    """Allowed values for member status."""
+
     ACTIVE = "ACTIVE"
     REMOVED = "REMOVED"
 
 
 class OrgVerificationMethod(StrEnum):
+    """Allowed values for org verification method."""
+
     DOMAIN_CHALLENGE_REQUESTED = "DOMAIN_CHALLENGE_REQUESTED"
     DOMAIN_CHALLENGE_PASSED = "DOMAIN_CHALLENGE_PASSED"
     DOMAIN_CHALLENGE_FAILED = "DOMAIN_CHALLENGE_FAILED"
@@ -49,6 +65,8 @@ class OrgVerificationMethod(StrEnum):
 
 
 class OfferStatus(StrEnum):
+    """Allowed values for offer status."""
+
     OFFERED = "OFFERED"
     ACCEPTED = "ACCEPTED"
     DECLINED = "DECLINED"
@@ -59,6 +77,8 @@ class OfferStatus(StrEnum):
 
 
 class VerificationStatus(StrEnum):
+    """Allowed values for verification status."""
+
     PENDING = "PENDING"
     PROCESSING = "PROCESSING"
     NEEDS_REVIEW = "NEEDS_REVIEW"
@@ -72,11 +92,15 @@ class VerificationStatus(StrEnum):
 
 
 class OfferSource(StrEnum):
+    """Allowed values for offer source."""
+
     CANDIDATE_SUBMITTED = "CANDIDATE_SUBMITTED"
     ISSUER_ISSUED = "ISSUER_ISSUED"
 
 
 class LifecycleEventType(StrEnum):
+    """Allowed values for lifecycle event type."""
+
     OFFER_CREATED = "OFFER_CREATED"
     OFFER_ISSUED = "OFFER_ISSUED"
     OFFER_ACCEPTED = "OFFER_ACCEPTED"
@@ -88,6 +112,8 @@ class LifecycleEventType(StrEnum):
 
 
 class DocumentStatus(StrEnum):
+    """Allowed values for document status."""
+
     STORED = "STORED"
     PROCESSING = "PROCESSING"
     AWAITING_CONFIRMATION = "AWAITING_CONFIRMATION"
@@ -97,12 +123,16 @@ class DocumentStatus(StrEnum):
 
 
 class FieldValidationState(StrEnum):
+    """Allowed values for field validation state."""
+
     VALID = "VALID"
     INVALID = "INVALID"
     NEEDS_CONFIRMATION = "NEEDS_CONFIRMATION"
 
 
 class ConfirmationState(StrEnum):
+    """Allowed values for confirmation state."""
+
     PENDING = "PENDING"
     CONFIRMED = "CONFIRMED"
     CORRECTED = "CORRECTED"
@@ -110,6 +140,8 @@ class ConfirmationState(StrEnum):
 
 
 class CheckType(StrEnum):
+    """Allowed values for check type."""
+
     ORGANIZATION_IDENTITY = "ORGANIZATION_IDENTITY"
     ISSUER_CONFIRMATION = "ISSUER_CONFIRMATION"
     OFFER_REFERENCE = "OFFER_REFERENCE"
@@ -126,6 +158,8 @@ class CheckType(StrEnum):
 
 
 class CheckResult(StrEnum):
+    """Allowed values for check result."""
+
     PASS = "PASS"
     FAIL = "FAIL"
     WARN = "WARN"
@@ -135,6 +169,8 @@ class CheckResult(StrEnum):
 
 
 class CredentialStatus(StrEnum):
+    """Allowed values for credential status."""
+
     ACTIVE = "ACTIVE"
     REVOKED = "REVOKED"
     EXPIRED = "EXPIRED"
@@ -142,6 +178,8 @@ class CredentialStatus(StrEnum):
 
 
 class ConsentPermission(StrEnum):
+    """Allowed values for consent permission."""
+
     VIEW_OFFER_EXISTENCE = "VIEW_OFFER_EXISTENCE"
     VIEW_COMPANY = "VIEW_COMPANY"
     VIEW_ROLE = "VIEW_ROLE"
@@ -152,6 +190,8 @@ class ConsentPermission(StrEnum):
 
 
 class ConsentStatus(StrEnum):
+    """Allowed values for consent status."""
+
     REQUESTED = "REQUESTED"
     ACTIVE = "ACTIVE"
     REJECTED = "REJECTED"
@@ -160,6 +200,8 @@ class ConsentStatus(StrEnum):
 
 
 class FraudCategory(StrEnum):
+    """Allowed values for fraud category."""
+
     FAKE_OFFER = "FAKE_OFFER"
     COMPANY_IMPERSONATION = "COMPANY_IMPERSONATION"
     RECRUITER_IMPERSONATION = "RECRUITER_IMPERSONATION"
@@ -170,6 +212,8 @@ class FraudCategory(StrEnum):
 
 
 class ReportStatus(StrEnum):
+    """Allowed values for report status."""
+
     SUBMITTED = "SUBMITTED"
     TRIAGED = "TRIAGED"
     INVESTIGATING = "INVESTIGATING"
@@ -179,6 +223,8 @@ class ReportStatus(StrEnum):
 
 
 class CaseStatus(StrEnum):
+    """Allowed values for case status."""
+
     OPEN = "OPEN"
     DECIDED = "DECIDED"
     APPEALED = "APPEALED"
@@ -186,6 +232,8 @@ class CaseStatus(StrEnum):
 
 
 class DecisionType(StrEnum):
+    """Allowed values for decision type."""
+
     VERIFIED_ISSUE = "VERIFIED_ISSUE"
     NO_ISSUE = "NO_ISSUE"
     INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
@@ -193,18 +241,24 @@ class DecisionType(StrEnum):
 
 
 class AppealStatus(StrEnum):
+    """Allowed values for appeal status."""
+
     SUBMITTED = "SUBMITTED"
     UPHELD = "UPHELD"
     OVERTURNED = "OVERTURNED"
 
 
 class SignalConfidence(StrEnum):
+    """Allowed values for signal confidence."""
+
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
 
 
 class SignalStatus(StrEnum):
+    """Allowed values for signal status."""
+
     OPEN = "OPEN"
     REVIEWED = "REVIEWED"
     DISMISSED = "DISMISSED"

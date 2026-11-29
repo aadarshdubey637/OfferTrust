@@ -13,14 +13,16 @@ from app.core.exceptions import NotFound
 T = TypeVar("T")
 
 
-def get_or_404[T](db: Session, model: type[T], pk: uuid.UUID, what: str | None = None) -> T:
-    obj = db.get(model, pk)
+def get_or_404[T](db: Session, model: type[T], pk: uuid.UUID | None, what: str | None = None) -> T:
+    """Load a row by primary key or raise NotFound (also when the key itself is missing)."""
+    obj = db.get(model, pk) if pk is not None else None
     if obj is None:
         raise NotFound(f"{what or model.__name__} not found")
     return obj
 
 
 def paginate(db: Session, query: Select, limit: int, offset: int):
+    """(items, total) for a query with limit and offset applied."""
     total = db.scalar(select(func.count()).select_from(query.order_by(None).subquery())) or 0
     items = db.execute(query.limit(limit).offset(offset)).scalars().all()
     return items, total

@@ -1,3 +1,5 @@
+"""Admin and reviewer endpoints: dashboards, organization and offer review, investigations signals, flags, audit."""
+
 import uuid
 from typing import Literal
 
@@ -40,6 +42,7 @@ from app.services import (
     user_service,
     verification_service,
 )
+from app.services import fraud_signals as signals_svc
 from app.utils.time import utcnow
 
 router = APIRouter(prefix="/admin", tags=["Admin"], responses=ERROR_RESPONSES)
@@ -47,6 +50,8 @@ router = APIRouter(prefix="/admin", tags=["Admin"], responses=ERROR_RESPONSES)
 
 @router.get("/dashboard", summary="Operational counters (no personal data)")
 def dashboard(admin: User = Depends(current_admin), db: Session = Depends(get_db)):
+    """Operational counters (no personal data)."""
+
     def count(model, *conds):
         return db.scalar(select(func.count()).select_from(model).where(*conds)) or 0
 
@@ -75,6 +80,7 @@ def dashboard(admin: User = Depends(current_admin), db: Session = Depends(get_db
 def pending_verifications(
     p: PageParams = Depends(), admin: User = Depends(current_admin), db: Session = Depends(get_db)
 ):
+    """Offers waiting on human review."""
     q = (
         select(Offer)
         .where(
@@ -95,6 +101,7 @@ def pending_verifications(
 
 @router.get("/pending-organizations", response_model=Page[OrganizationOut])
 def pending_orgs(p: PageParams = Depends(), admin: User = Depends(current_admin), db: Session = Depends(get_db)):
+    """Organizations waiting for verification review."""
     items, total = paginate(
         db,
         select(Organization)
@@ -114,12 +121,15 @@ def pending_orgs(p: PageParams = Depends(), admin: User = Depends(current_admin)
 def decide_org(
     organization_id: uuid.UUID, body: OrgDecision, admin: User = Depends(current_admin), db: Session = Depends(get_db)
 ):
+    """Reviewer decision on an organization (VERIFIED / REJECTED / SUSPENDED / PENDING)."""
     return organization_service.admin_decide(
         db, admin, organization_id, body.status, body.explanation, body.evidence_references
     )
 
 
 class OfferReview(BaseModel):
+    """API request body: reviewer decision on an offer."""
+
     decision: Literal[
         "ACKNOWLEDGE_WARNINGS",
         "REOPEN",
@@ -140,6 +150,7 @@ class OfferReview(BaseModel):
 def review_offer(
     offer_id: uuid.UUID, body: OfferReview, admin: User = Depends(current_admin), db: Session = Depends(get_db)
 ):
+    """Reviewer action on an offer. VERIFIED can never be forced."""
     offer = verification_service.admin_review(db, admin, offer_id, body.decision, body.reason, body.acknowledge)
     return {"offer_id": offer.id, "verification_status": offer.verification_status}
 
@@ -149,6 +160,7 @@ def review_offer(
     summary="Cross-record duplicate details (admins only; the access is audited)",
 )
 def duplicate_matches(offer_id: uuid.UUID, admin: User = Depends(current_admin), db: Session = Depends(get_db)):
+    """Cross-record duplicate details (admins only; the access is audited)."""
     offer = db.get(Offer, offer_id)
     if offer is None:
         from app.core.exceptions import NotFound
@@ -166,6 +178,7 @@ def investigations(
     admin: User = Depends(current_admin),
     db: Session = Depends(get_db),
 ):
+    """Case queue (same data as /investigations)."""
     from app.schemas.fraud import CaseOut
 
     items, total = fraud_service.list_cases(db, status, None, p.limit, p.offset)
@@ -183,6 +196,7 @@ def audit_logs(
     admin: User = Depends(current_admin),
     db: Session = Depends(get_db),
 ):
+    """Hash-chained audit trail (filterable). Pass verify=true to validate the chain."""
     q = select(AuditLog)
     for col, val in (
         (AuditLog.action, action),
@@ -228,7 +242,8 @@ def fraud_signals(
     admin: User = Depends(current_admin),
     db: Session = Depends(get_db),
 ):
-    items, total = fraud_service.list_signals(db, status, p.limit, p.offset)
+    """Privacy-safe, explainable leads for human review."""
+    items, total = signals_svc.list_signals(db, status, p.limit, p.offset)
     return page_of(items, total, p, SignalOut)
 
 
@@ -236,7 +251,8 @@ def fraud_signals(
 def review_signal(
     signal_id: uuid.UUID, body: SignalReview, admin: User = Depends(current_admin), db: Session = Depends(get_db)
 ):
-    return fraud_service.review_signal(db, admin, signal_id, body.status)
+    """Mark a fraud signal as reviewed."""
+    return signals_svc.review_signal(db, admin, signal_id, body.status)
 
 
 @router.post(
@@ -245,6 +261,7 @@ def review_signal(
 def set_role(
     user_id: uuid.UUID, body: RoleChange, admin: User = Depends(current_super_admin), db: Session = Depends(get_db)
 ):
+    """SUPER_ADMIN only: change a user's role (audited)."""
     return user_service.set_role(db, admin, user_id, body.role, body.reason)
 
 
@@ -254,6 +271,7 @@ def set_role(
 def set_status(
     user_id: uuid.UUID, body: StatusChange, admin: User = Depends(current_super_admin), db: Session = Depends(get_db)
 ):
+    """SUPER_ADMIN only: enable/disable an account (audited)."""
     return user_service.set_status(db, admin, user_id, body.status, body.reason)
 
 
@@ -264,7 +282,8 @@ def list_flags(
     admin: User = Depends(current_admin),
     db: Session = Depends(get_db),
 ):
-    items, total = fraud_service.list_flags(db, active, p.limit, p.offset)
+    """Evidence-backed flags (the blacklist). Never public."""
+    items, total = signals_svc.list_flags(db, active, p.limit, p.offset)
     return page_of(items, total, p, FlagOut)
 
 
@@ -274,4 +293,5 @@ def list_flags(
 def renew_flag(
     flag_id: uuid.UUID, body: FlagRenew, admin: User = Depends(current_admin), db: Session = Depends(get_db)
 ):
-    return fraud_service.renew_flag(db, admin, flag_id, body.reason)
+    """Periodic review: re-confirm a flag with a reason."""
+    return signals_svc.renew_flag(db, admin, flag_id, body.reason)

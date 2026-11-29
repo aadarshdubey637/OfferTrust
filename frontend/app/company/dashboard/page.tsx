@@ -1,19 +1,26 @@
 "use client";
 
+import { CountBarChart } from "@/components/dashboard/lazy";
+import { SegmentBar } from "@/components/dashboard/segment-bar";
+import { SectionCard } from "@/components/dashboard/section-card";
+import { IssuerReviewDrawer } from "@/components/company/issuer-review";
+import { RecentOffers } from "@/components/company/recent-offers";
 import { HeroBanner } from "@/components/shared/hero-banner";
 import { FileText, Hourglass, PlusCircle, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { CreateOrganizationCard, OrgSummaryCard } from "@/components/shared/org-panels";
-import { EmptyState, ErrorState, StatCard, TableSkeleton } from "@/components/shared/page";
-import { LifecycleBadge, VerificationBadge } from "@/components/shared/status";
+import { StatCard } from "@/components/shared/page";
 import { LinkButtonClass } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
-import { Mono } from "@/components/ui/misc";
-import { formatDate } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import type { Offer } from "@/lib/api/types";
+import { countBy, toChartRows } from "@/lib/dashboard";
+import { titleCase } from "@/lib/format";
 import { useActiveOrg } from "@/lib/hooks/org";
 import { useMembers, useOffers } from "@/lib/hooks/queries";
 
 export default function CompanyDashboard() {
+  const [reviewing, setReviewing] = useState<Offer | null>(null);
   const org = useActiveOrg();
   const offers = useOffers({ limit: 100, sort: "-created_at", organization_id: org.active?.id });
   const members = useMembers(org.active?.id);
@@ -26,6 +33,11 @@ export default function CompanyDashboard() {
       ["ISSUER_CONFIRMATION_PENDING", "NEEDS_REVIEW"].includes(o.verification_status),
   );
   const activeOffers = items.filter((o) => ["OFFERED", "ACCEPTED", "AMENDED"].includes(o.current_offer_status)).length;
+  const rejected = items.filter((o) => ["REJECTED", "DISPUTED"].includes(o.verification_status)).length;
+  const lifecycle = toChartRows(
+    countBy(items, (o) => o.current_offer_status),
+    titleCase,
+  );
   const verifiedOrg = org.active?.verification_status === "VERIFIED";
 
   return (
@@ -96,73 +108,65 @@ export default function CompanyDashboard() {
       </div>
 
       {awaiting.length > 0 && (
-        <Card className="mt-6">
-          <CardHeader
-            title="Needs your confirmation"
-            description="A candidate says these offers came from your organization. Confirm or deny them."
-          />
+        <SectionCard
+          className="mt-6"
+          title="Needs your confirmation"
+          description="A candidate says these offers came from your organization. Confirm or deny them."
+          padded={false}
+        >
           <ul className="divide-y divide-line">
             {awaiting.slice(0, 5).map((o) => (
-              <li key={o.id}>
-                <Link
-                  href={`/company/offers/${o.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 hover:bg-[#FAFBFC]"
-                >
-                  <span>
-                    <span className="font-medium text-navy">{o.job_title}</span>
-                    <span className="ml-2 text-[13px] text-slate">{o.candidate_name}</span>
-                  </span>
-                  <span className="text-sm font-medium text-brand">Review →</span>
-                </Link>
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
+                <span>
+                  <span className="font-medium text-navy">{o.job_title}</span>
+                  <span className="ml-2 text-[13px] text-slate">{o.candidate_name}</span>
+                </span>
+                <Button size="sm" variant="soft" onClick={() => setReviewing(o)}>
+                  Review
+                </Button>
               </li>
             ))}
           </ul>
-        </Card>
+        </SectionCard>
       )}
 
-      <Card className="mt-6">
-        <CardHeader
-          title="Recent offers"
-          action={
-            <Link href="/company/offers" className="text-[13px] font-medium text-brand">
-              All offers
-            </Link>
-          }
-        />
-        {offers.isLoading ? (
-          <TableSkeleton rows={4} />
-        ) : offers.error ? (
-          <ErrorState error={offers.error} onRetry={() => offers.refetch()} compact />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon={<FileText className="h-6 w-6" />}
-            title="No offers yet"
-            message="Issued and candidate-submitted offers will appear here."
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <SectionCard
+          title="Verification status"
+          description="Where your offers stand"
+          loading={offers.isLoading}
+          error={offers.error}
+          onRetry={() => offers.refetch()}
+          empty={items.length === 0 ? <p className="text-sm text-slate">No offers yet.</p> : undefined}
+        >
+          <SegmentBar
+            label="Offers by verification status"
+            segments={[
+              { label: "Verified", value: verified, color: "bg-ok" },
+              { label: "Awaiting confirmation", value: awaiting.length, color: "bg-warn" },
+              { label: "Rejected or disputed", value: rejected, color: "bg-bad" },
+              {
+                label: "Other",
+                value: Math.max(0, items.length - verified - awaiting.length - rejected),
+                color: "bg-slate",
+              },
+            ]}
           />
-        ) : (
-          <ul className="divide-y divide-line">
-            {items.slice(0, 6).map((o) => (
-              <li key={o.id}>
-                <Link
-                  href={`/company/offers/${o.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-[#FAFBFC]"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-navy">{o.job_title}</p>
-                    <p className="text-[13px] text-slate">
-                      {o.candidate_name ?? "Candidate"} · <Mono>{o.offertrust_id}</Mono> · {formatDate(o.created_at)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <LifecycleBadge status={o.current_offer_status} />
-                    <VerificationBadge status={o.verification_status} />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+        </SectionCard>
+        <SectionCard
+          title="Offers by lifecycle"
+          description="Offered, accepted, joined and more"
+          loading={offers.isLoading}
+          error={offers.error}
+          onRetry={() => offers.refetch()}
+          empty={lifecycle.length === 0 ? <p className="text-sm text-slate">No offers yet.</p> : undefined}
+        >
+          <CountBarChart data={lifecycle} label="Offers by lifecycle status" horizontal />
+        </SectionCard>
+      </div>
+
+      <RecentOffers offers={items} loading={offers.isLoading} error={offers.error} onRetry={() => offers.refetch()} />
+      <IssuerReviewDrawer offer={reviewing} onClose={() => setReviewing(null)} />
     </>
   );
 }

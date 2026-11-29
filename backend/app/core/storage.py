@@ -11,9 +11,16 @@ from app.core.config import get_settings
 
 
 class ObjectStorage(Protocol):
-    def put(self, data: bytes) -> str: ...
-    def get(self, object_id: str) -> bytes: ...
-    def delete(self, object_id: str) -> None: ...
+    """Interface for private object storage."""
+
+    def put(self, data: bytes) -> str:
+        """Store bytes and return their opaque object id."""
+
+    def get(self, object_id: str) -> bytes:
+        """Read the bytes of a stored object."""
+
+    def delete(self, object_id: str) -> None:
+        """Remove a stored object."""
 
 
 class LocalPrivateStorage:
@@ -29,6 +36,7 @@ class LocalPrivateStorage:
         return self.root / object_id[:2] / object_id
 
     def put(self, data: bytes) -> str:
+        """Write bytes to a new file with a random name and 0600 permissions."""
         object_id = secrets.token_hex(24)
         path = self._path(object_id)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -41,9 +49,11 @@ class LocalPrivateStorage:
         return object_id
 
     def get(self, object_id: str) -> bytes:
+        """Read a stored file by object id."""
         return self._path(object_id).read_bytes()
 
     def delete(self, object_id: str) -> None:
+        """Delete a stored file if it exists."""
         self._path(object_id).unlink(missing_ok=True)
 
 
@@ -51,6 +61,7 @@ _storage: ObjectStorage | None = None
 
 
 def get_storage() -> ObjectStorage:
+    """The configured storage backend."""
     global _storage
     if _storage is None:
         _storage = LocalPrivateStorage(get_settings().storage_dir)
@@ -58,5 +69,6 @@ def get_storage() -> ObjectStorage:
 
 
 def set_storage(storage: ObjectStorage | None) -> None:
+    """Replace the storage backend (used by tests)."""
     global _storage
     _storage = storage

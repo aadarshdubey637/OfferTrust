@@ -1,4 +1,6 @@
-"""Consent vault + privacy-preserving claim verification.
+"""Consent vault: requests, grants, revocation and the single authorisation choke-point.
+
+Claim verification built on top of it lives in `claim_verification_service`.
 
 Consent is explicit, purpose-bound, offer-specific, grantee-user-specific, expirable and revocable.
 Every disclosure path calls `authorize()` which re-reads grant state under a row lock in the same
@@ -9,7 +11,6 @@ from __future__ import annotations
 
 import uuid
 from datetime import timedelta
-from typing import Any
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -17,47 +18,26 @@ from sqlalchemy.orm import Session
 from app.core import ratelimit
 from app.core.context import request_id_var
 from app.core.exceptions import Conflict, Forbidden, NotFound, ValidationFailed
-from app.core.permissions import get_membership, is_admin, org_is_verified, user_memberships
+from app.core.permissions import get_membership, org_is_verified, user_memberships
 from app.models import (
     ConsentAccessLog,
     ConsentGrant,
     Offer,
-    OfferCompensation,
-    OfferVerificationCheck,
     Organization,
     User,
-    VerificationRequest,
 )
-from app.models.enums import CheckResult, CheckType, ConsentPermission, ConsentStatus, Role
+from app.models.enums import ConsentPermission, ConsentStatus, Role
+from app.repositories.common import get_or_404
 from app.services import audit_service, credential_service, notification_service
 from app.utils.time import utcnow
 
 P = ConsentPermission
 SUPPORTED_PERMISSIONS = {p for p in P if p != P.VIEW_DOCUMENT}  # no HR document-download surface exists
-CONTEXTS = {"recruitment", "background_check", "onboarding", "admission", "compliance"}
 MAX_PENDING_PER_ORG_CANDIDATE = 5
-
-# verification-API claims
-PUBLIC_CLAIMS = {
-    "ISSUER",
-    "CREDENTIAL_VALIDITY",
-    "OFFER_STATUS",
-    "DOCUMENT_INTEGRITY",
-    "REVOCATION",
-    "COMPENSATION_DISCLOSURE_AUTHORIZED",
-}
-CONSENT_CLAIMS = {
-    "ROLE": P.VIEW_ROLE,
-    "DATES": P.VIEW_DATES,
-    "LIFECYCLE_STATUS": P.VIEW_OFFER_STATUS,
-    "COMPENSATION": P.VIEW_COMPENSATION,
-    "CANDIDATE_MATCH": P.VIEW_OFFER_EXISTENCE,
-    "COMPANY_DETAILS": P.VIEW_COMPANY,
-}
-ALL_CLAIMS = PUBLIC_CLAIMS | set(CONSENT_CLAIMS)
 
 
 def effective_status(g: ConsentGrant) -> ConsentStatus:
+    """A grant's status with expiry applied."""
     if g.status == ConsentStatus.ACTIVE and g.expires_at and g.expires_at <= utcnow():
         return ConsentStatus.EXPIRED
     return g.status
@@ -84,7 +64,8 @@ def _find_offer_by_ref(db: Session, ref: str) -> Offer:
     return offer
 
 
-def _resolve_verifier_org(db: Session, user: User, org_id: uuid.UUID | None, permission: str) -> Organization:
+def resolve_verifier_org(db: Session, user: User, org_id: uuid.UUID | None, permission: str) -> Organization:
+    """The verified organization an HR user acts for, checking role, permission and verification."""
     if user.role not in (Role.HR, Role.COMPANY_ADMIN):
         raise Forbidden("Only HR/company users may do this", code="ROLE_FORBIDDEN")
     mems = [
@@ -95,7 +76,7 @@ def _resolve_verifier_org(db: Session, user: User, org_id: uuid.UUID | None, per
     if not mems:
         raise Forbidden(f"You need the {permission} permission in an organization", code="ORG_PERMISSION_MISSING")
     for m in mems:
-        org = db.get(Organization, m.organization_id)
+        org = get_or_404(db, Organization, m.organization_id)
         if org_is_verified(org):
             return org
     raise Forbidden("Your organization must be verified to do this", code="ORG_NOT_VERIFIED")
@@ -111,8 +92,9 @@ def hr_request(
     expires_in_days: int,
     org_id: uuid.UUID | None,
 ) -> ConsentGrant:
+    """HR asks a candidate for consent on one offer (rate-limited, purpose-bound)."""
     ratelimit.hit_named("consent-request", str(hr.id), "rl_consent_request")
-    org = _resolve_verifier_org(db, hr, org_id, "REQUEST_CONSENT")
+    org = resolve_verifier_org(db, hr, org_id, "REQUEST_CONSENT")
     perms = _validate_permissions(permissions)
     offer = _find_offer_by_ref(db, offer_ref)
     dup = (
@@ -188,7 +170,7 @@ def hr_request_candidate_scope(
     """Ask a candidate for consent over ALL their offers (e.g. do you hold another offer?).
     The response is identical whether or not the candidate exists, so it cannot enumerate accounts."""
     ratelimit.hit_named("consent-request", str(hr.id), "rl_consent_request")
-    org = _resolve_verifier_org(db, hr, org_id, "REQUEST_CONSENT")
+    org = resolve_verifier_org(db, hr, org_id, "REQUEST_CONSENT")
     perms = _validate_permissions(permissions)
     cand = db.execute(
         select(User).where(User.email == candidate_email.lower().strip(), User.role == Role.CANDIDATE)
@@ -267,6 +249,7 @@ def candidate_grant(
     purpose: str,
     expires_in_days: int,
 ) -> ConsentGrant:
+    """The candidate proactively grants an organization access to an offer or all their offers."""
     offer = None
     if offer_id is not None:
         offer = db.get(Offer, offer_id)
@@ -324,6 +307,7 @@ def respond(
     permissions: list[ConsentPermission] | None,
     expires_in_days: int | None,
 ) -> ConsentGrant:
+    """The candidate approves (optionally narrowing permissions) or rejects a request."""
     g = _locked(db, consent_id)
     if g is None or g.candidate_id != candidate.id:
         raise NotFound("Consent not found")
@@ -363,6 +347,7 @@ def respond(
 
 
 def revoke(db: Session, candidate: User, consent_id: uuid.UUID, reason: str | None) -> ConsentGrant:
+    """Revoke a grant; takes effect immediately for every later read."""
     g = _locked(db, consent_id)
     if g is None or g.candidate_id != candidate.id:
         raise NotFound("Consent not found")
@@ -383,6 +368,7 @@ def revoke(db: Session, candidate: User, consent_id: uuid.UUID, reason: str | No
 
 
 def get_for_user(db: Session, user: User, consent_id: uuid.UUID) -> ConsentGrant:
+    """One grant, visible only to its candidate, grantee or admins."""
     g = db.get(ConsentGrant, consent_id)
     if g is None or user.id not in (g.candidate_id, g.grantee_user_id):
         raise NotFound("Consent not found")
@@ -390,6 +376,7 @@ def get_for_user(db: Session, user: User, consent_id: uuid.UUID) -> ConsentGrant
 
 
 def list_for_user(db: Session, user: User, status: str | None, limit: int, offset: int):
+    """Grants relevant to the user (candidate's own, or the HR user's requests)."""
     from app.repositories.common import paginate
 
     q = select(ConsentGrant)
@@ -404,6 +391,7 @@ def list_for_user(db: Session, user: User, status: str | None, limit: int, offse
 
 
 def access_history(db: Session, candidate: User, consent_id: uuid.UUID):
+    """Every time a grant was used, newest first (candidate only)."""
     g = db.get(ConsentGrant, consent_id)
     if g is None or g.candidate_id != candidate.id:
         raise NotFound("Consent not found")
@@ -474,218 +462,3 @@ def authorize(
             )
         )
     return out
-
-
-def _disclose(db: Session, offer: Offer, perm: ConsentPermission) -> dict[str, Any]:
-    if perm == P.VIEW_OFFER_EXISTENCE:
-        return {"offer_exists": True}
-    if perm == P.VIEW_COMPANY:
-        org = db.get(Organization, offer.organization_id) if offer.organization_id else None
-        return {"company": org.display_name if org else offer.claimed_company_name}
-    if perm == P.VIEW_ROLE:
-        return {"job_title": offer.job_title, "department": offer.department, "employment_type": offer.employment_type}
-    if perm == P.VIEW_OFFER_STATUS:
-        return {
-            "lifecycle_status": offer.current_offer_status.value,
-            "verification_status": offer.verification_status.value,
-        }
-    if perm == P.VIEW_DATES:
-        return {
-            k: getattr(offer, k).isoformat() if getattr(offer, k) else None
-            for k in ("issue_date", "joining_date", "expiry_date")
-        }
-    if perm == P.VIEW_COMPENSATION:
-        c = db.get(OfferCompensation, offer.id)
-        return {
-            "compensation": {
-                k: getattr(c, k)
-                for k in ("currency", "annual_ctc", "fixed_compensation", "variable_compensation", "bonus", "benefits")
-            }
-            if c
-            else None
-        }
-    return {}
-
-
-def hr_authorized_claims(db: Session, hr: User, offer_ref: str | None, limit: int, offset: int) -> list[dict]:
-    """What this HR user may currently see - evaluated live, logged per offer.
-    Candidate-wide grants expand to every offer the candidate holds."""
-    offer_ids: list[uuid.UUID] = []
-    for g in db.execute(
-        select(ConsentGrant).where(ConsentGrant.grantee_user_id == hr.id, ConsentGrant.status == ConsentStatus.ACTIVE)
-    ).scalars():
-        if effective_status(g) != ConsentStatus.ACTIVE:
-            continue
-        if g.offer_id:
-            offer_ids.append(g.offer_id)
-        else:
-            offer_ids += list(db.execute(select(Offer.id).where(Offer.candidate_id == g.candidate_id)).scalars())
-    offer_ids = list(dict.fromkeys(offer_ids))
-    results = []
-    for oid in offer_ids:
-        offer = db.get(Offer, oid)
-        if offer_ref and offer_ref.strip().upper() != offer.offertrust_id:
-            continue
-        perms = set()
-        for g in db.execute(
-            select(ConsentGrant).where(
-                or_(
-                    ConsentGrant.offer_id == oid,
-                    (ConsentGrant.offer_id.is_(None)) & (ConsentGrant.candidate_id == offer.candidate_id),
-                ),
-                ConsentGrant.grantee_user_id == hr.id,
-            )
-        ).scalars():
-            perms |= {ConsentPermission(p) for p in g.permissions}
-        auth = authorize(db, hr, offer, perms)
-        claims: dict[str, Any] = {}
-        granted = []
-        for p, g in auth.items():
-            if g:
-                granted.append(p.value)
-                claims.update(_disclose(db, offer, p))
-        if granted:
-            results.append(
-                {"offertrust_id": offer.offertrust_id, "granted_permissions": sorted(granted), "claims": claims}
-            )
-    db.commit()
-    return results[offset : offset + limit]
-
-
-# ---------- cross-company verification API ----------
-def verify_request(
-    db: Session, user: User, credential_id: str, requested: list[str], context: str, org_id: uuid.UUID | None
-) -> dict:
-    ratelimit.hit_named("verify-api", str(user.id), "rl_verify")
-    org = _resolve_verifier_org(db, user, org_id, "VERIFY_CREDENTIALS")
-    if context not in CONTEXTS:
-        raise ValidationFailed(f"verification_context must be one of {sorted(CONTEXTS)}", code="INVALID_CONTEXT")
-    claims = sorted({c.upper() for c in requested})
-    unknown = [c for c in claims if c not in ALL_CLAIMS]
-    if not claims or unknown:
-        raise ValidationFailed(
-            f"Unknown or empty claims {unknown}; allowed: {sorted(ALL_CLAIMS)}", code="INVALID_CLAIMS"
-        )
-    cred = credential_service.find_credential(db, credential_id)
-    if cred is None:
-        db.add(
-            VerificationRequest(
-                verifier_user_id=user.id,
-                verifier_org_id=org.id,
-                credential_ref=credential_id[:60],
-                context=context,
-                requested_claims=claims,
-                granted_claims=[],
-                denied_claims={},
-                outcome="NOT_FOUND",
-                request_id=request_id_var.get(),
-            )
-        )
-        audit_service.record(
-            db,
-            "VERIFICATION_REQUEST",
-            actor=user,
-            resource_type="credential",
-            outcome="NOT_FOUND",
-            metadata={"claims": claims, "organization_id": str(org.id)},
-        )
-        db.commit()
-        raise NotFound("Credential not found")
-    st = credential_service.evaluate(db, cred)
-    offer: Offer = st["offer"]
-    needed = {CONSENT_CLAIMS[c] for c in claims if c in CONSENT_CLAIMS}
-    auth = authorize(db, user, offer, needed) if needed else {}
-    result: dict[str, Any] = {}
-    denied: dict[str, str] = {}
-    for c in claims:
-        if c == "ISSUER":
-            result[c] = {"name": st["issuer_name"], "verification_state": st["issuer_state"]}
-        elif c == "CREDENTIAL_VALIDITY":
-            result[c] = {
-                "valid": st["valid"],
-                "status": st["credential_status"],
-                "signature_valid": st["signature_valid"],
-            }
-        elif c == "OFFER_STATUS":
-            result[c] = {"offer_validity": st["offer_validity"]}
-        elif c == "DOCUMENT_INTEGRITY":
-            result[c] = {"integrity_state": st["integrity_state"]}
-        elif c == "REVOCATION":
-            result[c] = {"revoked": st["revoked"], "expired": st["expired"]}
-        elif c == "COMPENSATION_DISCLOSURE_AUTHORIZED":
-            g = authorize(db, user, offer, {P.VIEW_COMPENSATION})[P.VIEW_COMPENSATION]
-            result[c] = {"authorized": g is not None}  # the boolean itself reveals nothing about the amount
-        else:
-            perm = CONSENT_CLAIMS[c]
-            if auth.get(perm) is None:
-                denied[c] = "CONSENT_REQUIRED"
-                continue
-            if c == "CANDIDATE_MATCH":
-                chk = (
-                    db.execute(
-                        select(OfferVerificationCheck).where(
-                            OfferVerificationCheck.offer_id == offer.id,
-                            OfferVerificationCheck.check_type == CheckType.CANDIDATE_MATCH,
-                            OfferVerificationCheck.is_current.is_(True),
-                        )
-                    )
-                    .scalars()
-                    .first()
-                )
-                result[c] = {"candidate_match_confirmed": bool(chk and chk.result == CheckResult.PASS)}
-            else:
-                result[c] = _disclose(db, offer, perm)
-    vr = VerificationRequest(
-        verifier_user_id=user.id,
-        verifier_org_id=org.id,
-        credential_ref=cred.credential_id,
-        offer_id=offer.id,
-        context=context,
-        requested_claims=claims,
-        granted_claims=sorted(result),
-        denied_claims=denied,
-        outcome="PARTIAL" if denied and result else ("DENIED" if denied else "OK"),
-        request_id=request_id_var.get(),
-    )
-    db.add(vr)
-    db.flush()
-    audit_service.record(
-        db,
-        "VERIFICATION_REQUEST",
-        actor=user,
-        resource_type="credential",
-        resource_id=cred.id,
-        metadata={"claims": claims, "denied": sorted(denied), "organization_id": str(org.id), "context": context},
-    )
-    db.commit()
-    return {
-        "request_id": vr.id,
-        "credential_id": cred.credential_id,
-        "context": context,
-        "claims": result,
-        "denied_claims": denied,
-        "evaluated_at": utcnow(),
-    }
-
-
-def list_verification_requests(db: Session, user: User, limit: int, offset: int):
-    from app.repositories.common import paginate
-
-    q = select(VerificationRequest)
-    if user.role == Role.CANDIDATE:
-        q = q.where(VerificationRequest.offer_id.in_(select(Offer.id).where(Offer.candidate_id == user.id)))
-    elif is_admin(user):
-        pass
-    else:
-        q = q.where(VerificationRequest.verifier_user_id == user.id)
-    return paginate(db, q.order_by(VerificationRequest.created_at.desc()), limit, offset)
-
-
-def get_verification_request(db: Session, user: User, request_id: uuid.UUID) -> VerificationRequest:
-    vr = db.get(VerificationRequest, request_id)
-    if vr is None:
-        raise NotFound("Verification request not found")
-    owner_candidate = vr.offer_id and (db.get(Offer, vr.offer_id).candidate_id == user.id)
-    if vr.verifier_user_id == user.id or owner_candidate or is_admin(user):
-        return vr
-    raise NotFound("Verification request not found")

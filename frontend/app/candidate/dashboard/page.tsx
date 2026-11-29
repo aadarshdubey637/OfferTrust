@@ -17,6 +17,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { CandidateInsights } from "@/components/candidate/insights";
 import { ApproveConsentDialog, ConsentRow, CountUp, OfferDrawer, useRevoke } from "@/components/shared/interactive";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/page";
 import { LifecycleBadge, VerificationBadge } from "@/components/shared/status";
@@ -254,6 +255,8 @@ export default function CandidateDashboard() {
           tone="bg-info-soft text-info"
         />
       </div>
+
+      {items.length > 0 && <CandidateInsights offers={items} />}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Card>

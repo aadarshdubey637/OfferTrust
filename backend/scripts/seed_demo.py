@@ -34,6 +34,7 @@ from app.services import (  # noqa: E402
     credential_service,
     document_service,
     extraction_service,
+    fraud_decisions,
     fraud_service,
     offer_service,
     verification_service,
@@ -228,10 +229,10 @@ def main() -> None:
         db, cand2, rep.id, "MESSAGE_TEXT", "Recruiter message", "Please transfer a processing fee"
     )
     case = fraud_service.open_case(db, va1, rep.id, va1.id)
-    fraud_service.decide(
+    fraud_decisions.decide(
         db, va1, case.id, DecisionType.VERIFIED_ISSUE, "Fee demand confirmed by submitted message evidence.", [ev.id]
     )
-    fraud_service.submit_appeal(
+    fraud_decisions.submit_appeal(
         db, cand2, case.id, "I am the recipient of the letter, not its author; please re-review."
     )
     db.commit()

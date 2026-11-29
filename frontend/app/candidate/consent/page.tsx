@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Clock, KeyRound } from "lucide-react";
 import { useState } from "react";
+import { GrantAccessButton } from "@/components/candidate/grant-access";
 import { EmptyState, ErrorState, PageHeader, TableSkeleton } from "@/components/shared/page";
 import { ConsentBadge } from "@/components/shared/status";
 import { ConfirmDialog, PERMISSION_LABEL, PermissionList } from "@/components/shared/widgets";
@@ -196,6 +197,7 @@ export default function ConsentCenter() {
       <PageHeader
         title="Your data. Your permission."
         subtitle="Recruiters see nothing about your offers unless you approve it. Every access is logged, and you can revoke at any time."
+        actions={<GrantAccessButton />}
       />
       {isLoading ? (
         <Card>

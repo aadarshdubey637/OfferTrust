@@ -26,7 +26,10 @@ _DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")
 
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
+    """Assigns a request id, records the client address and adds security headers."""
+
     async def dispatch(self, request: Request, call_next):
+        """Run the request inside the request context and decorate the response."""
         incoming = request.headers.get("x-request-id", "")
         rid = incoming if _RID.match(incoming) else uuid.uuid4().hex
         request_id_var.set(rid)

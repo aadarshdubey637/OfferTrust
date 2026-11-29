@@ -1,3 +1,5 @@
+"""Organization registration, membership and verification endpoints."""
+
 import uuid
 
 from fastapi import APIRouter, Depends
@@ -29,6 +31,7 @@ router = APIRouter(prefix="/organizations", tags=["Organizations"], responses=ER
     summary="Register an organization (HR / company users). Starts UNVERIFIED.",
 )
 def create(body: OrganizationCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Register an organization (HR / company users). Starts UNVERIFIED."""
     return svc.create_organization(db, user, body.model_dump())
 
 
@@ -43,12 +46,14 @@ def list_(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """List organizations (members see their own with mine=true)."""
     items, total = svc.list_organizations(db, user, q, verification_status, mine, p.limit, p.offset)
     return page_of(items, total, p, OrganizationOut)
 
 
 @router.get("/{organization_id}", response_model=OrganizationOut)
 def get_one(organization_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """One organization."""
     org = svc.get_org_or_404(db, organization_id)
     return org
 
@@ -63,6 +68,7 @@ def submit_verification(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """Org-side verification steps (domain challenge / evidence). Cannot set VERIFIED."""
     return svc.submit_verification(db, user, organization_id, body.action, body.evidence_references, body.explanation)
 
 
@@ -70,6 +76,7 @@ def submit_verification(
 def verification_status(
     organization_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
+    """Verification history of an organization."""
     org, recs = svc.verification_history(db, user, organization_id, admin=is_admin(user))
     return OrgVerificationOut(
         organization_id=org.id,
@@ -90,6 +97,7 @@ def add_member(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """Add an existing HR user to the organization (org ADMIN only)."""
     m = svc.add_member(db, user, organization_id, body.email, body.role, body.permissions)
     return MemberOut(
         user_id=m.user_id, email=body.email.lower(), role=m.role, permissions=m.permissions, created_at=m.created_at
@@ -103,6 +111,7 @@ def list_members(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """Members of an organization."""
     rows, total = svc.list_members(db, user, organization_id, p.limit, p.offset)
     items = [
         MemberOut(user_id=m.user_id, email=email, role=m.role, permissions=m.permissions, created_at=m.created_at)

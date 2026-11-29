@@ -143,6 +143,7 @@ export const Assistant = {
 export const Analytics = {
   transparency: () => api.get<T.Transparency>("/transparency/verified-offers"),
   coordinator: () => api.get<T.Transparency>("/coordinator/dashboard"),
+  trends: (months = 6) => api.get<T.TransparencyTrends>("/transparency/trends", { months }),
   comparison: (q?: Q) => api.get<T.Comparison>("/compensation/comparison", q),
   directory: (q?: Q) => api.get<T.DirectoryPage>("/directory/verified-offers", q),
   benchmark: (q: Q) => api.get<T.Benchmark>("/compensation/benchmarks", q),

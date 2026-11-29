@@ -1,3 +1,5 @@
+"""Document processing status, extraction review/confirmation and private download endpoints."""
+
 import uuid
 
 from fastapi import APIRouter, Depends
@@ -17,6 +19,7 @@ router = APIRouter(prefix="/documents", tags=["Documents"], responses=ERROR_RESP
 
 @router.get("/{document_id}/status", response_model=DocumentOut)
 def status(document_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Processing status of a document."""
     doc, _ = document_service.get_document_for_user(db, user, document_id)
     return doc
 
@@ -27,6 +30,7 @@ def status(document_id: uuid.UUID, user: User = Depends(get_current_user), db: S
     summary="Extracted fields with confidence, page, evidence and validation state",
 )
 def extraction(document_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Extracted fields with confidence, page, evidence and validation state."""
     doc, fields = document_service.extraction_view(db, user, document_id)
     needs = any(
         f.confirmation_state == ConfirmationState.PENDING or f.validation_state != FieldValidationState.VALID
@@ -50,6 +54,7 @@ def confirm(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """Candidate confirms / corrects / rejects extracted fields (originals are preserved)."""
     extraction_service.confirm_extraction(
         db, user, document_id, [d.model_dump() for d in body.decisions], body.confirm_all_remaining
     )
@@ -60,6 +65,7 @@ def confirm(
     "/{document_id}/download", summary="Download the original PDF (candidate / issuing organization only; audited)"
 )
 def download(document_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Download the original PDF (candidate / issuing organization only; audited)."""
     data, name = document_service.download(db, user, document_id)
     return Response(
         content=data,

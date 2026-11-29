@@ -1,3 +1,5 @@
+"""Schemas for credentials, consent and claim verification."""
+
 from __future__ import annotations
 
 import uuid
@@ -11,6 +13,8 @@ from app.schemas.common import ORM
 
 
 class PublicCredentialOut(BaseModel):
+    """API response: public credential."""
+
     credential_id: str
     valid: bool
     issuer_name: str
@@ -26,15 +30,21 @@ class PublicCredentialOut(BaseModel):
 
 
 class PublicVerifyRequest(BaseModel):
+    """API request body: public verify."""
+
     credential_id: str = Field(min_length=8, max_length=40)
 
 
 class RevokeRequest(BaseModel):
+    """API request body: revoke."""
+
     reason_code: Literal["ISSUER_REQUEST", "CANDIDATE_REQUEST", "ERROR", "FRAUD", "OTHER"] = "OTHER"
     reason: str | None = Field(default=None, max_length=500)
 
 
 class CredentialStatusOut(BaseModel):
+    """API response: credential status."""
+
     credential_id: str
     credential_status: str
     valid: bool
@@ -47,12 +57,16 @@ class CredentialStatusOut(BaseModel):
 
 
 class CredentialOut(BaseModel):
+    """API response: credential."""
+
     credential: dict
     signature: dict
     disclaimer: str
 
 
 class CredentialIssued(BaseModel):
+    """API schema: credential issued."""
+
     credential_id: str
     verification_level: str
     issued_at: datetime
@@ -61,6 +75,8 @@ class CredentialIssued(BaseModel):
 
 
 class VerifyRequest(BaseModel):
+    """API request body: verify."""
+
     credential_id: str = Field(min_length=8, max_length=40)
     requested_claims: list[str] = Field(
         min_length=1, max_length=12, examples=[["ISSUER", "OFFER_STATUS", "DOCUMENT_INTEGRITY"]]
@@ -72,6 +88,8 @@ class VerifyRequest(BaseModel):
 
 
 class VerifyResponse(BaseModel):
+    """API schema: verify response."""
+
     request_id: uuid.UUID
     credential_id: str
     context: str
@@ -81,6 +99,8 @@ class VerifyResponse(BaseModel):
 
 
 class VerificationRequestOut(ORM):
+    """API response: verification request."""
+
     id: uuid.UUID
     verifier_org_id: uuid.UUID | None
     credential_ref: str
@@ -93,6 +113,8 @@ class VerificationRequestOut(ORM):
 
 
 class ConsentRequestIn(BaseModel):
+    """API request body: consent request."""
+
     offer_reference: str = Field(
         min_length=6, max_length=40, description="Credential ID (OTC-...) or OfferTrust ID (OT-...)"
     )
@@ -105,6 +127,8 @@ class ConsentRequestIn(BaseModel):
 
 
 class CandidateConsentRequestIn(BaseModel):
+    """API request body: candidate consent request."""
+
     candidate_email: str = Field(max_length=320)
     permissions: list[ConsentPermission] = Field(
         min_length=1, examples=[["VIEW_OFFER_EXISTENCE", "VIEW_COMPANY", "VIEW_COMPENSATION"]]
@@ -115,6 +139,8 @@ class CandidateConsentRequestIn(BaseModel):
 
 
 class ConsentGrantIn(BaseModel):
+    """API request body: consent grant."""
+
     offer_id: uuid.UUID | None = Field(default=None, description="Omit to grant over all of your offers")
     organization_id: uuid.UUID
     grantee_email: str = Field(max_length=320)
@@ -124,6 +150,8 @@ class ConsentGrantIn(BaseModel):
 
 
 class ConsentRespond(BaseModel):
+    """API schema: consent respond."""
+
     permissions: list[ConsentPermission] | None = Field(
         default=None, description="Optionally narrow the requested permissions"
     )
@@ -131,10 +159,14 @@ class ConsentRespond(BaseModel):
 
 
 class ConsentRevoke(BaseModel):
+    """API schema: consent revoke."""
+
     reason: str | None = Field(default=None, max_length=500)
 
 
 class ConsentOut(BaseModel):
+    """API response: consent."""
+
     id: uuid.UUID
     scope: str = "OFFER"
     offer_id: uuid.UUID | None
@@ -151,6 +183,8 @@ class ConsentOut(BaseModel):
 
 
 class AccessLogOut(ORM):
+    """API response: access log."""
+
     id: uuid.UUID
     accessor_user_id: uuid.UUID
     permissions_used: list
@@ -160,6 +194,8 @@ class AccessLogOut(ORM):
 
 
 class AuthorizedClaimsOut(BaseModel):
+    """API response: authorized claims."""
+
     offertrust_id: str
     granted_permissions: list[str]
     claims: dict

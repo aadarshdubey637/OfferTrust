@@ -4,9 +4,12 @@ target-version = "py312"
 extend-exclude = ["migrations/versions", "var"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["E", "F", "I", "B", "UP", "C90"]
 # B008: FastAPI's Depends()/Query() in defaults is the framework's idiom.
 ignore = ["B008", "E501"]  # E501: the formatter wraps code; the few left are long string literals
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
@@ -16,3 +19,11 @@ ignore = ["B008", "E501"]  # E501: the formatter wraps code; the few left are lo
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+exclude = ["migrations/versions", "var"]

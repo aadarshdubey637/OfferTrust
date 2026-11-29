@@ -14,7 +14,7 @@ from app.models import AuditLog, User
 from app.models.enums import Role
 from app.repositories.common import paginate
 from app.schemas.common import ERROR_RESPONSES, Page, PageParams
-from app.services import compensation_service, notification_service
+from app.services import compensation_service, notification_service, trends_service
 
 notifications = APIRouter(prefix="/notifications", tags=["Notifications"], responses=ERROR_RESPONSES)
 audit = APIRouter(prefix="/audit", tags=["Audit"], responses=ERROR_RESPONSES)
@@ -109,6 +109,15 @@ coordinator = APIRouter(prefix="/coordinator", tags=["Placement coordinator"], r
 )
 def verified_offers(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return compensation_service.transparency_overview(db)
+
+
+@transparency.get(
+    "/trends", summary="Recruitment trends: monthly offer volumes and top verified roles (aggregates only)"
+)
+def recruitment_trends(
+    months: int = Query(6, ge=1, le=24), user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    return trends_service.recruitment_trends(db, months)
 
 
 @coordinator.get("/dashboard", summary="Placement coordinator / admin overview (aggregates only; no confidential data)")

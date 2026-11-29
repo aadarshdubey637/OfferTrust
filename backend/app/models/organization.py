@@ -1,3 +1,5 @@
+"""Organization, membership and organization-verification tables."""
+
 from __future__ import annotations
 
 import uuid
@@ -18,6 +20,8 @@ from app.utils.time import utcnow
 
 
 class Organization(Base, TimestampMixin):
+    """Database table: organization."""
+
     __tablename__ = "organizations"
     id: Mapped[uuid.UUID] = uuid_pk()
     legal_name: Mapped[str] = mapped_column(String(300), index=True)
@@ -38,6 +42,8 @@ class Organization(Base, TimestampMixin):
 
 
 class OrganizationMember(Base):
+    """Database table: organization member."""
+
     __tablename__ = "organization_members"
     __table_args__ = (UniqueConstraint("organization_id", "user_id", name="uq_org_member"),)
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -50,6 +56,8 @@ class OrganizationMember(Base):
 
 
 class OrganizationVerificationRecord(Base):
+    """Database table: organization verification record."""
+
     __tablename__ = "organization_verification_records"
     id: Mapped[uuid.UUID] = uuid_pk()
     organization_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("organizations.id"), index=True)

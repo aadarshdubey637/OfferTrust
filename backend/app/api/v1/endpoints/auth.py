@@ -1,3 +1,5 @@
+"""Registration and login endpoints."""
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -31,5 +33,6 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
     summary="Exchange credentials for a short-lived JWT",
 )
 def login(body: LoginRequest, db: Session = Depends(get_db)):
+    """Exchange credentials for a short-lived JWT."""
     token, ttl, _ = user_service.login(db, body.email, body.password)
     return TokenResponse(access_token=token, expires_in=ttl)

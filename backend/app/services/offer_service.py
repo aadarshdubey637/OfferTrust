@@ -1,3 +1,5 @@
+"""Offer creation, versioning, lifecycle transitions, amendment and role-aware views."""
+
 from __future__ import annotations
 
 import uuid
@@ -131,6 +133,7 @@ def add_lifecycle_event(
     org_id=None,
     audit_action: str | None = None,
 ) -> OfferLifecycleEvent:
+    """Record a lifecycle event with its audit entry."""
     audit = audit_service.record(
         db,
         audit_action or f"OFFER_{event.value}",
@@ -157,6 +160,7 @@ def add_lifecycle_event(
 
 # ---------- access ----------
 def can_see_compensation(db: Session, user: User, offer: Offer) -> bool:
+    """Whether the user may see this offer's compensation (candidate, or issuing-org member with permission)."""
     if offer.candidate_id == user.id:
         return True
     if offer.source == OfferSource.ISSUER_ISSUED and offer.organization_id:
@@ -197,6 +201,7 @@ def _apply_expiry(db: Session, offer: Offer) -> None:
 
 
 def build_view(db: Session, user: User, offer: Offer) -> dict[str, Any]:
+    """Role-aware offer view: compensation and private fields are included only where allowed."""
     is_owner = offer.candidate_id == user.id
     view: dict[str, Any] = {
         c.key: getattr(offer, c.key)
@@ -241,7 +246,39 @@ def _upsert_comp(db: Session, offer: Offer, comp: dict | None) -> None:
     row.currency = row.currency or offer.currency
 
 
+def _issuer_target(db: Session, user: User, data: dict, org: Organization | None, candidate_email: str | None) -> User:
+    """Validate an HR/company-admin issuing request and return the candidate account the offer is addressed to."""
+    org_id = data.get("organization_id")
+    if not org_id or not candidate_email or org is None:
+        raise ValidationFailed(
+            "Issuing an offer requires organization_id and candidate_email", code="ISSUE_FIELDS_REQUIRED"
+        )
+    require_member(db, org_id, user, "ISSUE_OFFERS")
+    if not data.get("job_title"):
+        raise ValidationFailed("job_title is required when issuing an offer", code="JOB_TITLE_REQUIRED")
+    candidate = db.execute(
+        select(User).where(User.email == candidate_email.lower().strip(), User.role == Role.CANDIDATE)
+    ).scalar_one_or_none()
+    if candidate is None:
+        raise ValidationFailed("Candidate must have an OfferTrust account", code="CANDIDATE_NOT_FOUND")
+    data["claimed_company_name"] = org.display_name
+    return candidate
+
+
+def _creation_target(
+    db: Session, user: User, data: dict, org: Organization | None, candidate_email: str | None
+) -> tuple[User, OfferSource]:
+    """(candidate the offer belongs to, source) for the creating user's role."""
+    if user.role == Role.CANDIDATE:
+        data.setdefault("job_title", "Pending extraction")  # replaced when the candidate confirms the extraction
+        return user, OfferSource.CANDIDATE_SUBMITTED
+    if user.role in (Role.HR, Role.COMPANY_ADMIN):
+        return _issuer_target(db, user, data, org, candidate_email), OfferSource.ISSUER_ISSUED
+    raise Forbidden("Your role cannot create offers", code="ROLE_FORBIDDEN")
+
+
 def create_offer(db: Session, user: User, data: dict) -> Offer:
+    """Create an offer (candidate-submitted or issuer-issued), version it, audit it and run verification."""
     from app.services import verification_service
 
     _validate_dates(data)
@@ -253,27 +290,7 @@ def create_offer(db: Session, user: User, data: dict) -> Offer:
         org = db.get(Organization, org_id)
         if org is None:
             raise ValidationFailed("Unknown organization", code="UNKNOWN_ORGANIZATION")
-
-    if user.role == Role.CANDIDATE:
-        data.setdefault("job_title", "Pending extraction")  # replaced when the candidate confirms the extraction
-        candidate, source = user, OfferSource.CANDIDATE_SUBMITTED
-    elif user.role in (Role.HR, Role.COMPANY_ADMIN):
-        if not org_id or not candidate_email:
-            raise ValidationFailed(
-                "Issuing an offer requires organization_id and candidate_email", code="ISSUE_FIELDS_REQUIRED"
-            )
-        require_member(db, org_id, user, "ISSUE_OFFERS")
-        if not data.get("job_title"):
-            raise ValidationFailed("job_title is required when issuing an offer", code="JOB_TITLE_REQUIRED")
-        candidate = db.execute(
-            select(User).where(User.email == candidate_email.lower().strip(), User.role == Role.CANDIDATE)
-        ).scalar_one_or_none()
-        if candidate is None:
-            raise ValidationFailed("Candidate must have an OfferTrust account", code="CANDIDATE_NOT_FOUND")
-        source = OfferSource.ISSUER_ISSUED
-        data["claimed_company_name"] = org.display_name
-    else:
-        raise Forbidden("Your role cannot create offers", code="ROLE_FORBIDDEN")
+    candidate, source = _creation_target(db, user, data, org, candidate_email)
 
     offer = Offer(
         offertrust_id=new_offertrust_id(),
@@ -325,6 +342,7 @@ def create_offer(db: Session, user: User, data: dict) -> Offer:
 
 
 def update_offer(db: Session, user: User, offer_id: uuid.UUID, data: dict) -> Offer:
+    """Edit an offer's core fields (before it is confirmed or amended)."""
     from app.services import verification_service
 
     offer = load_offer_for_user(db, user, offer_id, allow_admin=False)
@@ -371,6 +389,7 @@ def list_offers(
     limit: int,
     offset: int,
 ):
+    """Offers visible to the user with optional filters."""
     query = select(Offer)
     if user.role == Role.CANDIDATE:
         query = query.where(Offer.candidate_id == user.id)
@@ -435,6 +454,7 @@ def _do_transition(
 
 
 def transition(db: Session, user: User, offer_id: uuid.UUID, action: str, reason: str | None) -> Offer:
+    """Move an offer through accept/decline/withdraw/join according to who is acting."""
     from app.services import verification_service
 
     target = {
@@ -457,7 +477,7 @@ def transition(db: Session, user: User, offer_id: uuid.UUID, action: str, reason
         )
     if not allowed:
         raise Forbidden(f"You are not permitted to {action} this offer", code="LIFECYCLE_FORBIDDEN")
-    if issuer_side and not is_owner:
+    if issuer_side and not is_owner and offer.organization_id:
         require_member(db, offer.organization_id, user, "ISSUE_OFFERS")
     _do_transition(db, offer, target, user, reason)
     verification_service.run_verification(db, offer, actor=user, reason=f"Lifecycle: {target.value}")
@@ -466,6 +486,7 @@ def transition(db: Session, user: User, offer_id: uuid.UUID, action: str, reason
 
 
 def amend_offer(db: Session, user: User, offer_id: uuid.UUID, data: dict, reason: str) -> Offer:
+    """Change an offer's terms with a reason; creates a new version and supersedes credentials."""
     from app.services import verification_service
 
     offer = load_offer_for_user(db, user, offer_id, allow_admin=False)
@@ -477,7 +498,7 @@ def amend_offer(db: Session, user: User, offer_id: uuid.UUID, data: dict, reason
     )
     if not (is_owner or issuer):
         raise Forbidden("You are not permitted to amend this offer", code="LIFECYCLE_FORBIDDEN")
-    if issuer:
+    if issuer and offer.organization_id:
         require_member(db, offer.organization_id, user, "ISSUE_OFFERS")
     comp = data.pop("compensation", None)
     merged = {k: data.get(k, getattr(offer, k)) for k in ("issue_date", "joining_date", "expiry_date")}
@@ -495,6 +516,7 @@ def amend_offer(db: Session, user: User, offer_id: uuid.UUID, data: dict, reason
 
 
 def timeline(db: Session, user: User, offer_id: uuid.UUID) -> list[dict]:
+    """Lifecycle and verification events of an offer, oldest first."""
     from app.models import OfferVerificationEvent
 
     offer = load_offer_for_user(db, user, offer_id)
@@ -531,5 +553,6 @@ def timeline(db: Session, user: User, offer_id: uuid.UUID) -> list[dict]:
 
 
 def organization_verified_for(db: Session, offer: Offer) -> bool:
+    """True when the offer's issuing organization is currently verified."""
     org = db.get(Organization, offer.organization_id) if offer.organization_id else None
     return bool(org and org_is_verified(org))

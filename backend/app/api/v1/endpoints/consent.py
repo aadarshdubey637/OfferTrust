@@ -1,3 +1,5 @@
+"""Consent vault endpoints for candidates, plus HR consent requests and authorised-claims views."""
+
 import uuid
 
 from fastapi import APIRouter, Depends, Query
@@ -18,6 +20,7 @@ from app.schemas.credential import (
     ConsentRevoke,
     VerificationRequestOut,
 )
+from app.services import claim_verification_service as claims_svc
 from app.services import consent_service as svc
 
 router = APIRouter(prefix="/consents", tags=["Consent vault"], responses=ERROR_RESPONSES)
@@ -38,6 +41,7 @@ def _out(g) -> ConsentOut:
     summary="Candidate proactively grants specific claims to an HR member",
 )
 def grant(body: ConsentGrantIn, user: User = Depends(current_candidate), db: Session = Depends(get_db)):
+    """Candidate proactively grants specific claims to an HR member."""
     return _out(
         svc.candidate_grant(
             db,
@@ -61,12 +65,14 @@ def list_consents(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """Candidate: consents on your offers. HR: consents you requested."""
     items, total = svc.list_for_user(db, user, status, p.limit, p.offset)
     return {"items": [_out(g) for g in items], "total": total, "limit": p.limit, "offset": p.offset}
 
 
 @router.get("/{consent_id}", response_model=ConsentOut)
 def get_consent(consent_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """One consent grant."""
     return _out(svc.get_for_user(db, user, consent_id))
 
 
@@ -79,12 +85,14 @@ def approve(
     user: User = Depends(current_candidate),
     db: Session = Depends(get_db),
 ):
+    """Candidate approves a request (may narrow permissions)."""
     body = body or ConsentRespond()
     return _out(svc.respond(db, user, consent_id, True, body.permissions, body.expires_in_days))
 
 
 @router.post("/{consent_id}/reject", response_model=ConsentOut)
 def reject(consent_id: uuid.UUID, user: User = Depends(current_candidate), db: Session = Depends(get_db)):
+    """Candidate rejects a consent request."""
     return _out(svc.respond(db, user, consent_id, False, None, None))
 
 
@@ -95,6 +103,7 @@ def revoke(
     user: User = Depends(current_candidate),
     db: Session = Depends(get_db),
 ):
+    """Candidate revokes; effective immediately."""
     return _out(svc.revoke(db, user, consent_id, body.reason if body else None))
 
 
@@ -104,6 +113,7 @@ def revoke(
     summary="Every access attempt made under this consent",
 )
 def access_history(consent_id: uuid.UUID, user: User = Depends(current_candidate), db: Session = Depends(get_db)):
+    """Every access attempt made under this consent."""
     return svc.access_history(db, user, consent_id)
 
 
@@ -114,6 +124,7 @@ def access_history(consent_id: uuid.UUID, user: User = Depends(current_candidate
     summary="HR (verified organization) requests candidate consent for specific claims",
 )
 def request_consent(body: ConsentRequestIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """HR (verified organization) requests candidate consent for specific claims."""
     return _out(
         svc.hr_request(
             db, user, body.offer_reference, body.permissions, body.purpose, body.expires_in_days, body.organization_id
@@ -129,6 +140,7 @@ def request_consent(body: ConsentRequestIn, user: User = Depends(get_current_use
 def request_candidate_scope(
     body: CandidateConsentRequestIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
+    """Ask a candidate for consent over ALL their offers (does the candidate hold another offer?)."""
     return svc.hr_request_candidate_scope(
         db, user, body.candidate_email, body.permissions, body.purpose, body.expires_in_days, body.organization_id
     )
@@ -141,6 +153,7 @@ def my_requests(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """Consent requests made by the current HR user."""
     return list_consents(status, p, user, db)
 
 
@@ -155,7 +168,8 @@ def authorized_claims(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return svc.hr_authorized_claims(db, user, offertrust_id, p.limit, p.offset)
+    """Claims you may currently see. Evaluated live; every call is access-logged."""
+    return claims_svc.hr_authorized_claims(db, user, offertrust_id, p.limit, p.offset)
 
 
 @vr.get(
@@ -164,10 +178,12 @@ def authorized_claims(
     summary="Verifier: your requests. Candidate: requests made about your credentials (transparency).",
 )
 def list_requests(p: PageParams = Depends(), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    items, total = svc.list_verification_requests(db, user, p.limit, p.offset)
+    """Verifier: your requests. Candidate: requests made about your credentials (transparency)."""
+    items, total = claims_svc.list_verification_requests(db, user, p.limit, p.offset)
     return page_of(items, total, p, VerificationRequestOut)
 
 
 @vr.get("/{request_id}", response_model=VerificationRequestOut)
 def get_request(request_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return svc.get_verification_request(db, user, request_id)
+    """One verification request."""
+    return claims_svc.get_verification_request(db, user, request_id)

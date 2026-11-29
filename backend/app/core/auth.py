@@ -41,6 +41,7 @@ def get_current_user(
     creds: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
+    """FastAPI dependency: the authenticated, active user for this request (roles come from the database, never the token)."""
     if creds is None or creds.scheme.lower() != "bearer":
         raise Unauthorized("Missing bearer token", code="MISSING_TOKEN")
     claims = verify_access_token(creds.credentials)
@@ -52,6 +53,7 @@ def get_current_user(
 
 
 def require_roles(*roles: Role):
+    """Dependency factory that allows only users holding one of the given roles."""
     allowed = set(roles)
 
     def dep(user: User = Depends(get_current_user)) -> User:

@@ -1,21 +1,21 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Loader2, Search } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { OrgPicker } from "@/components/shared/org-picker";
 import { FileUpload } from "@/components/shared/file-upload";
 import { ErrorState, PageHeader } from "@/components/shared/page";
-import { OrgBadge } from "@/components/shared/status";
 import { Stepper } from "@/components/shared/widgets";
 import { Button, LinkButtonClass } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/form";
 import { Mono, Pill } from "@/components/ui/misc";
 import { describeError } from "@/lib/api/client";
-import { Documents, Offers, Orgs } from "@/lib/api/endpoints";
+import { Documents, Offers } from "@/lib/api/endpoints";
 import type { ExtractedField } from "@/lib/api/types";
 import { titleCase } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -43,65 +43,6 @@ const LABEL: Record<string, string> = {
   offer_terms: "Terms",
 };
 type Action = "CONFIRM" | "CORRECT" | "REJECT";
-
-function OrgPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
-  const [q, setQ] = useState("");
-  const [dq, setDq] = useState("");
-  useEffect(() => {
-    const t = setTimeout(() => setDq(q), 300);
-    return () => clearTimeout(t);
-  }, [q]);
-  const { data, isFetching } = useQuery({
-    queryKey: ["org-search", dq],
-    queryFn: () => Orgs.list({ q: dq, limit: 6 }),
-    enabled: dq.length >= 2,
-  });
-  return (
-    <div>
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate"
-          aria-hidden="true"
-        />
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search the issuing company by name"
-          className="pl-9"
-          aria-label="Search organizations"
-        />
-      </div>
-      {isFetching && <p className="mt-2 text-xs text-slate">Searching…</p>}
-      {data && data.items.length === 0 && (
-        <p className="mt-2 text-xs text-slate">
-          No registered organization matches. You can continue without linking one; issuer confirmation will stay
-          unavailable.
-        </p>
-      )}
-      <ul className="mt-2 space-y-1.5">
-        {data?.items.map((o) => (
-          <li key={o.id}>
-            <button
-              type="button"
-              onClick={() => onChange(value === o.id ? null : o.id)}
-              aria-pressed={value === o.id}
-              className={cn(
-                "flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm",
-                value === o.id ? "border-brand bg-brand-soft" : "border-line bg-white hover:bg-muted",
-              )}
-            >
-              <span>
-                <span className="font-medium text-navy">{o.display_name}</span>
-                <span className="ml-2 text-xs text-slate">{o.official_domain}</span>
-              </span>
-              <OrgBadge status={o.verification_status} />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 function Wizard() {
   const qc = useQueryClient();
@@ -200,7 +141,11 @@ function Wizard() {
                 description="Linking the company lets it confirm your offer. You can skip this and add it later."
               />
               <CardBody>
-                <OrgPicker value={orgId} onChange={setOrgId} />
+                <OrgPicker
+                  value={orgId}
+                  onChange={setOrgId}
+                  emptyHint="No registered organization matches. You can continue without linking one; issuer confirmation will stay unavailable."
+                />
               </CardBody>
             </Card>
             {err && (

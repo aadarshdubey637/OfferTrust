@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Flag } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { CATEGORIES } from "@/components/shared/reports-view";
+import { CATEGORIES } from "@/components/shared/report-constants";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/shared/page";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

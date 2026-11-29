@@ -19,10 +19,12 @@ DEFAULT_PERMISSIONS = {
 
 
 def is_admin(user: User) -> bool:
+    """True for platform admin roles (reviewer, super admin)."""
     return user.role in (Role.VERIFICATION_ADMIN, Role.SUPER_ADMIN)
 
 
 def get_membership(db: Session, org_id: uuid.UUID, user_id: uuid.UUID) -> OrganizationMember | None:
+    """The user's active membership of an organization, or None."""
     return db.execute(
         select(OrganizationMember).where(
             OrganizationMember.organization_id == org_id,
@@ -33,6 +35,7 @@ def get_membership(db: Session, org_id: uuid.UUID, user_id: uuid.UUID) -> Organi
 
 
 def user_memberships(db: Session, user_id: uuid.UUID) -> list[OrganizationMember]:
+    """All active organization memberships of a user."""
     return list(
         db.execute(
             select(OrganizationMember).where(
@@ -53,6 +56,7 @@ def require_member(db: Session, org_id: uuid.UUID, user: User, permission: str |
 
 
 def org_is_verified(org: Organization) -> bool:
+    """True when the organization's verification is currently in force."""
     from app.utils.time import utcnow
 
     if org.verification_status != OrgVerificationStatus.VERIFIED:
@@ -61,6 +65,7 @@ def org_is_verified(org: Organization) -> bool:
 
 
 def effective_org_verification(org: Organization) -> OrgVerificationStatus:
+    """Verification status with expiry applied (a lapsed verification no longer counts)."""
     from app.utils.time import utcnow
 
     if (

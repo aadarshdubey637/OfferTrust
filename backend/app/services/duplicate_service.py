@@ -3,6 +3,8 @@ status, counts and a generic message only – never other candidates' identities
 
 from __future__ import annotations
 
+from typing import Any
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -22,6 +24,7 @@ def _to_unsigned(n: int) -> int:
 
 
 def create_fingerprint(db: Session, doc: OfferDocument, normalized_text: str) -> OfferFingerprint:
+    """Store exact, normalised-text and SimHash fingerprints of a document."""
     existing = db.execute(select(OfferFingerprint).where(OfferFingerprint.document_id == doc.id)).scalar_one_or_none()
     if existing:
         return existing
@@ -42,13 +45,59 @@ def create_fingerprint(db: Session, doc: OfferDocument, normalized_text: str) ->
     return fp
 
 
-def classify(db: Session, offer: Offer) -> dict:
+_RANK = {"NONE": 0, "SIMILAR_TEMPLATE": 1, "LIKELY_SAME_OFFER": 2, "EXACT_MATCH": 3}
+
+
+def _similarity_kind(m: OfferFingerprint, fp: OfferFingerprint, s) -> tuple[str | None, float]:
+    """Compare two fingerprints; returns (match kind or None, similarity)."""
+    if fp.exact_sha256 == m.exact_sha256:
+        return "EXACT_MATCH", 1.0
+    if m.normalized_text_sha256 and fp.normalized_text_sha256 == m.normalized_text_sha256:
+        return "LIKELY_SAME_OFFER", 1.0
+    if m.simhash is None or fp.simhash is None:
+        return None, 0.0
+    sim = similarity(_to_unsigned(m.simhash), _to_unsigned(fp.simhash))
+    if sim >= s.similarity_likely_same:
+        return "LIKELY_SAME_OFFER", sim
+    # same wording with different names/numbers => shared template, not the same offer
+    tsim = (
+        similarity(_to_unsigned(m.skeleton_simhash), _to_unsigned(fp.skeleton_simhash))
+        if m.skeleton_simhash is not None and fp.skeleton_simhash is not None
+        else 0.0
+    )
+    if tsim >= s.similarity_similar_template or (m.skeleton_sha256 and fp.skeleton_sha256 == m.skeleton_sha256):
+        return "SIMILAR_TEMPLATE", max(sim, tsim)
+    return None, sim
+
+
+def _match_row(other: Offer, kind: str, sim: float) -> dict[str, Any]:
+    return {
+        "offer_id": other.id,
+        "organization_id": other.organization_id,
+        "candidate_id": other.candidate_id,
+        "kind": kind,
+        "similarity": round(sim, 4),
+    }
+
+
+def _is_common_company_template(offer: Offer, template_hits: list[Offer], s) -> bool:
+    """A template shared across several candidates of the SAME organisation is normal HR practice."""
+    if not offer.organization_id:
+        return False
+    same_org = {o.candidate_id for o in template_hits if o.organization_id == offer.organization_id}
+    return len(same_org) + 1 >= s.common_template_min_orgs_docs and all(
+        o.organization_id == offer.organization_id for o in template_hits
+    )
+
+
+def classify(db: Session, offer: Offer) -> dict[str, Any]:
     """Internal analysis (may include match ids – only returned via `public_signal` or admin_matches)."""
     s = get_settings()
     mine = db.execute(select(OfferFingerprint).where(OfferFingerprint.offer_id == offer.id)).scalars().all()
-    result = {
+    matches: list[dict[str, Any]] = []
+    result: dict[str, Any] = {
         "status": "NONE",
-        "matches": [],
+        "matches": matches,
         "thresholds": {"likely_same": s.similarity_likely_same, "similar_template": s.similarity_similar_template},
     }
     if not mine:
@@ -59,64 +108,24 @@ def classify(db: Session, offer: Offer) -> dict:
         .join(Offer, Offer.id == OfferFingerprint.offer_id)
         .where(OfferFingerprint.offer_id != offer.id)
     ).all()
-    rank = {"NONE": 0, "SIMILAR_TEMPLATE": 1, "LIKELY_SAME_OFFER": 2, "EXACT_MATCH": 3}
     best = "NONE"
     template_hits: list[Offer] = []
     for m in mine:
         for fp, other in others:
-            kind, sim = None, 0.0
-            if fp.exact_sha256 == m.exact_sha256:
-                kind, sim = "EXACT_MATCH", 1.0
-            elif m.normalized_text_sha256 and fp.normalized_text_sha256 == m.normalized_text_sha256:
-                kind, sim = "LIKELY_SAME_OFFER", 1.0
-            elif m.simhash is not None and fp.simhash is not None:
-                sim = similarity(_to_unsigned(m.simhash), _to_unsigned(fp.simhash))
-                if sim >= s.similarity_likely_same:
-                    kind = "LIKELY_SAME_OFFER"
-                else:  # same wording with different names/numbers => shared template, not the same offer
-                    tsim = (
-                        similarity(_to_unsigned(m.skeleton_simhash), _to_unsigned(fp.skeleton_simhash))
-                        if m.skeleton_simhash is not None and fp.skeleton_simhash is not None
-                        else 0.0
-                    )
-                    if tsim >= s.similarity_similar_template or (
-                        m.skeleton_sha256 and fp.skeleton_sha256 == m.skeleton_sha256
-                    ):
-                        kind, sim = "SIMILAR_TEMPLATE", max(sim, tsim)
+            kind, sim = _similarity_kind(m, fp, s)
             if kind is None:
                 continue
             if other.candidate_id == offer.candidate_id:
                 # the candidate's own other documents are not a cross-party signal
-                result["matches"].append(
-                    {
-                        "offer_id": other.id,
-                        "organization_id": other.organization_id,
-                        "candidate_id": other.candidate_id,
-                        "kind": "OWN_RESUBMISSION",
-                        "similarity": round(sim, 4),
-                    }
-                )
+                matches.append(_match_row(other, "OWN_RESUBMISSION", sim))
                 continue
             if kind == "SIMILAR_TEMPLATE":
                 template_hits.append(other)
-            result["matches"].append(
-                {
-                    "offer_id": other.id,
-                    "organization_id": other.organization_id,
-                    "candidate_id": other.candidate_id,
-                    "kind": kind,
-                    "similarity": round(sim, 4),
-                }
-            )
-            if rank[kind] > rank[best]:
+            matches.append(_match_row(other, kind, sim))
+            if _RANK[kind] > _RANK[best]:
                 best = kind
-    # A template shared across several candidates of the SAME organisation is normal HR practice.
-    if best == "SIMILAR_TEMPLATE" and offer.organization_id:
-        same_org = {o.candidate_id for o in template_hits if o.organization_id == offer.organization_id}
-        if len(same_org) + 1 >= s.common_template_min_orgs_docs and all(
-            o.organization_id == offer.organization_id for o in template_hits
-        ):
-            best = "COMMON_COMPANY_TEMPLATE"
+    if best == "SIMILAR_TEMPLATE" and _is_common_company_template(offer, template_hits, s):
+        best = "COMMON_COMPANY_TEMPLATE"
     result["status"] = best
     return result
 
@@ -132,6 +141,7 @@ _MESSAGES = {
 
 
 def public_signal(result: dict) -> dict:
+    """Privacy-safe projection of a duplicate analysis: status and counts only."""
     status = result["status"]
     return {
         "duplicate_status": status,

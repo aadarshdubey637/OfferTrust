@@ -43,6 +43,7 @@ _SENSITIVE = {
 
 
 def safe_metadata(meta: Any, depth: int = 0) -> Any:
+    """Copy of audit metadata with secrets masked and depth/size capped."""
     if depth > 4:
         return "[TRUNCATED]"
     if isinstance(meta, dict):
@@ -121,6 +122,7 @@ def record_isolated(action: str, **kwargs) -> None:
 
 
 def verify_chain(db: Session, limit: int = 100000) -> dict:
+    """Recompute the audit hash chain; returns whether it is intact and where it breaks."""
     prev = GENESIS
     count = 0
     for row in db.execute(select(AuditLog).order_by(AuditLog.id).limit(limit)).scalars():

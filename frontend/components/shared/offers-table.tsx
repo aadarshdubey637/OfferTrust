@@ -1,8 +1,9 @@
 "use client";
 
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { Search } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { EmptyState, ErrorState, Pagination, TableSkeleton } from "@/components/shared/page";
 import { LifecycleBadge, VerificationBadge } from "@/components/shared/status";
 import { Card } from "@/components/ui/card";
@@ -44,18 +45,11 @@ export function OffersTable({
   empty: React.ReactNode;
 }) {
   const [q, setQ] = useState(initialQuery);
-  const [dq, setDq] = useState(initialQuery);
   const [status, setStatus] = useState("");
   const [verification, setVerification] = useState(initialVerification);
   const [sort, setSort] = useState("-created_at");
   const [offset, setOffset] = useState(0);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setDq(q);
-      setOffset(0);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [q]); // debounced search
+  const dq = useDebouncedValue(q);
   const { data, isLoading, error, refetch, isFetching } = useOffers({
     limit: 10,
     offset,
@@ -75,7 +69,10 @@ export function OffersTable({
           />
           <Input
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setOffset(0);
+            }}
             placeholder="Search role or OfferTrust ID"
             aria-label="Search offers"
             className="pl-9"

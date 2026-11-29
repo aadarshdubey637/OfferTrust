@@ -2,6 +2,7 @@
 
 import { BarChart3 } from "lucide-react";
 import dynamic from "next/dynamic";
+import { TrendsPanel } from "@/components/shared/trends-panel";
 import { EmptyState, ErrorState, PageHeader } from "@/components/shared/page";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Skeleton, Table, Td, Th } from "@/components/ui/misc";
@@ -58,6 +59,7 @@ export function AnalyticsView({
   return (
     <>
       <PageHeader title={title} subtitle={subtitle} />
+      <TrendsPanel />
       {total === 0 ? (
         <Card>
           <EmptyState

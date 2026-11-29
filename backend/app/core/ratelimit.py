@@ -20,6 +20,7 @@ _store: dict[str, deque[float]] = defaultdict(deque)
 
 
 def reset() -> None:
+    """Clear all counters (used by tests)."""
     with _lock:
         _store.clear()
 
@@ -30,6 +31,7 @@ def _parse(spec: str) -> tuple[int, int]:
 
 
 def hit(key: str, limit: int, window: int) -> None:
+    """Count a request under a key; raises RateLimited once the limit is exceeded within the window."""
     now = time.monotonic()
     with _lock:
         q = _store[key]
@@ -42,6 +44,7 @@ def hit(key: str, limit: int, window: int) -> None:
 
 
 def client_ip(request: Request) -> str:
+    """The caller's address as seen by the server."""
     return request.client.host if request.client else "unknown"
 
 
@@ -62,6 +65,7 @@ def rate_limit(name: str, setting: str, per: str = "ip"):
 
 
 def hit_named(name: str, ident: str, setting: str) -> None:
+    """Apply a named, per-identity limit whose size comes from the given setting."""
     s = get_settings()
     if not s.rate_limit_enabled:
         return

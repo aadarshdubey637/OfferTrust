@@ -1,3 +1,5 @@
+"""Fraud report, evidence, investigation, decision, appeal and signal tables."""
+
 from __future__ import annotations
 
 import uuid
@@ -20,6 +22,8 @@ from app.utils.time import utcnow
 
 
 class FraudReport(Base, TimestampMixin):
+    """Database table: fraud report."""
+
     __tablename__ = "fraud_reports"
     id: Mapped[uuid.UUID] = uuid_pk()
     reporter_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True)
@@ -34,6 +38,8 @@ class FraudReport(Base, TimestampMixin):
 
 
 class FraudEvidence(Base):
+    """Database table: fraud evidence."""
+
     __tablename__ = "fraud_evidence"
     id: Mapped[uuid.UUID] = uuid_pk()
     report_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("fraud_reports.id"), index=True)
@@ -49,6 +55,8 @@ class FraudEvidence(Base):
 
 
 class InvestigationCase(Base, TimestampMixin):
+    """Database table: investigation case."""
+
     __tablename__ = "investigation_cases"
     id: Mapped[uuid.UUID] = uuid_pk()
     case_number: Mapped[str] = mapped_column(String(32), unique=True, index=True)
@@ -72,6 +80,8 @@ class InvestigationEvent(Base):
 
 
 class InvestigationDecision(Base):
+    """Database table: investigation decision."""
+
     __tablename__ = "investigation_decisions"
     id: Mapped[uuid.UUID] = uuid_pk()
     case_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("investigation_cases.id"), index=True)
@@ -86,6 +96,8 @@ class InvestigationDecision(Base):
 
 
 class Appeal(Base):
+    """Database table: appeal."""
+
     __tablename__ = "appeals"
     id: Mapped[uuid.UUID] = uuid_pk()
     case_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("investigation_cases.id"), index=True)
@@ -116,6 +128,8 @@ class EntityFlag(Base):
 
 
 class FraudIntelligenceSignal(Base, TimestampMixin):
+    """Database table: fraud intelligence signal."""
+
     __tablename__ = "fraud_intelligence_signals"
     id: Mapped[uuid.UUID] = uuid_pk()
     signal_type: Mapped[str] = mapped_column(String(50), index=True)

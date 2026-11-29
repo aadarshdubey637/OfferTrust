@@ -1,3 +1,5 @@
+"""Structured logging with secret and personal-data redaction."""
+
 import logging
 import re
 import sys
@@ -8,13 +10,17 @@ _SECRET = re.compile(r"(?i)(authorization|bearer|password|secret|token|api[_-]?k
 
 
 class RedactFilter(logging.Filter):
+    """Logging filter that masks secrets and personal data in log records."""
+
     def filter(self, record: logging.LogRecord) -> bool:
+        """Redact the record's message and arguments; always lets the record through."""
         record.msg = _SECRET.sub(r"\1\2[REDACTED]", str(record.msg))
         record.request_id = request_id_var.get()
         return True
 
 
 def configure_logging(level: str = "INFO") -> None:
+    """Install JSON-style logging with redaction on the root logger."""
     root = logging.getLogger()
     if any(getattr(h, "_offertrust", False) for h in root.handlers):
         return

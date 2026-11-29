@@ -6,9 +6,6 @@ role-specific visibility). Tools never mutate anything. Roles come from the data
 
 from __future__ import annotations
 
-import uuid
-from collections.abc import Callable
-from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -16,10 +13,19 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import AppError
 from app.models import User
 from app.models.enums import Role
+from app.services import assistant_tools_ext as ext
 from app.services import compensation_service, offer_service, verification_service
-
-CANDIDATE = {Role.CANDIDATE}
-ORG_AND_ADMIN = {Role.HR, Role.COMPANY_ADMIN, Role.VERIFICATION_ADMIN, Role.SUPER_ADMIN}
+from app.services.assistant_common import (
+    ADMINS,
+    CANDIDATE,
+    ID_PROP,
+    ORG_AND_ADMIN,
+    ORG_ROLES,
+    Tool,
+    ToolResult,
+    fail,
+    resolve,
+)
 
 CHECK_LABELS = {
     "ORGANIZATION_IDENTITY": "Issuer identity",
@@ -44,50 +50,6 @@ RESULT_TEXT = {
     "UNKNOWN": "could not be determined",
     "INFO": "informational",
 }
-
-
-@dataclass
-class ToolResult:
-    data: dict[str, Any]
-    card: dict[str, Any] | None = None
-
-
-@dataclass
-class Tool:
-    name: str
-    description: str
-    schema: dict[str, Any]
-    roles: set[Role]
-    fn: Callable[[Session, User, dict], ToolResult]
-
-    def spec(self) -> dict:
-        return {"name": self.name, "description": self.description, "input_schema": self.schema}
-
-
-def _uuid(v: Any) -> uuid.UUID:
-    try:
-        return uuid.UUID(str(v))
-    except (ValueError, AttributeError, TypeError):
-        raise AppError("A valid offer id is required", code="INVALID_ID") from None
-
-
-def _resolve(db: Session, user: User, value: Any) -> uuid.UUID | None:
-    """Accepts an offer UUID, an OfferTrust ID (OT-...) or a job title. Title/ID lookups only search offers the user can already see."""
-    try:
-        return uuid.UUID(str(value))
-    except (ValueError, TypeError):
-        pass
-    text = str(value or "").strip()
-    if len(text) < 2:
-        return None
-    items, _ = offer_service.list_offers(
-        db, user, status=None, verification=None, org_id=None, q=text, sort="-created_at", limit=2, offset=0
-    )
-    return items[0].id if len(items) == 1 else None  # ambiguous or unknown -> the caller refuses
-
-
-def _fail(code: str) -> ToolResult:
-    return ToolResult({"error": code})
 
 
 # ---------- tools ----------
@@ -120,13 +82,13 @@ def get_my_offers(db: Session, user: User, args: dict) -> ToolResult:
 
 
 def explain_verification(db: Session, user: User, args: dict) -> ToolResult:
-    oid = _resolve(db, user, args.get("offer_id"))
+    oid = resolve(db, user, args.get("offer_id"))
     if oid is None:
-        return _fail("offer_not_found_or_ambiguous")
+        return fail("offer_not_found_or_ambiguous")
     try:
         v = verification_service.get_verification(db, user, oid)
     except AppError:
-        return _fail("offer_not_found_or_not_allowed")  # same answer for "missing" and "not yours"
+        return fail("offer_not_found_or_not_allowed")  # same answer for "missing" and "not yours"
     checks = []
     for c in v["checks"]:
         det = c.get("details") or {}
@@ -156,14 +118,15 @@ def explain_verification(db: Session, user: User, args: dict) -> ToolResult:
 def compare_offers(db: Session, user: User, args: dict) -> ToolResult:
     raw = args.get("offer_ids") or []
     if not isinstance(raw, list) or not (2 <= len(raw) <= 5):
-        return _fail("provide_between_2_and_5_offer_ids")
-    ids = [_resolve(db, user, x) for x in raw]
-    if any(i is None for i in ids):
-        return _fail("offer_not_found_or_ambiguous")
+        return fail("provide_between_2_and_5_offer_ids")
+    resolved = [resolve(db, user, x) for x in raw]
+    ids = [i for i in resolved if i is not None]
+    if len(ids) != len(resolved):
+        return fail("offer_not_found_or_ambiguous")
     try:
         cmp = compensation_service.compare_my_offers(db, user, ids)
     except AppError:
-        return _fail("offer_not_found_or_no_compensation")
+        return fail("offer_not_found_or_no_compensation")
     rows = [
         {
             "offer_id": str(o["offer_id"]),
@@ -185,37 +148,118 @@ def compare_offers(db: Session, user: User, args: dict) -> ToolResult:
     )
 
 
-_ID = {
-    "type": "string",
-    "description": "The offer_id from get_my_offers (preferred), or its OfferTrust ID (OT-...) or exact job title",
-}
+def _t(name: str, desc: str, props: dict, required: list[str], roles: set[Role], fn: Any) -> Tool:
+    return Tool(name, desc, {"type": "object", "properties": props, "required": required}, roles, fn)
+
+
+_OFFER = {"offer_id": ID_PROP}
+_ADMIN_REF = {"report_id": {"type": "string", "description": "Report id or investigation case id"}}
 REGISTRY: dict[str, Tool] = {
     t.name: t
     for t in [
-        Tool(
+        _t(
             "get_my_offers",
             "List the signed-in candidate's own offers with company, role, statuses and compensation they are allowed to see.",
-            {"type": "object", "properties": {}, "required": []},
+            {},
+            [],
             CANDIDATE,
             get_my_offers,
         ),
-        Tool(
+        _t(
             "explain_verification",
             "Explain WHY an offer has its verification status: every check with its result and reason. Read-only.",
-            {"type": "object", "properties": {"offer_id": _ID}, "required": ["offer_id"]},
+            _OFFER,
+            ["offer_id"],
             CANDIDATE | ORG_AND_ADMIN,
             explain_verification,
         ),
-        Tool(
+        _t(
             "compare_offers",
             "Compare the candidate's own offers' compensation (same-currency ranking). Needs 2 to 5 offer ids.",
-            {
-                "type": "object",
-                "properties": {"offer_ids": {"type": "array", "items": _ID, "minItems": 2, "maxItems": 5}},
-                "required": ["offer_ids"],
-            },
+            {"offer_ids": {"type": "array", "items": ID_PROP, "minItems": 2, "maxItems": 5}},
+            ["offer_ids"],
             CANDIDATE,
             compare_offers,
+        ),
+        _t(
+            "get_offer_details",
+            "Details of one offer the user may see (compensation only if allowed).",
+            _OFFER,
+            ["offer_id"],
+            CANDIDATE | ORG_AND_ADMIN,
+            ext.get_offer_details,
+        ),
+        _t(
+            "explain_clauses",
+            "Show probation, notice, bond, penalty and non-compete text found in the stored extracted fields. Never invents clauses.",
+            _OFFER,
+            ["offer_id"],
+            CANDIDATE,
+            ext.explain_clauses,
+        ),
+        _t(
+            "estimate_in_hand",
+            "Approximate monthly in-hand pay for an INR offer (deterministic calculator; do not do the maths yourself).",
+            _OFFER,
+            ["offer_id"],
+            CANDIDATE,
+            ext.estimate_in_hand,
+        ),
+        _t(
+            "get_pending_actions",
+            "List what needs the candidate's attention: reviews, consent requests, expiring consent or offers.",
+            {},
+            [],
+            CANDIDATE,
+            ext.get_pending_actions,
+        ),
+        _t(
+            "prepare_fraud_report",
+            "Prepare a DRAFT fraud report for the user to review and submit themselves. Never submits.",
+            {**_OFFER, "reason": {"type": "string", "description": "Why the user is concerned"}},
+            ["offer_id", "reason"],
+            CANDIDATE,
+            ext.prepare_fraud_report,
+        ),
+        _t(
+            "get_verification_queue",
+            "Offers in the user's organization waiting for confirmation or review.",
+            {},
+            [],
+            ORG_ROLES,
+            ext.get_verification_queue,
+        ),
+        _t(
+            "get_offer_status",
+            "Status of one offer in the user's organization.",
+            _OFFER,
+            ["offer_id"],
+            ORG_ROLES,
+            ext.get_offer_status,
+        ),
+        _t(
+            "summarize_case",
+            "Advisory summary of a fraud report or case. Suggestion only.",
+            _ADMIN_REF,
+            ["report_id"],
+            ADMINS,
+            ext.summarize_case,
+        ),
+        _t(
+            "find_similar_cases",
+            "Ids and categories of similar fraud reports. Suggestion only.",
+            _ADMIN_REF,
+            ["report_id"],
+            ADMINS,
+            ext.find_similar_cases,
+        ),
+        _t(
+            "fraud_stats",
+            "Aggregate fraud report counts by category.",
+            {"period": {"type": "string", "enum": ["7d", "30d", "90d"]}},
+            [],
+            ADMINS,
+            ext.fraud_stats,
         ),
     ]
 }
@@ -229,8 +273,8 @@ def run_tool(db: Session, user: User, name: str, args: dict) -> ToolResult:
     """Role gate first. An unknown or unauthorized tool returns a refusal, never data."""
     tool = REGISTRY.get(name)
     if tool is None or user.role not in tool.roles:
-        return _fail("tool_not_available")
+        return fail("tool_not_available")
     try:
         return tool.fn(db, user, args if isinstance(args, dict) else {})
     except AppError as exc:
-        return _fail(exc.code.lower())
+        return fail(exc.code.lower())

@@ -1,7 +1,8 @@
 "use client";
 
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { Building2, MapPin, Search, ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { EmptyState, ErrorState, PageHeader, Pagination, TableSkeleton } from "@/components/shared/page";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/form";
@@ -11,15 +12,8 @@ import { useDirectory } from "@/lib/hooks/queries";
 
 export function DirectoryView({ title, subtitle }: { title: string; subtitle: string }) {
   const [q, setQ] = useState("");
-  const [dq, setDq] = useState("");
   const [offset, setOffset] = useState(0);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setDq(q);
-      setOffset(0);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [q]); // debounced search
+  const dq = useDebouncedValue(q);
   const { data, isLoading, error, refetch, isFetching } = useDirectory({ q: dq, limit: 12, offset });
 
   return (
@@ -34,7 +28,10 @@ export function DirectoryView({ title, subtitle }: { title: string; subtitle: st
             />
             <Input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setOffset(0);
+              }}
               placeholder="Search by company or role"
               aria-label="Search the directory"
               className="pl-9"

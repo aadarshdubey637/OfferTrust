@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 import io
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from cryptography.exceptions import InvalidSignature
@@ -31,6 +31,7 @@ from app.models import (
     User,
 )
 from app.models.enums import CredentialStatus, OfferSource, OfferStatus, VerificationStatus
+from app.repositories.common import get_or_404
 from app.services import audit_service, notification_service, verification_service
 from app.utils.ids import new_credential_id
 from app.utils.time import utcnow
@@ -43,11 +44,13 @@ DISCLAIMER = (
 
 
 def candidate_reference(candidate_id: uuid.UUID) -> str:
+    """Stable pseudonymous reference for a candidate that reveals no identity."""
     return "cand_" + hmac_pseudonym(str(candidate_id), "candidate-ref", 20)
 
 
 # ---------- issue ----------
-def issue_credential(db: Session, user: User, offer_id: uuid.UUID) -> OfferCredential:
+def _load_for_issue(db: Session, user: User, offer_id: uuid.UUID) -> Offer:
+    """The offer a user may issue a credential for: its candidate, or an org member holding ISSUE_OFFERS."""
     offer = db.get(Offer, offer_id)
     if offer is None:
         raise NotFound("Offer not found")
@@ -57,43 +60,23 @@ def issue_credential(db: Session, user: User, offer_id: uuid.UUID) -> OfferCrede
         raise NotFound("Offer not found")
     if member and not is_owner and "ISSUE_OFFERS" not in (member.permissions or []):
         raise Forbidden("Missing organization permission ISSUE_OFFERS", code="ORG_PERMISSION_MISSING")
-    eligible, reasons = verification_service.credential_eligibility(db, offer)
-    if not eligible:
-        raise Conflict(
-            "Offer is not eligible for a verified credential", code="NOT_ELIGIBLE", details={"reasons": reasons}
-        )
-    active = (
-        db.execute(
-            select(OfferCredential).where(
-                OfferCredential.offer_id == offer.id, OfferCredential.status == CredentialStatus.ACTIVE
-            )
-        )
-        .scalars()
-        .first()
-    )
-    if active and active.expires_at > utcnow():
-        raise Conflict(
-            "An active credential already exists for this offer",
-            code="CREDENTIAL_EXISTS",
-            details={"credential_id": active.credential_id},
-        )
-    org = db.get(Organization, offer.organization_id)
-    docs = list(db.execute(select(OfferDocument).where(OfferDocument.offer_id == offer.id)).scalars())
-    integrity = verification_service._integrity_check(db, offer, docs)
-    now = utcnow()
-    cid = new_credential_id()
-    expires = now + timedelta(days=get_settings().credential_ttl_days)
-    level = "ISSUER_ISSUED" if offer.source == OfferSource.ISSUER_ISSUED else "ISSUER_CONFIRMED"
-    prev = (
-        db.execute(
-            select(OfferCredential)
-            .where(OfferCredential.offer_id == offer.id, OfferCredential.status == CredentialStatus.SUPERSEDED)
-            .order_by(OfferCredential.issued_at.desc())
-        )
-        .scalars()
-        .first()
-    )
-    payload = {
+    return offer
+
+
+def _first_credential(
+    db: Session, offer: Offer, status: CredentialStatus, newest: bool = False
+) -> OfferCredential | None:
+    query = select(OfferCredential).where(OfferCredential.offer_id == offer.id, OfferCredential.status == status)
+    if newest:
+        query = query.order_by(OfferCredential.issued_at.desc())
+    return db.execute(query).scalars().first()
+
+
+def _credential_payload(
+    offer: Offer, org: Organization, cid: str, level: str, integrity_ok: bool, now: datetime, expires: datetime
+) -> dict[str, Any]:
+    """The signed claims. Only public-safe fields: no compensation and no candidate identity."""
+    return {
         "schema_version": SCHEMA_VERSION,
         "credential_id": cid,
         "issuer": {"organization_id": str(org.id), "name": org.display_name, "verification_status": "VERIFIED"},
@@ -107,13 +90,39 @@ def issue_credential(db: Session, user: User, offer_id: uuid.UUID) -> OfferCrede
         },
         "verification": {
             "issuer_confirmed": True,
-            "document_integrity": "VALID" if integrity[1].value == "PASS" else "NOT_ASSESSED",
+            "document_integrity": "VALID" if integrity_ok else "NOT_ASSESSED",
             "verification_level": level,
         },
         "issued_at": now.isoformat(),
         "expires_at": expires.isoformat(),
         "key_id": keystore.active_key_id(),
     }
+
+
+def issue_credential(db: Session, user: User, offer_id: uuid.UUID) -> OfferCredential:
+    """Sign and store a Verification Passport for an eligible (VERIFIED) offer."""
+    offer = _load_for_issue(db, user, offer_id)
+    eligible, reasons = verification_service.credential_eligibility(db, offer)
+    if not eligible:
+        raise Conflict(
+            "Offer is not eligible for a verified credential", code="NOT_ELIGIBLE", details={"reasons": reasons}
+        )
+    active = _first_credential(db, offer, CredentialStatus.ACTIVE)
+    if active and active.expires_at > utcnow():
+        raise Conflict(
+            "An active credential already exists for this offer",
+            code="CREDENTIAL_EXISTS",
+            details={"credential_id": active.credential_id},
+        )
+    org = get_or_404(db, Organization, offer.organization_id)
+    docs = list(db.execute(select(OfferDocument).where(OfferDocument.offer_id == offer.id)).scalars())
+    integrity = verification_service.integrity_check(offer, docs)
+    now = utcnow()
+    cid = new_credential_id()
+    expires = now + timedelta(days=get_settings().credential_ttl_days)
+    level = "ISSUER_ISSUED" if offer.source == OfferSource.ISSUER_ISSUED else "ISSUER_CONFIRMED"
+    prev = _first_credential(db, offer, CredentialStatus.SUPERSEDED, newest=True)
+    payload = _credential_payload(offer, org, cid, level, integrity[1].value == "PASS", now, expires)
     body = canonical_json(payload)
     sig = keystore.sign(body)
     cred = OfferCredential(
@@ -151,7 +160,7 @@ def issue_credential(db: Session, user: User, offer_id: uuid.UUID) -> OfferCrede
         resource_id=cred.id,
         metadata={"credential_id": cid, "offer_id": str(offer.id), "key_id": keystore.active_key_id()},
     )
-    verification_service._event(
+    verification_service.record_event(
         db,
         offer,
         "CREDENTIAL_ISSUED",
@@ -191,6 +200,7 @@ def _revoke(db: Session, cred: OfferCredential, code: str, reason: str | None, a
 
 
 def revoke_for_offer(db: Session, offer: Offer, code: str, actor: User | None, reason: str | None) -> int:
+    """Revoke every active credential of an offer; returns how many."""
     n = 0
     for cred in db.execute(
         select(OfferCredential).where(
@@ -203,6 +213,7 @@ def revoke_for_offer(db: Session, offer: Offer, code: str, actor: User | None, r
 
 
 def supersede_for_offer(db: Session, offer: Offer) -> int:
+    """Mark active credentials of an offer as superseded after an amendment; returns how many."""
     n = 0
     for cred in db.execute(
         select(OfferCredential).where(
@@ -236,6 +247,7 @@ def _load_for_manager(db: Session, user: User, credential_id: str) -> tuple[Offe
 def revoke_credential(
     db: Session, user: User, credential_id: str, reason_code: str, reason: str | None
 ) -> OfferCredential:
+    """Revoke a credential on behalf of its candidate or an authorised issuer member."""
     cred, offer = _load_for_manager(db, user, credential_id)
     member = get_membership(db, cred.organization_id, user.id)
     if member and offer.candidate_id != user.id and "ISSUE_OFFERS" not in (member.permissions or []):
@@ -248,6 +260,7 @@ def revoke_credential(
 
 
 def get_credential_for_manager(db: Session, user: User, credential_id: str) -> dict:
+    """Full credential view (with signature) for its candidate, issuer members and admins."""
     cred, offer = _load_for_manager(db, user, credential_id)
     state = evaluate(db, cred)
     return {
@@ -268,72 +281,79 @@ def _sig_view(db: Session, cred: OfferCredential) -> dict:
 
 # ---------- evaluate ----------
 def find_credential(db: Session, credential_id: str) -> OfferCredential | None:
+    """Look up a credential by its public id."""
     return db.execute(
         select(OfferCredential).where(OfferCredential.credential_id == credential_id.strip().upper())
     ).scalar_one_or_none()
 
 
-def evaluate(db: Session, cred: OfferCredential) -> dict[str, Any]:
-    """Authoritative live evaluation. Used by public, authenticated and owner views."""
-    now = utcnow()
-    offer = db.get(Offer, cred.offer_id)
-    org = db.get(Organization, cred.organization_id)
+def _signature_state(db: Session, cred: OfferCredential) -> tuple[bool, bool]:
+    """(signature valid, signing key known) for the stored signature."""
     sig = db.execute(
         select(CredentialSignature).where(CredentialSignature.credential_pk == cred.id)
     ).scalar_one_or_none()
+    if sig is None:
+        return False, False
+    pub = keystore.public_key_for(sig.key_id)
+    if pub is None:
+        return False, False
+    body = canonical_json(cred.payload)
+    consistent = (
+        sha256_hex(body) == sig.signed_payload_hash
+        and cred.payload.get("credential_id") == cred.credential_id
+        and cred.payload.get("key_id") == sig.key_id
+    )
+    if not consistent:
+        return False, True
+    try:
+        pub.verify(base64.b64decode(sig.signature), body)
+    except (InvalidSignature, ValueError):
+        return False, True
+    return True, True
 
-    # signature + key
-    sig_valid, key_valid = False, False
-    if sig is not None:
-        pub = keystore.public_key_for(sig.key_id)
-        key_valid = pub is not None
-        body = canonical_json(cred.payload)
-        if (
-            pub is not None
-            and sha256_hex(body) == sig.signed_payload_hash
-            and cred.payload.get("credential_id") == cred.credential_id
-            and cred.payload.get("key_id") == sig.key_id
-        ):
-            try:
-                pub.verify(base64.b64decode(sig.signature), body)
-                sig_valid = True
-            except (InvalidSignature, ValueError):
-                sig_valid = False
 
+def _live_status(db: Session, cred: OfferCredential, now: datetime) -> tuple[CredentialStatus, bool]:
+    """(status after expiry and revocation, revoked)."""
     status = cred.status
     if status == CredentialStatus.ACTIVE and cred.expires_at <= now:
         status = CredentialStatus.EXPIRED
     revoked = status == CredentialStatus.REVOKED or bool(
         db.execute(select(CredentialRevocation.id).where(CredentialRevocation.credential_pk == cred.id)).first()
     )
-    if revoked:
-        status = CredentialStatus.REVOKED
+    return (CredentialStatus.REVOKED if revoked else status), revoked
 
-    # issuer standing (live)
-    issuer_state = effective_org_verification(org).value
 
-    # offer validity (live)
+def _offer_validity(offer: Offer, cred: OfferCredential) -> str:
     if offer.current_offer_status in (OfferStatus.WITHDRAWN, OfferStatus.EXPIRED, OfferStatus.DECLINED):
-        offer_validity = offer.current_offer_status.value
-    elif offer.verification_status in (VerificationStatus.REJECTED, VerificationStatus.DISPUTED):
-        offer_validity = "UNDER_DISPUTE"
-    elif offer.version != cred.offer_version:
-        offer_validity = "AMENDED"
-    else:
-        offer_validity = "ACTIVE"
+        return offer.current_offer_status.value
+    if offer.verification_status in (VerificationStatus.REJECTED, VerificationStatus.DISPUTED):
+        return "UNDER_DISPUTE"
+    return "AMENDED" if offer.version != cred.offer_version else "ACTIVE"
 
-    # integrity (live)
-    integrity = "VALID"
+
+def _integrity_state(db: Session, cred: OfferCredential, offer: Offer, sig_valid: bool, key_valid: bool) -> str:
     if not sig_valid:
-        integrity = "INVALID_SIGNATURE" if key_valid else "UNKNOWN_KEY"
-    elif offer.version != cred.offer_version:
-        integrity = "SUPERSEDED"
-    elif offer.record_hash != cred.record_hash:
-        integrity = "RECORD_MISMATCH"
-    elif cred.document_hash:
+        return "INVALID_SIGNATURE" if key_valid else "UNKNOWN_KEY"
+    if offer.version != cred.offer_version:
+        return "SUPERSEDED"
+    if offer.record_hash != cred.record_hash:
+        return "RECORD_MISMATCH"
+    if cred.document_hash:
         docs = db.execute(select(OfferDocument.document_hash).where(OfferDocument.offer_id == offer.id)).scalars().all()
         if cred.document_hash not in docs:
-            integrity = "DOCUMENT_MISMATCH"
+            return "DOCUMENT_MISMATCH"
+    return "VALID"
+
+
+def evaluate(db: Session, cred: OfferCredential) -> dict[str, Any]:
+    """Authoritative live evaluation. Used by public, authenticated and owner views."""
+    offer = get_or_404(db, Offer, cred.offer_id)
+    org = get_or_404(db, Organization, cred.organization_id)
+    sig_valid, key_valid = _signature_state(db, cred)
+    status, revoked = _live_status(db, cred, utcnow())
+    issuer_state = effective_org_verification(org).value
+    offer_validity = _offer_validity(offer, cred)
+    integrity = _integrity_state(db, cred, offer, sig_valid, key_valid)
     valid = (
         sig_valid
         and key_valid
@@ -359,6 +379,7 @@ def evaluate(db: Session, cred: OfferCredential) -> dict[str, Any]:
 
 
 def status_view(db: Session, user: User, credential_id: str) -> dict:
+    """Live status summary of a credential for its managers."""
     cred, _ = _load_for_manager(db, user, credential_id)
     st = evaluate(db, cred)
     return {
@@ -393,6 +414,7 @@ def public_view(st: dict, cred: OfferCredential) -> dict:
 
 
 def qr_png(credential_id: str) -> bytes:
+    """QR code (PNG bytes) linking to the credential's public check page."""
     import qrcode
 
     url = f"{get_settings().backend_url.rstrip('/')}/api/v1/public/credentials/{credential_id}"
@@ -403,6 +425,7 @@ def qr_png(credential_id: str) -> bytes:
 
 
 def expire_due(db: Session) -> int:
+    """Mark active credentials past their expiry as expired; returns how many."""
     n = 0
     for c in db.execute(
         select(OfferCredential).where(

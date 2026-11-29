@@ -176,12 +176,26 @@ def test_tools_exposed_depend_on_role_and_unknown_tool_is_refused(client):
     p = Scripted([ChatTurn(text="ok")])
     set_provider(p)
     ask(client, h)
-    assert set(p.calls[0][2]) == {"get_my_offers", "explain_verification", "compare_offers"}
+    assert set(p.calls[0][2]) == {
+        "get_my_offers",
+        "explain_verification",
+        "compare_offers",
+        "get_offer_details",
+        "explain_clauses",
+        "estimate_in_hand",
+        "get_pending_actions",
+        "prepare_fraud_report",
+    }
     make_user("hr@example.com", Role.HR)
     p = Scripted([call("get_my_offers"), call("approve_offer", offer_id="x"), ChatTurn(text="ok")])
     set_provider(p)
     r = ask(client, auth(client, "hr@example.com")).json()
-    assert set(p.calls[0][2]) == {"explain_verification"}  # HR is never offered candidate tools
+    assert set(p.calls[0][2]) == {
+        "explain_verification",
+        "get_offer_details",
+        "get_verification_queue",
+        "get_offer_status",
+    }  # HR is never offered candidate tools
     errs = [
         json.loads(m["content"].replace("<untrusted_data>", "").replace("</untrusted_data>", ""))["error"]
         for m in _tool_msgs(p)

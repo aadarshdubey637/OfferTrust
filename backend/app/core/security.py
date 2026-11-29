@@ -22,12 +22,14 @@ _N, _R, _P = 2**14, 8, 1
 
 
 def hash_password(password: str) -> str:
+    """Hash a password with scrypt and a random salt."""
     salt = secrets.token_bytes(16)
     dk = hashlib.scrypt(password.encode(), salt=salt, n=_N, r=_R, p=_P, dklen=32)
     return f"scrypt${_N}${_R}${_P}${salt.hex()}${dk.hex()}"
 
 
 def verify_password(password: str, stored: str | None) -> bool:
+    """Constant-time check of a password against its stored hash."""
     if not stored:
         # constant-ish work to blunt user-enumeration timing
         hashlib.scrypt(b"x", salt=b"0" * 16, n=_N, r=_R, p=_P, dklen=32)
@@ -46,6 +48,7 @@ _jwks_client: PyJWKClient | None = None
 
 
 def create_access_token(user_id: uuid.UUID) -> tuple[str, int]:
+    """Issue a signed JWT carrying issuer, audience, expiry and the user id."""
     s = get_settings()
     now = utcnow()
     ttl = timedelta(minutes=s.access_token_ttl_minutes)
@@ -99,10 +102,12 @@ def verify_access_token(token: str) -> dict[str, Any]:
 
 # ---------- hashing / pseudonyms ----------
 def canonical_json(obj: Any) -> bytes:
+    """Deterministic JSON bytes (sorted keys, no whitespace) so signatures and hashes are reproducible."""
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str).encode()
 
 
 def sha256_hex(data: bytes | str) -> str:
+    """SHA-256 of the given bytes as a hex string."""
     return hashlib.sha256(data.encode() if isinstance(data, str) else data).hexdigest()
 
 

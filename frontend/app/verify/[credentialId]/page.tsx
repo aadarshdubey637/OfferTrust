@@ -24,7 +24,7 @@ export default function PublicVerifyPage({ params }: { params: Promise<{ credent
   });
   const notFound = error instanceof ApiError && error.status === 404;
   return (
-    <div className="app-backdrop min-h-screen">
+    <div className="bg-canvas min-h-screen">
       <header className="border-b border-white/60 bg-white/60 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <Link href="/">

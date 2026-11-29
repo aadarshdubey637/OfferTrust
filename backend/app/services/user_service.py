@@ -1,3 +1,5 @@
+"""Registration, login, profiles and admin role/status changes."""
+
 from __future__ import annotations
 
 import uuid
@@ -18,6 +20,7 @@ SELF_REGISTERABLE = {Role.CANDIDATE, Role.HR}  # privileged roles are never self
 
 
 def register(db: Session, email: str, password: str, full_name: str | None, role: Role) -> User:
+    """Create a user and profile; self-registration is limited to the candidate, HR and company-admin roles."""
     s = get_settings()
     if s.auth_provider != "local":
         raise Forbidden("Registration is handled by the external identity provider", code="REGISTRATION_DISABLED")
@@ -41,6 +44,7 @@ def register(db: Session, email: str, password: str, full_name: str | None, role
 
 
 def login(db: Session, email: str, password: str) -> tuple[str, int, User]:
+    """Check credentials (rate-limited, generic failure message) and return a token."""
     email = email.lower().strip()
     ratelimit.hit_named("login-email", email, "rl_login")
     user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
@@ -63,6 +67,7 @@ def login(db: Session, email: str, password: str) -> tuple[str, int, User]:
 
 
 def get_profile(db: Session, user: User) -> Profile:
+    """The user's profile."""
     p = db.get(Profile, user.id)
     if p is None:
         p = Profile(user_id=user.id)
@@ -72,6 +77,7 @@ def get_profile(db: Session, user: User) -> Profile:
 
 
 def update_profile(db: Session, user: User, data: dict) -> Profile:
+    """Update the user's own profile fields."""
     p = get_profile(db, user)
     for k, v in data.items():
         setattr(p, k, v)
@@ -89,6 +95,7 @@ def update_profile(db: Session, user: User, data: dict) -> Profile:
 
 # ---------- admin ----------
 def set_role(db: Session, admin: User, target_id: uuid.UUID, role: Role, reason: str) -> User:
+    """Super admin changes a user's role (audited)."""
     target = db.get(User, target_id)
     if target is None:
         raise NotFound("User not found")
@@ -109,6 +116,7 @@ def set_role(db: Session, admin: User, target_id: uuid.UUID, role: Role, reason:
 
 
 def set_status(db: Session, admin: User, target_id: uuid.UUID, status: UserStatus, reason: str) -> User:
+    """Super admin activates or suspends a user (audited)."""
     target = db.get(User, target_id)
     if target is None:
         raise NotFound("User not found")

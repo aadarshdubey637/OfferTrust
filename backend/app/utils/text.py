@@ -21,6 +21,7 @@ def normalize_text(text: str) -> str:
 
 
 def sha256_hex(data: bytes | str) -> str:
+    """SHA-256 of a string or bytes as hex."""
     if isinstance(data, str):
         data = data.encode("utf-8")
     return hashlib.sha256(data).hexdigest()
@@ -33,6 +34,7 @@ def _shingles(tokens: list[str], k: int = 3) -> list[str]:
 
 
 def simhash64(normalized: str) -> int:
+    """64-bit SimHash of normalised text (similar texts get nearby hashes)."""
     feats = _shingles(normalized.split())
     if not feats:
         return 0

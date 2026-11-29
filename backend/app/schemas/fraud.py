@@ -1,3 +1,5 @@
+"""Schemas for fraud reports, investigations, decisions, appeals, signals and flags."""
+
 from __future__ import annotations
 
 import uuid
@@ -19,6 +21,8 @@ from app.schemas.common import ORM
 
 
 class ReportCreate(BaseModel):
+    """API request body: report."""
+
     category: FraudCategory
     description: str = Field(min_length=20, max_length=4000)
     reported_organization_id: uuid.UUID | None = None
@@ -28,6 +32,8 @@ class ReportCreate(BaseModel):
 
 
 class ReportOut(ORM):
+    """API response: report."""
+
     id: uuid.UUID
     category: FraudCategory
     status: ReportStatus
@@ -40,12 +46,16 @@ class ReportOut(ORM):
 
 
 class EvidenceIn(BaseModel):
+    """API request body: evidence."""
+
     kind: str = Field(examples=["MESSAGE_TEXT"])
     description: str = Field(min_length=3, max_length=2000)
     content: str | None = Field(default=None, max_length=10000)
 
 
 class EvidenceOut(ORM):
+    """API response: evidence."""
+
     id: uuid.UUID
     report_id: uuid.UUID
     kind: str
@@ -57,21 +67,29 @@ class EvidenceOut(ORM):
 
 
 class ReportDetail(BaseModel):
+    """API schema: report detail."""
+
     report: ReportOut
     evidence: list[EvidenceOut]
 
 
 class Triage(BaseModel):
+    """API schema: triage."""
+
     status: ReportStatus
     note: str | None = Field(default=None, max_length=1000)
 
 
 class CaseOpen(BaseModel):
+    """API schema: case open."""
+
     report_id: uuid.UUID
     assignee_id: uuid.UUID | None = None
 
 
 class CaseOut(ORM):
+    """API response: case."""
+
     id: uuid.UUID
     case_number: str
     report_id: uuid.UUID
@@ -82,6 +100,8 @@ class CaseOut(ORM):
 
 
 class TimelineEventOut(ORM):
+    """API response: timeline event."""
+
     id: uuid.UUID
     actor_id: uuid.UUID | None
     event_type: str
@@ -90,11 +110,15 @@ class TimelineEventOut(ORM):
 
 
 class FlagTarget(BaseModel):
+    """API schema: flag target."""
+
     entity_type: Literal["USER", "ORGANIZATION"]
     entity_id: uuid.UUID
 
 
 class DecisionIn(BaseModel):
+    """API request body: decision."""
+
     flag_targets: list[FlagTarget] = Field(
         default_factory=list,
         max_length=10,
@@ -106,6 +130,8 @@ class DecisionIn(BaseModel):
 
 
 class DecisionOut(ORM):
+    """API response: decision."""
+
     id: uuid.UUID
     case_id: uuid.UUID
     decided_by: uuid.UUID
@@ -119,10 +145,14 @@ class DecisionOut(ORM):
 
 
 class AppealIn(BaseModel):
+    """API request body: appeal."""
+
     grounds: str = Field(min_length=20, max_length=3000)
 
 
 class AppealOut(ORM):
+    """API response: appeal."""
+
     id: uuid.UUID
     case_id: uuid.UUID
     decision_id: uuid.UUID
@@ -136,11 +166,15 @@ class AppealOut(ORM):
 
 
 class AppealDecision(BaseModel):
+    """API schema: appeal decision."""
+
     outcome: AppealStatus
     reason: str = Field(min_length=20, max_length=3000)
 
 
 class CaseDetail(BaseModel):
+    """API schema: case detail."""
+
     case: CaseOut
     report: ReportOut
     evidence: list[EvidenceOut]
@@ -150,10 +184,14 @@ class CaseDetail(BaseModel):
 
 
 class NoteIn(BaseModel):
+    """API request body: note."""
+
     note: str = Field(min_length=3, max_length=3000)
 
 
 class FlagOut(ORM):
+    """API response: flag."""
+
     id: uuid.UUID
     entity_type: str
     entity_ref: str
@@ -167,10 +205,14 @@ class FlagOut(ORM):
 
 
 class FlagRenew(BaseModel):
+    """API schema: flag renew."""
+
     reason: str = Field(min_length=20, max_length=2000)
 
 
 class SignalOut(ORM):
+    """API response: signal."""
+
     id: uuid.UUID
     signal_type: str
     subject_kind: str
@@ -184,4 +226,6 @@ class SignalOut(ORM):
 
 
 class SignalReview(BaseModel):
+    """API schema: signal review."""
+
     status: SignalStatus

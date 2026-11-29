@@ -1,3 +1,5 @@
+"""Notification and domain-challenge tables."""
+
 from __future__ import annotations
 
 import uuid
@@ -11,6 +13,8 @@ from app.utils.time import utcnow
 
 
 class Notification(Base):
+    """Database table: an in-app notification for one user."""
+
     __tablename__ = "notifications"
     id: Mapped[uuid.UUID] = uuid_pk()
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), index=True)
@@ -24,6 +28,8 @@ class Notification(Base):
 
 
 class DomainChallenge(Base):
+    """Database table: a DNS TXT challenge an organization must publish to prove it owns its domain."""
+
     __tablename__ = "domain_challenges"
     id: Mapped[uuid.UUID] = uuid_pk()
     organization_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("organizations.id"), index=True)

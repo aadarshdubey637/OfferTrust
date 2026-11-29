@@ -12,25 +12,35 @@ log = logging.getLogger(__name__)
 
 @dataclass
 class OCRPage:
+    """OCR result for one page."""
+
     page: int
     text: str
     confidence: float
 
 
 class OCRProvider(Protocol):
+    """Interface for OCR engines."""
+
     available: bool
 
-    def ocr_pdf(self, data: bytes, max_pages: int) -> list[OCRPage]: ...
+    def ocr_pdf(self, data: bytes, max_pages: int) -> list[OCRPage]:
+        """OCR the pages of a PDF within the deadline."""
 
 
 class NullOCR:
+    """OCR unavailable."""
+
     available = False
 
     def ocr_pdf(self, data: bytes, max_pages: int) -> list[OCRPage]:
+        """Returns no pages."""
         return []
 
 
 class TesseractOCR:
+    """OCR with a local Tesseract install."""
+
     def __init__(self):
         try:
             import pytesseract
@@ -43,6 +53,7 @@ class TesseractOCR:
             self.available = False
 
     def ocr_pdf(self, data: bytes, max_pages: int) -> list[OCRPage]:
+        """Render pages and run Tesseract on each."""
         if not self.available:
             return []
         import pymupdf
@@ -70,11 +81,13 @@ _default: OCRProvider | None = None
 
 
 def set_ocr(p: OCRProvider | None) -> None:
+    """Replace the OCR provider (used by tests)."""
     global _override
     _override = p
 
 
 def get_ocr() -> OCRProvider:
+    """The configured OCR provider."""
     global _default
     if _override is not None:
         return _override

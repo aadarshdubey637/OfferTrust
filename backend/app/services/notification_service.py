@@ -1,3 +1,5 @@
+"""In-app notifications."""
+
 from __future__ import annotations
 
 import uuid
@@ -34,6 +36,7 @@ def notify(
 
 
 def list_for_user(db: Session, user_id: uuid.UUID, unread_only: bool, limit: int, offset: int):
+    """The user's notifications, newest first."""
     q = select(Notification).where(Notification.user_id == user_id)
     if unread_only:
         q = q.where(Notification.is_read.is_(False))
@@ -43,6 +46,7 @@ def list_for_user(db: Session, user_id: uuid.UUID, unread_only: bool, limit: int
 
 
 def mark_read(db: Session, user_id: uuid.UUID, notification_id: uuid.UUID) -> Notification:
+    """Mark one of the user's notifications as read."""
     n = db.get(Notification, notification_id)
     if n is None or n.user_id != user_id:
         raise NotFound("Notification not found")

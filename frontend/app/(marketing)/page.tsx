@@ -1,16 +1,14 @@
 import { Hero } from "@/components/marketing/hero";
-import {
-  CtaSection,
-  FaqSection,
-  Footer,
-  HowSection,
-  Navbar,
-  PrincipleStrip,
-  PrivacySection,
-  ProblemSection,
-  RolesSection,
-  TransparencySection,
-} from "@/components/marketing/sections";
+import { CtaSection } from "@/components/marketing/cta-section";
+import { FaqSection } from "@/components/marketing/faq-section";
+import { Footer } from "@/components/marketing/footer";
+import { HowSection } from "@/components/marketing/how-section";
+import { Navbar } from "@/components/marketing/navbar";
+import { PrincipleStrip } from "@/components/marketing/principle-strip";
+import { PrivacySection } from "@/components/marketing/privacy-section";
+import { ProblemSection } from "@/components/marketing/problem-section";
+import { RolesSection } from "@/components/marketing/roles-section";
+import { TransparencySection } from "@/components/marketing/transparency-section";
 
 export default function Landing() {
   return (

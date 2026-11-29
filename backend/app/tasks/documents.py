@@ -14,6 +14,7 @@ log = logging.getLogger(__name__)
 
 
 def process_document_task(document_id: uuid.UUID) -> None:
+    """Background entry point that opens its own session and processes one document."""
     db = get_session_factory()()
     try:
         extraction_service.process_document(db, document_id)

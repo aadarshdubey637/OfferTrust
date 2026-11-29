@@ -400,6 +400,18 @@ export interface AdminDashboard {
   flags_due_for_review: number;
   generated_at: string;
 }
+export interface TransparencyTrends {
+  months: {
+    month: string;
+    offers_created: number;
+    verified: number;
+    issuer_issued: number;
+    candidate_submitted: number;
+  }[];
+  by_role: { role: string; verified_offers: number }[];
+  suppressed_groups_below: number;
+  generated_at: string;
+}
 export interface Transparency {
   offers_by_verification_status: Record<string, number>;
   offers_by_lifecycle_status: Record<string, number>;

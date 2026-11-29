@@ -1,3 +1,5 @@
+"""Organization registration, membership, DNS-challenge verification and admin decisions."""
+
 from __future__ import annotations
 
 import re
@@ -32,7 +34,7 @@ from app.models.enums import (
     OrgVerificationStatus,
     Role,
 )
-from app.repositories.common import paginate
+from app.repositories.common import get_or_404, paginate
 from app.services import audit_service, notification_service
 from app.utils.ids import new_domain_token
 from app.utils.text import normalize_text
@@ -42,6 +44,7 @@ _DOMAIN = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z
 
 
 def normalize_domain(value: str | None) -> str | None:
+    """Reduce a URL or domain to a bare lower-case host name."""
     if not value:
         return None
     v = value.strip().lower().removeprefix("https://").removeprefix("http://").split("/")[0].removeprefix("www.")
@@ -51,6 +54,7 @@ def normalize_domain(value: str | None) -> str | None:
 
 
 def create_organization(db: Session, user: User, data: dict) -> Organization:
+    """Register an organization; the creator becomes its admin."""
     if user.role not in (Role.HR, Role.COMPANY_ADMIN):
         raise Forbidden("Only HR / company users can register organizations", code="ROLE_FORBIDDEN")
     domain = normalize_domain(data.get("official_domain"))
@@ -84,6 +88,7 @@ def create_organization(db: Session, user: User, data: dict) -> Organization:
 
 
 def get_org_or_404(db: Session, org_id: uuid.UUID) -> Organization:
+    """Load an organization or raise NotFound."""
     org = db.get(Organization, org_id)
     if org is None:
         raise NotFound("Organization not found")
@@ -91,6 +96,7 @@ def get_org_or_404(db: Session, org_id: uuid.UUID) -> Organization:
 
 
 def list_organizations(db: Session, user: User, q: str | None, status: str | None, mine: bool, limit: int, offset: int):
+    """Organizations the user belongs to (all for admins)."""
     query = select(Organization)
     if mine:
         ids = select(OrganizationMember.organization_id).where(
@@ -110,6 +116,7 @@ def list_organizations(db: Session, user: User, q: str | None, status: str | Non
 def add_member(
     db: Session, actor: User, org_id: uuid.UUID, email: str, role: OrgMemberRole, permissions: list[str] | None
 ) -> OrganizationMember:
+    """Add or invite a member with a role and permissions."""
     require_member(db, org_id, actor, "MANAGE_MEMBERS")
     target = db.execute(select(User).where(User.email == email.lower().strip())).scalar_one_or_none()
     if target is None or target.role not in (Role.HR, Role.COMPANY_ADMIN):
@@ -153,6 +160,7 @@ def add_member(
 
 
 def list_members(db: Session, actor: User, org_id: uuid.UUID, limit: int, offset: int):
+    """Members of an organization visible to its managers."""
     require_member(db, org_id, actor)
     q = (
         select(OrganizationMember, User.email)
@@ -292,6 +300,7 @@ def submit_verification(
 
 
 def verification_history(db: Session, actor: User, org_id: uuid.UUID, admin: bool = False):
+    """Verification attempts and decisions for an organization."""
     if not admin:
         require_member(db, org_id, actor)
     org = get_org_or_404(db, org_id)
@@ -315,6 +324,7 @@ def admin_decide(
     explanation: str,
     evidence_references: list[str],
 ) -> Organization:
+    """Reviewer approves or rejects an organization's verification."""
     org = get_org_or_404(db, org_id)
     if status not in (
         OrgVerificationStatus.VERIFIED,
@@ -385,7 +395,7 @@ def _reevaluate_org_offers(db: Session, org: Organization) -> None:
 
     ids = db.execute(select(Offer.id).where(Offer.organization_id == org.id)).scalars().all()
     for oid in ids:
-        offer = db.get(Offer, oid)
+        offer = get_or_404(db, Offer, oid)
         verification_service.run_verification(db, offer, actor=None, reason="Organization verification changed")
     db.commit()
 
@@ -413,6 +423,7 @@ def expire_stale_verifications(db: Session) -> int:
 
 
 def public_view(org: Organization) -> dict:
+    """Public-safe organization projection."""
     return {
         "id": org.id,
         "display_name": org.display_name,
@@ -423,4 +434,5 @@ def public_view(org: Organization) -> dict:
 
 
 def membership_of(db: Session, org_id: uuid.UUID, user: User):
+    """The user's membership of the organization, or None."""
     return get_membership(db, org_id, user.id)

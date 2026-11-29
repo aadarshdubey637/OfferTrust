@@ -24,14 +24,16 @@ A verification network for recruitment offers: candidates upload offers, compani
 More in [docs/screenshots](docs/screenshots).
 
 ## What it does
-- **Candidates:** upload offer PDFs, review and correct extracted fields (originals are preserved), track status (offered, accepted, declined, withdrawn, joined), compare offers, and control exactly what HR can see (approve, narrow, revoke; revocation blocks access immediately).
+- **Candidates:** upload offer PDFs, review and correct extracted fields (originals are preserved), track status (offered, accepted, declined, withdrawn, joined), compare offers, and control exactly what HR can see (approve, narrow, revoke; revocation blocks access immediately), or grant access themselves to a named recruiter for chosen fields and a fixed duration. Each offer shows a one-glance trust summary (checks passed / need review / failed and what to look at first) and a printable verification report.
 - **Companies:** register and verify the organization (DNS challenge plus reviewer), issue signed offers, confirm or deny candidate-submitted letters, amend or withdraw with full history.
 - **HR:** verify a credential in seconds, ask for consent per offer or across all of a candidate's offers ("do they hold another offer?"), and see only the authorized claims.
 - **Verification engine:** 13 separate, explainable checks (issuer identity, issuer confirmation, document integrity, duplicates, consistency, document forensics, sender identity, flags and more) feed a fixed rule table. **AI never decides.** VERIFIED requires a verified issuer's confirmation.
 - **Credentials:** Ed25519-signed Verification Passports with QR, live revocation and expiry, and a public-safe check page.
 - **Fraud and accountability:** reports, evidence, investigations, human decisions, appeals reviewed by a different admin, and evidence-backed flags on users, organizations, offers and contacts (never public, with review dates).
 - **Transparency:** verified-offers directory by company and role, compensation comparison and k-anonymous benchmarks, coordinator and admin dashboards. Aggregates only; small groups are hidden.
-- **OfferBuddy assistant:** read-only, role-aware chat (Gemini, optional). It explains verification results, lists and compares offers, answers in Hindi and English, and falls back to templated answers without an AI key. It cannot change anything.
+- **Role dashboards:** candidate (verification progress ring, offers by status, trust timeline, quick actions), HR (request history, consent funnel, inline credential check in a drawer), company (lifecycle and verification charts, review drawer for candidate-submitted offers), admin (review workload, oldest pending items, open investigations, audit-chain status).
+- **Recruitment trends:** monthly offers created and verified, issuer-issued vs candidate-submitted, verified offers by role (k-anonymous).
+- **OfferBuddy assistant:** read-only, role-aware chat (Groq, Gemini, Grok or Anthropic; optional). It explains verification results, compares offers, explains probation/notice/bond clauses found in the letter, estimates in-hand pay with deterministic code, lists what needs attention and drafts (never submits) a fraud report; HR and admins get queue, case-summary and stats tools. Answers in Hindi and English, falls back to templated answers without an AI key, and cannot change anything. Details: [ASSISTANT.md](ASSISTANT.md).
 
 ## Architecture
 ```
@@ -60,10 +62,10 @@ Optional AI: copy `backend/.env.example` to `backend/.env` and set `AI_PROVIDER=
 
 ## Tests
 ```bash
-cd backend && python -m pytest tests -q          # 94 tests; set TEST_DATABASE_URL=postgresql+psycopg://... to run on PostgreSQL
-cd backend && ruff check app tests scripts && ruff format --check app tests scripts
+cd backend && python -m pytest tests -q          # 113 tests; set TEST_DATABASE_URL=postgresql+psycopg://... to run on PostgreSQL
+cd backend && ruff check app tests scripts && ruff format --check app tests scripts && python -m mypy app
 
-cd frontend && npm test                           # 34 unit/component tests (Vitest)
+cd frontend && npm test                           # 54 unit/component tests (Vitest)
 cd frontend && npm run typecheck && npm run lint && npm run build
 
 # real-browser checks (API + web running, demo data seeded; set CHROME_PATH if Chrome is not found)

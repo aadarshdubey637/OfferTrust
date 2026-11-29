@@ -51,6 +51,9 @@ export const useFlags = (q?: Q) => useQuery({ queryKey: ["flags", q], queryFn: (
 export const useSignals = (q?: Q) => useQuery({ queryKey: ["signals", q], queryFn: () => E.Admin.signals(q) });
 export const useDirectory = (q?: Q) =>
   useQuery({ queryKey: ["directory", q], queryFn: () => E.Analytics.directory(q), placeholderData: keepPreviousData });
+/** Monthly recruitment trends (aggregate only). Not retried: a 404 means the endpoint is unavailable. */
+export const useTrends = (months = 6) =>
+  useQuery({ queryKey: ["transparency", "trends", months], queryFn: () => E.Analytics.trends(months), retry: false });
 export const useTransparency = (coordinator = false) =>
   useQuery({
     queryKey: ["transparency", coordinator],

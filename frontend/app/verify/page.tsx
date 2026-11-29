@@ -12,7 +12,7 @@ export default function VerifyLookup() {
   const router = useRouter();
   const [id, setId] = useState("");
   return (
-    <div className="app-backdrop min-h-screen">
+    <div className="bg-canvas min-h-screen">
       <header className="border-b border-white/60 bg-white/60 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-3xl items-center px-5">
           <Link href="/">

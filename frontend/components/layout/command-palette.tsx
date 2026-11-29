@@ -1,5 +1,6 @@
 "use client";
 
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { CornerDownLeft, FileText, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -36,11 +37,7 @@ export function CommandPalette({ role, open, onClose }: { role: Role; open: bool
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const canSearchOffers = role === "CANDIDATE" || role === "COMPANY_ADMIN";
-  const [dq, setDq] = useState("");
-  useEffect(() => {
-    const t = setTimeout(() => setDq(q.trim()), 250);
-    return () => clearTimeout(t);
-  }, [q]);
+  const dq = useDebouncedValue(q.trim(), 250);
   const offers = useOffers(canSearchOffers && open && dq.length >= 2 ? { q: dq, limit: 5 } : undefined);
 
   useEffect(() => {

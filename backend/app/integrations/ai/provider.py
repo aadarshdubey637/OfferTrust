@@ -17,6 +17,14 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from app.core.config import get_settings
+from app.integrations.ai.wire import (
+    anthropic_messages,
+    gemini_contents,
+    gemini_tools,
+    openai_messages,
+    openai_tools,
+    parse_openai_arguments,
+)
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +53,7 @@ _PHONE = re.compile(r"\+?\d[\d\s().-]{8,}\d")
 
 
 def detect_prompt_injection(text: str) -> list[str]:
+    """Instruction-like phrases found in untrusted text (matches are used as a warning signal, never to decide)."""
     return sorted({m.group(0).lower()[:60] for m in _INJ.finditer(text)})
 
 
@@ -54,6 +63,8 @@ def redact(text: str) -> str:
 
 
 class AIField(BaseModel):
+    """One field the model extracted, with the verbatim evidence snippet it came from."""
+
     value: str = Field(max_length=500)
     evidence: str = Field(max_length=400)
     confidence: float = Field(ge=0, le=1)
@@ -61,10 +72,14 @@ class AIField(BaseModel):
 
 
 class AIExtraction(BaseModel):
+    """Validated model output for field extraction."""
+
     fields: dict[str, AIField] = {}
 
 
 class AIAdvisory(BaseModel):
+    """Validated model output for advisory consistency notes."""
+
     notes: list[str] = Field(default_factory=list, max_length=10)
 
 
@@ -92,6 +107,8 @@ ALLOWED_FIELDS = [
 
 @dataclass
 class ToolCall:
+    """A tool invocation requested by the model."""
+
     id: str
     name: str
     arguments: dict[str, Any]
@@ -106,27 +123,42 @@ class ChatTurn:
 
 
 class AIProvider(Protocol):
+    """What every AI backend must offer. All output is advisory."""
+
     name: str
 
-    def extract_fields(self, redacted_text: str) -> AIExtraction | None: ...
-    def advisory_notes(self, fields: dict[str, str]) -> AIAdvisory | None: ...
-    def summarize_investigation(self, items: list[str]) -> str | None: ...
-    def chat(self, system: str, messages: list[dict], tools: list[dict]) -> ChatTurn | None: ...
+    def extract_fields(self, redacted_text: str) -> AIExtraction | None:
+        """Extract offer fields from redacted document text."""
+
+    def advisory_notes(self, fields: dict[str, str]) -> AIAdvisory | None:
+        """Short consistency observations about extracted fields."""
+
+    def summarize_investigation(self, items: list[str]) -> str | None:
+        """Neutral summary of submitted evidence."""
+
+    def chat(self, system: str, messages: list[dict], tools: list[dict]) -> ChatTurn | None:
+        """One assistant turn: final text or tool calls to run."""
 
 
 class NullAIProvider:
+    """Used when AI is disabled: every call returns None and callers fall back to rules."""
+
     name = "none"
 
     def extract_fields(self, redacted_text: str) -> AIExtraction | None:
+        """AI disabled: no extraction."""
         return None
 
     def advisory_notes(self, fields: dict[str, str]) -> AIAdvisory | None:
+        """AI disabled: no notes."""
         return None
 
     def summarize_investigation(self, items: list[str]) -> str | None:
+        """AI disabled: no summary."""
         return None
 
     def chat(self, system: str, messages: list[dict], tools: list[dict]) -> ChatTurn | None:
+        """AI disabled: no reply (the assistant uses quick answers instead)."""
         return None
 
 
@@ -172,6 +204,7 @@ class AnthropicProvider:
             return None
 
     def extract_fields(self, redacted_text: str) -> AIExtraction | None:
+        """Extract fields via the Messages API; invalid output is discarded."""
         prompt = (
             f"Extract these fields if present: {ALLOWED_FIELDS}. "
             'Return {"fields": {"<name>": {"value": str, "evidence": verbatim snippet, "confidence": 0-1, "page": int|null}}}.\n'
@@ -184,6 +217,7 @@ class AnthropicProvider:
             return None
 
     def advisory_notes(self, fields: dict[str, str]) -> AIAdvisory | None:
+        """Advisory observations via the Messages API."""
         prompt = (
             "List up to 5 short factual consistency observations about these extracted offer fields "
             '(dates, names, amounts). Return {"notes": [str]}. Do not claim verification.\n'
@@ -197,29 +231,23 @@ class AnthropicProvider:
 
     def chat(self, system: str, messages: list[dict], tools: list[dict]) -> ChatTurn | None:
         """Neutral messages -> Anthropic Messages API (tool use). Returns None on any provider failure."""
-        wire: list[dict] = []
-        results: list[dict] = []
-        for m in messages:
-            if m["role"] == "tool":
-                results.append({"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": m["content"]})
-                continue
-            if results:
-                wire.append({"role": "user", "content": results})
-                results = []
-            if m["role"] == "assistant" and m.get("tool_calls"):
-                blocks: list[dict] = [{"type": "text", "text": m["content"]}] if m.get("content") else []
-                blocks += [
-                    {"type": "tool_use", "id": t["id"], "name": t["name"], "input": t["arguments"]}
-                    for t in m["tool_calls"]
-                ]
-                wire.append({"role": "assistant", "content": blocks})
-            else:
-                wire.append({"role": m["role"], "content": m["content"]})
-        if results:
-            wire.append({"role": "user", "content": results})
-        body: dict[str, Any] = {"model": self.model, "max_tokens": 900, "system": system, "messages": wire}
+        body: dict[str, Any] = {
+            "model": self.model,
+            "max_tokens": 900,
+            "system": system,
+            "messages": anthropic_messages(messages),
+        }
         if tools:
             body["tools"] = tools
+        blocks = self._post_messages(body)
+        if blocks is None:
+            return None
+        text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip() or None
+        calls = [ToolCall(b["id"], b["name"], b.get("input") or {}) for b in blocks if b.get("type") == "tool_use"]
+        return ChatTurn(text=text, tool_calls=calls)
+
+    def _post_messages(self, body: dict) -> list[dict] | None:
+        """POST to the Messages API; the response content blocks, or None on any failure."""
         try:
             r = httpx.post(
                 "https://api.anthropic.com/v1/messages",
@@ -232,15 +260,13 @@ class AnthropicProvider:
                 timeout=self.timeout,
             )
             r.raise_for_status()
-            blocks = r.json().get("content", [])
+            return r.json().get("content", [])
         except Exception as exc:
             log.warning("AI chat call failed: %s", type(exc).__name__)
             return None
-        text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip() or None
-        calls = [ToolCall(b["id"], b["name"], b.get("input") or {}) for b in blocks if b.get("type") == "tool_use"]
-        return ChatTurn(text=text, tool_calls=calls)
 
     def summarize_investigation(self, items: list[str]) -> str | None:
+        """Neutral evidence summary via the Messages API."""
         prompt = (
             "Summarise the submitted evidence neutrally in <=150 words. Do not decide guilt, fraud or "
             'outcome; list what is claimed and what is missing. Return {"summary": str}.\n'
@@ -251,23 +277,7 @@ class AnthropicProvider:
         return summary[:1200] if isinstance(summary, str) else None
 
 
-_GEMINI_SCHEMA_KEYS = {"type", "properties", "items", "required", "description", "enum"}
 GEMINI_DEFAULT_MODEL = "gemini-2.5-flash-lite"  # free-tier friendly; override with AI_MODEL
-
-
-def _gemini_schema(schema: dict) -> dict:
-    """Keep only the OpenAPI subset Gemini accepts (drops minItems/maxItems and similar)."""
-    out: dict[str, Any] = {}
-    for k, v in schema.items():
-        if k not in _GEMINI_SCHEMA_KEYS:
-            continue
-        if k == "properties":
-            out[k] = {name: _gemini_schema(sub) for name, sub in v.items()}
-        elif k == "items":
-            out[k] = _gemini_schema(v)
-        else:
-            out[k] = v
-    return out
 
 
 class GeminiProvider(AnthropicProvider):
@@ -313,41 +323,14 @@ class GeminiProvider(AnthropicProvider):
         return "".join(p.get("text", "") for p in parts) if parts else None
 
     def chat(self, system: str, messages: list[dict], tools: list[dict]) -> ChatTurn | None:
-        contents: list[dict] = []
-        responses: list[dict] = []
-        for m in messages:
-            if m["role"] == "tool":
-                responses.append(
-                    {"functionResponse": {"name": m.get("name", "tool"), "response": {"result": m["content"]}}}
-                )
-                continue
-            if responses:
-                contents.append({"role": "user", "parts": responses})
-                responses = []
-            if m["role"] == "assistant":
-                parts: list[dict] = [{"text": m["content"]}] if m.get("content") else []
-                parts += [
-                    {"functionCall": {"name": t["name"], "args": t["arguments"]}} for t in m.get("tool_calls", [])
-                ]
-                if parts:
-                    contents.append({"role": "model", "parts": parts})
-            else:
-                contents.append({"role": "user", "parts": [{"text": m["content"]}]})
-        if responses:
-            contents.append({"role": "user", "parts": responses})
+        """Neutral messages -> Gemini generateContent (function calling). None on provider failure."""
         body: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": system}]},
-            "contents": contents,
+            "contents": gemini_contents(messages),
             "generationConfig": {"maxOutputTokens": 900, "temperature": 0.3},
         }
         if tools:
-            decls = []
-            for t in tools:
-                d: dict[str, Any] = {"name": t["name"], "description": t["description"]}
-                if t["input_schema"].get("properties"):
-                    d["parameters"] = _gemini_schema(t["input_schema"])
-                decls.append(d)
-            body["tools"] = [{"functionDeclarations": decls}]
+            body["tools"] = gemini_tools(tools)
         data = self._post(body)
         if data is None:
             return None
@@ -355,17 +338,13 @@ class GeminiProvider(AnthropicProvider):
         if parts is None:  # Gemini sometimes returns an empty content block (finishReason STOP): retry once
             parts = self._parts(self._post(body))
         if parts is None:
-            if data.get("candidates"):
-                return ChatTurn(text=None, tool_calls=[])  # a genuine empty answer, not a provider failure
-            return None  # blocked or malformed
+            # a genuine empty answer is not a provider failure; blocked or malformed responses are
+            return ChatTurn(text=None, tool_calls=[]) if data.get("candidates") else None
         text = "".join(p.get("text", "") for p in parts).strip() or None
+        function_calls = [x["functionCall"] for x in parts if "functionCall" in x]
         calls = [
-            ToolCall(
-                f"call_{i}_{p['functionCall']['name']}",
-                p["functionCall"]["name"],
-                dict(p["functionCall"].get("args") or {}),
-            )
-            for i, p in enumerate(x for x in parts if "functionCall" in x)
+            ToolCall(f"call_{i}_{fc['name']}", fc["name"], dict(fc.get("args") or {}))
+            for i, fc in enumerate(function_calls)
         ]
         return ChatTurn(text=text, tool_calls=calls)
 
@@ -423,48 +402,21 @@ class GrokProvider(AnthropicProvider):
         return (msg or {}).get("content")
 
     def chat(self, system: str, messages: list[dict], tools: list[dict]) -> ChatTurn | None:
-        wire: list[dict] = [{"role": "system", "content": system}]
-        for m in messages:
-            if m["role"] == "tool":
-                wire.append({"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
-            elif m["role"] == "assistant" and m.get("tool_calls"):
-                wire.append(
-                    {
-                        "role": "assistant",
-                        "content": m.get("content") or None,
-                        "tool_calls": [
-                            {
-                                "id": t["id"],
-                                "type": "function",
-                                "function": {"name": t["name"], "arguments": json.dumps(t["arguments"])},
-                            }
-                            for t in m["tool_calls"]
-                        ],
-                    }
-                )
-            else:
-                wire.append({"role": m["role"], "content": m["content"]})
-        body: dict[str, Any] = {"messages": wire, "max_tokens": 900, "temperature": 0.3}
+        """Neutral messages -> OpenAI-style chat completion with tool calling. None on provider failure."""
+        body: dict[str, Any] = {"messages": openai_messages(system, messages), "max_tokens": 900, "temperature": 0.3}
         if tools:
-            body["tools"] = [
-                {
-                    "type": "function",
-                    "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]},
-                }
-                for t in tools
-            ]
+            body["tools"] = openai_tools(tools)
         msg = self._message(self._post(body))
         if msg is None:
             return None
-        calls: list[ToolCall] = []
-        for i, tc in enumerate(msg.get("tool_calls") or []):
-            try:
-                args = json.loads(tc["function"].get("arguments") or "{}")
-            except json.JSONDecodeError:
-                args = {}
-            calls.append(
-                ToolCall(tc.get("id") or f"call_{i}", tc["function"]["name"], args if isinstance(args, dict) else {})
+        calls = [
+            ToolCall(
+                tc.get("id") or f"call_{i}",
+                tc["function"]["name"],
+                parse_openai_arguments(tc["function"].get("arguments")),
             )
+            for i, tc in enumerate(msg.get("tool_calls") or [])
+        ]
         return ChatTurn(text=(msg.get("content") or "").strip() or None, tool_calls=calls)
 
 
@@ -483,26 +435,30 @@ _override: AIProvider | None = None
 
 
 def set_provider(p: AIProvider | None) -> None:
+    """Override the provider (used by tests)."""
     global _override
     _override = p
 
 
+_GROQ_MODEL_PREFIXES = ("llama", "mixtral", "gemma", "qwen", "openai/", "meta-llama/", "moonshotai/", "deepseek")
+
+
 def get_provider() -> AIProvider:
+    """The configured provider, or the no-op provider when AI is disabled or has no API key."""
     if _override is not None:
         return _override
     s = get_settings()
-    if s.ai_provider == "anthropic" and s.ai_provider_api_key:
-        return AnthropicProvider(s.ai_provider_api_key, s.ai_model, s.ai_timeout_seconds)
-    if s.ai_provider == "groq" and s.ai_provider_api_key:
-        known = ("llama", "mixtral", "gemma", "qwen", "openai/", "meta-llama/", "moonshotai/", "deepseek")
-        model = s.ai_model if s.ai_model.startswith(known) else GROQ_DEFAULT_MODEL
-        return GroqProvider(s.ai_provider_api_key, model, s.ai_timeout_seconds)
-    if s.ai_provider == "grok" and s.ai_provider_api_key:
-        model = s.ai_model if s.ai_model.startswith("grok") else GROK_DEFAULT_MODEL
-        return GrokProvider(s.ai_provider_api_key, model, s.ai_timeout_seconds)
-    if s.ai_provider == "gemini" and s.ai_provider_api_key:
-        model = (
-            GEMINI_DEFAULT_MODEL if s.ai_model.startswith("claude") else s.ai_model
-        )  # AI_MODEL still at the Claude default
-        return GeminiProvider(s.ai_provider_api_key, model, s.ai_timeout_seconds)
+    if not s.ai_provider_api_key:
+        return NullAIProvider()
+    key, timeout = s.ai_provider_api_key, s.ai_timeout_seconds
+    if s.ai_provider == "anthropic":
+        return AnthropicProvider(key, s.ai_model, timeout)
+    if s.ai_provider == "groq":
+        model = s.ai_model if s.ai_model.startswith(_GROQ_MODEL_PREFIXES) else GROQ_DEFAULT_MODEL
+        return GroqProvider(key, model, timeout)
+    if s.ai_provider == "grok":
+        return GrokProvider(key, s.ai_model if s.ai_model.startswith("grok") else GROK_DEFAULT_MODEL, timeout)
+    if s.ai_provider == "gemini":
+        # AI_MODEL may still hold the Claude default
+        return GeminiProvider(key, GEMINI_DEFAULT_MODEL if s.ai_model.startswith("claude") else s.ai_model, timeout)
     return NullAIProvider()

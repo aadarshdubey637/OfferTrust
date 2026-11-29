@@ -1,3 +1,5 @@
+"""Schemas for offers, documents, extraction, verification and compensation."""
+
 from __future__ import annotations
 
 import uuid
@@ -11,6 +13,8 @@ from app.schemas.common import ORM
 
 
 class CompensationIn(BaseModel):
+    """API request body: compensation."""
+
     currency: str | None = Field(default=None, min_length=3, max_length=3, examples=["INR"])
     annual_ctc: float | None = Field(default=None, ge=0, le=1e11)
     fixed_compensation: float | None = Field(default=None, ge=0, le=1e11)
@@ -22,6 +26,8 @@ class CompensationIn(BaseModel):
 
 
 class OfferCreate(BaseModel):
+    """API request body: offer."""
+
     job_title: str = Field(
         default="Pending extraction", min_length=2, max_length=200, examples=["Senior Software Engineer"]
     )
@@ -42,6 +48,8 @@ class OfferCreate(BaseModel):
 
 
 class OfferUpdate(BaseModel):
+    """API request body: offer."""
+
     job_title: str | None = Field(default=None, min_length=2, max_length=200)
     organization_id: uuid.UUID | None = None
     claimed_company_name: str | None = Field(default=None, max_length=300)
@@ -57,14 +65,20 @@ class OfferUpdate(BaseModel):
 
 
 class OfferAmend(OfferUpdate):
+    """API schema: offer amend."""
+
     reason: str = Field(min_length=5, max_length=500)
 
 
 class Reason(BaseModel):
+    """API schema: reason."""
+
     reason: str | None = Field(default=None, max_length=500)
 
 
 class OfferOut(BaseModel):
+    """API response: offer."""
+
     id: uuid.UUID
     offertrust_id: str
     candidate_id: uuid.UUID
@@ -94,6 +108,8 @@ class OfferOut(BaseModel):
 
 
 class ConfirmRequest(BaseModel):
+    """API request body: confirm."""
+
     result: Literal["CONFIRMED", "DENIED", "CANNOT_CONFIRM"]
     confirmed_fields: dict[str, Any] | None = Field(
         default=None, examples=[{"job_title": "Senior Software Engineer", "offer_reference": "ACME/HR/2026/0042"}]
@@ -103,6 +119,8 @@ class ConfirmRequest(BaseModel):
 
 
 class TimelineItem(BaseModel):
+    """API schema: timeline item."""
+
     kind: str
     event_type: str
     previous_state: str | None
@@ -115,6 +133,8 @@ class TimelineItem(BaseModel):
 
 
 class CheckOut(BaseModel):
+    """API response: check."""
+
     check_type: str
     result: str
     source: str
@@ -124,6 +144,8 @@ class CheckOut(BaseModel):
 
 
 class VerificationOut(BaseModel):
+    """API response: verification."""
+
     offer_id: uuid.UUID
     offertrust_id: str
     verification_status: VerificationStatus
@@ -135,6 +157,8 @@ class VerificationOut(BaseModel):
 
 
 class DocumentOut(ORM):
+    """API response: document."""
+
     id: uuid.UUID
     offer_id: uuid.UUID
     display_name: str | None
@@ -148,6 +172,8 @@ class DocumentOut(ORM):
 
 
 class ExtractedFieldOut(ORM):
+    """API response: extracted field."""
+
     id: uuid.UUID
     field_name: str
     value: str | None
@@ -163,17 +189,23 @@ class ExtractedFieldOut(ORM):
 
 
 class ExtractionOut(BaseModel):
+    """API response: extraction."""
+
     document: DocumentOut
     fields: list[ExtractedFieldOut]
     needs_confirmation: bool
 
 
 class FieldDecision(BaseModel):
+    """API schema: field decision."""
+
     field_name: str = Field(max_length=60)
     action: Literal["CONFIRM", "CORRECT", "REJECT"]
     value: str | None = Field(default=None, max_length=500)
 
 
 class ConfirmExtractionRequest(BaseModel):
+    """API request body: confirm extraction."""
+
     decisions: list[FieldDecision] = Field(default_factory=list, max_length=40)
     confirm_all_remaining: bool = False

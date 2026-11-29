@@ -1,3 +1,5 @@
+"""SQLAlchemy engine and session management."""
+
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -37,6 +39,7 @@ def _make_engine(url: str) -> Engine:
 
 
 def get_engine() -> Engine:
+    """The shared SQLAlchemy engine, created on first use."""
     global _engine, _SessionFactory
     if _engine is None:
         _engine = _make_engine(get_settings().database_url)
@@ -45,12 +48,14 @@ def get_engine() -> Engine:
 
 
 def get_session_factory() -> sessionmaker[Session]:
+    """The shared session factory bound to the engine."""
     get_engine()
     assert _SessionFactory is not None
     return _SessionFactory
 
 
 def reset_engine() -> None:
+    """Dispose the engine and session factory (used by tests)."""
     global _engine, _SessionFactory
     if _engine is not None:
         _engine.dispose()

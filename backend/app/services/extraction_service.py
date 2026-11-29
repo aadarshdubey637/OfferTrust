@@ -22,6 +22,7 @@ from app.integrations.ai.provider import detect_prompt_injection, get_provider, 
 from app.integrations.ocr.ocr import get_ocr
 from app.models import ExtractedOfferField, Offer, OfferCompensation, OfferDocument, Organization, User
 from app.models.enums import ConfirmationState, DocumentStatus, FieldValidationState, OfferSource
+from app.repositories.common import get_or_404
 from app.services import audit_service, document_service, offer_service
 from app.utils.text import normalize_text
 from app.utils.time import utcnow
@@ -67,6 +68,8 @@ _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 @dataclass
 class Candidate:
+    """A field value found by a rule or the AI, with its evidence location and confidence."""
+
     value: str
     confidence: float
     page: int
@@ -141,6 +144,7 @@ RULES: dict[str, list[tuple[re.Pattern, float]]] = {
 
 
 def parse_date(raw: str) -> date | None:
+    """Parse the date formats seen on offer letters; None if unrecognised."""
     raw = raw.strip().rstrip(".")
     for fmt in _DATE_FORMATS:
         try:
@@ -151,6 +155,7 @@ def parse_date(raw: str) -> date | None:
 
 
 def parse_amount(raw: str) -> float | None:
+    """Parse an amount such as '12,00,000' or '12.5 LPA' into a number."""
     m = re.search(_AMT, raw)
     try:
         return float(m.group(0).replace(",", "")) if m else None
@@ -159,6 +164,7 @@ def parse_amount(raw: str) -> float | None:
 
 
 def detect_currency(text: str) -> str | None:
+    """Guess the currency from symbols and codes in the text."""
     table = {
         "INR": "INR",
         "RS": "INR",
@@ -181,6 +187,8 @@ def detect_currency(text: str) -> str | None:
 # ---------- text ----------
 @dataclass
 class PageText:
+    """Text of one page and how it was obtained (embedded or OCR)."""
+
     page: int
     text: str
     source: str  # TEXT_LAYER | OCR
@@ -188,6 +196,7 @@ class PageText:
 
 
 def extract_pages(data: bytes, deadline: float) -> list[PageText]:
+    """Per-page text from a PDF, falling back to OCR for pages with no text."""
     s = get_settings()
     pages: list[PageText] = []
     with pymupdf.open(stream=data, filetype="pdf") as doc:
@@ -206,6 +215,7 @@ def extract_pages(data: bytes, deadline: float) -> list[PageText]:
 
 # ---------- field extraction ----------
 def rule_extract(pages: list[PageText]) -> dict[str, Candidate]:
+    """Deterministic extraction of offer fields with evidence snippets."""
     found: dict[str, Candidate] = {}
     for name, rules in RULES.items():
         for pattern, conf in rules:
@@ -243,7 +253,42 @@ def rule_extract(pages: list[PageText]) -> dict[str, Candidate]:
     cur = detect_currency(" ".join(c.snippet for k, c in found.items() if k in NUM_FIELDS) or full)
     if cur:
         found["currency"] = Candidate(cur, 0.8, 1, 0, 0, "currency symbol/code near compensation")
+    clauses = collect_clause_terms(pages)
+    if clauses:
+        found["offer_terms"] = clauses
     return found
+
+
+_CLAUSE_SENTENCE = re.compile(
+    r"[^.\n]*\b(?:probation|notice period|service bond|bond|minimum service|liquidated damages|penalty"
+    r"|non[- ]?compete|restrictive covenant)\b[^.\n]*\.?",
+    re.I,
+)
+_MAX_CLAUSES = 6
+
+
+def collect_clause_terms(pages: list[PageText]) -> Candidate | None:
+    """Gather every probation, notice, bond, penalty or non-compete sentence into one ``offer_terms`` value.
+
+    The labelled rule only keeps the first "Probation:" line; letters usually state these terms as
+    prose spread over the page, so the assistant's clause explainer needs all of them. Text is copied
+    verbatim (never paraphrased) and capped at six sentences.
+    """
+    hits: list[str] = []
+    first: tuple[PageText, re.Match[str]] | None = None
+    for p in pages:
+        for m in _CLAUSE_SENTENCE.finditer(p.text):
+            sentence = " ".join(m.group(0).split())
+            if len(sentence) >= 8 and sentence not in hits:
+                hits.append(sentence)
+                first = first or (p, m)
+    if first is None:
+        return None
+    hits = hits[:_MAX_CLAUSES]
+    page, match = first
+    conf = 0.8 * (page.confidence if page.source == "OCR" else 1.0)
+    source = "OCR" if page.source == "OCR" else "RULE"
+    return Candidate(" ".join(hits), round(conf, 3), page.page, match.start(), match.end(), hits[0][:300], source)
 
 
 def _validate(name: str, value: str, conf: float) -> FieldValidationState:
@@ -266,87 +311,108 @@ def _normalize_value(name: str, value: str) -> str:
     return value
 
 
-def process_document(db: Session, doc_id: uuid.UUID) -> OfferDocument | None:
-    """Idempotent pipeline step. Only a STORED (or FAILED, retry) document is processed."""
+def _forensics(data: bytes, max_pages: int) -> dict:
+    """Forensic signals for the PDF; best-effort, so a failure never fails processing."""
+    from app.services import forensics_service
+
+    try:
+        return forensics_service.analyze_pdf(data, max_pages)
+    except Exception:
+        return {"version": forensics_service.VERSION, "signals": [], "error": True}
+
+
+def _store_fields(db: Session, doc: OfferDocument, found: dict[str, Candidate]) -> None:
+    """Persist the extracted candidates as PENDING fields awaiting the candidate's confirmation."""
+    for name, c in found.items():
+        val = _normalize_value(name, c.value)
+        db.add(
+            ExtractedOfferField(
+                document_id=doc.id,
+                offer_id=doc.offer_id,
+                field_name=name,
+                value=val,
+                confidence=c.confidence,
+                source=c.source,
+                source_page=c.page,
+                evidence_ref=f"p{c.page}:{c.start}-{c.end}",
+                evidence_text=c.snippet[:300],
+                validation_state=_validate(name, val, c.confidence),
+                confirmation_state=ConfirmationState.PENDING,
+            )
+        )
+
+
+def _extract_and_store(db: Session, doc: OfferDocument, pages: list, text: str, analysis: dict) -> None:
+    """Rule extraction (plus guarded AI help) for a readable document; sets the resulting document status."""
+    hits = detect_prompt_injection(text)
+    analysis["injection_hits"] = hits
+    found = rule_extract(pages)
+    if not hits:  # never feed an apparently hostile document to the model
+        found = _merge_ai(found, text, analysis)
+    _store_fields(db, doc, found)
+    if not hits:
+        analysis["ai_notes"] = _ai_notes(found)
+    doc.analysis = analysis
+    document_service.set_doc_status(doc, DocumentStatus.AWAITING_CONFIRMATION)
+
+
+def _run_pipeline(db: Session, doc: OfferDocument) -> None:
+    """Read the stored PDF, run forensics, fingerprint it and extract fields."""
     from app.core.storage import get_storage
-    from app.services import duplicate_service, verification_service
+    from app.services import duplicate_service
 
     s = get_settings()
+    deadline = time.monotonic() + s.processing_timeout_seconds
+    data = get_storage().get(doc.storage_object_id)
+    pages = extract_pages(data, deadline)
+    text = "\n".join(p.text for p in pages)
+    usable = len(text.strip()) >= 30
+    analysis: dict = {"text_chars": len(text.strip()), "injection_hits": [], "ai_used": False}
+    doc.text_source = pages[0].source if pages and usable else "NONE"
+    if any(p.source == "OCR" for p in pages):
+        analysis["ocr_confidence"] = round(sum(p.confidence for p in pages) / len(pages), 3)
+    analysis["forensics"] = _forensics(data, s.max_pdf_pages)
+    duplicate_service.create_fingerprint(db, doc, normalize_text(text) if usable else "")
+    db.query(ExtractedOfferField).filter(ExtractedOfferField.document_id == doc.id).delete()
+    if usable:
+        _extract_and_store(db, doc, pages, text, analysis)
+        return
+    analysis["reason"] = "NO_TEXT_AND_OCR_UNAVAILABLE" if not get_ocr().available else "NO_TEXT"
+    doc.analysis = analysis
+    document_service.set_doc_status(doc, DocumentStatus.NEEDS_REVIEW, "No readable text could be extracted")
+
+
+def _record_failure(db: Session, doc_id: uuid.UUID, reason: str) -> None:
+    db.rollback()
+    document_service.set_doc_status(get_or_404(db, OfferDocument, doc_id), DocumentStatus.FAILED, reason)
+    db.commit()
+
+
+def process_document(db: Session, doc_id: uuid.UUID) -> OfferDocument | None:
+    """Idempotent pipeline step. Only a STORED (or FAILED, retry) document is processed."""
+    from app.services import fraud_signals, verification_service
+
     doc = db.get(OfferDocument, doc_id)
     if doc is None:
         return None
     if doc.processing_status not in (DocumentStatus.STORED, DocumentStatus.FAILED):
         return doc  # already processed / in progress: do not repeat work
-    if doc.processing_status == DocumentStatus.FAILED and doc.processing_attempts >= s.processing_max_attempts:
+    max_attempts = get_settings().processing_max_attempts
+    if doc.processing_status == DocumentStatus.FAILED and doc.processing_attempts >= max_attempts:
         return doc
-    offer = db.get(Offer, doc.offer_id)
     doc.processing_attempts += 1
     document_service.set_doc_status(doc, DocumentStatus.PROCESSING)
     db.commit()
-    verification_service.mark_processing(db, offer)
+    verification_service.mark_processing(db, get_or_404(db, Offer, doc.offer_id))
     db.commit()
-    deadline = time.monotonic() + s.processing_timeout_seconds
     try:
-        data = get_storage().get(doc.storage_object_id)
-        pages = extract_pages(data, deadline)
-        text = "\n".join(p.text for p in pages)
-        usable = len(text.strip()) >= 30
-        analysis: dict = {"text_chars": len(text.strip()), "injection_hits": [], "ai_used": False}
-        doc.text_source = pages[0].source if pages and usable else "NONE"
-        if any(p.source == "OCR" for p in pages):
-            analysis["ocr_confidence"] = round(sum(p.confidence for p in pages) / len(pages), 3)
-        from app.services import forensics_service
-
-        try:
-            analysis["forensics"] = forensics_service.analyze_pdf(data, s.max_pdf_pages)
-        except Exception:  # forensic analysis is best-effort and must never fail processing
-            analysis["forensics"] = {"version": forensics_service.VERSION, "signals": [], "error": True}
-        duplicate_service.create_fingerprint(db, doc, normalize_text(text) if usable else "")
-        db.query(ExtractedOfferField).filter(ExtractedOfferField.document_id == doc.id).delete()
-        if not usable:
-            analysis["reason"] = "NO_TEXT_AND_OCR_UNAVAILABLE" if not get_ocr().available else "NO_TEXT"
-            doc.analysis = analysis
-            document_service.set_doc_status(doc, DocumentStatus.NEEDS_REVIEW, "No readable text could be extracted")
-        else:
-            hits = detect_prompt_injection(text)
-            analysis["injection_hits"] = hits
-            found = rule_extract(pages)
-            if not hits:  # never feed an apparently hostile document to the model
-                found = _merge_ai(found, text, analysis)
-            for name, c in found.items():
-                val = _normalize_value(name, c.value)
-                db.add(
-                    ExtractedOfferField(
-                        document_id=doc.id,
-                        offer_id=doc.offer_id,
-                        field_name=name,
-                        value=val,
-                        confidence=c.confidence,
-                        source=c.source,
-                        source_page=c.page,
-                        evidence_ref=f"p{c.page}:{c.start}-{c.end}",
-                        evidence_text=c.snippet[:300],
-                        validation_state=_validate(name, val, c.confidence),
-                        confirmation_state=ConfirmationState.PENDING,
-                    )
-                )
-            if not hits:
-                analysis["ai_notes"] = _ai_notes(found)
-            doc.analysis = analysis
-            document_service.set_doc_status(doc, DocumentStatus.AWAITING_CONFIRMATION)
+        _run_pipeline(db, doc)
         db.commit()
     except TimeoutError:
-        db.rollback()
-        doc = db.get(OfferDocument, doc_id)
-        document_service.set_doc_status(doc, DocumentStatus.FAILED, "Processing timed out")
-        db.commit()
+        _record_failure(db, doc_id, "Processing timed out")
     except Exception as exc:  # unexpected – record only the exception class, never document content
-        db.rollback()
-        doc = db.get(OfferDocument, doc_id)
-        document_service.set_doc_status(doc, DocumentStatus.FAILED, f"Processing error: {type(exc).__name__}")
-        db.commit()
-    doc = db.get(OfferDocument, doc_id)
-    offer = db.get(Offer, doc.offer_id)
+        _record_failure(db, doc_id, f"Processing error: {type(exc).__name__}")
+    doc = get_or_404(db, OfferDocument, doc_id)
     audit_service.record(
         db,
         "DOCUMENT_PROCESSED",
@@ -355,10 +421,9 @@ def process_document(db: Session, doc_id: uuid.UUID) -> OfferDocument | None:
         resource_id=doc.id,
         metadata={"status": doc.processing_status.value, "attempt": doc.processing_attempts},
     )
+    offer = get_or_404(db, Offer, doc.offer_id)
     verification_service.run_verification(db, offer, actor=None, reason="Document processed")
-    from app.services import fraud_service
-
-    fraud_service.aggregate_signals(db)  # refresh privacy-safe duplicate-reuse leads for reviewers
+    fraud_signals.aggregate_signals(db)  # refresh privacy-safe duplicate-reuse leads for reviewers
     db.commit()
     return doc
 
@@ -416,14 +481,53 @@ _FIELD_TO_COMP = {
 
 
 def effective_value(f: ExtractedOfferField) -> str | None:
+    """The value a field currently stands at: the candidate's correction, else the extracted value."""
     if f.confirmation_state == ConfirmationState.REJECTED:
         return None
     return f.candidate_value if f.candidate_value is not None else f.value
 
 
+def _field_for_decision(db: Session, doc: OfferDocument, offer: Offer, fields: dict, d: dict) -> ExtractedOfferField:
+    """The field a decision targets; a CORRECT may introduce a field the extractor missed."""
+    f = fields.get(d["field_name"])
+    if f is None and d["action"] == "CORRECT":
+        f = ExtractedOfferField(
+            document_id=doc.id,
+            offer_id=offer.id,
+            field_name=d["field_name"],
+            value=None,
+            confidence=0.0,
+            source="CANDIDATE",
+            validation_state=FieldValidationState.NEEDS_CONFIRMATION,
+        )
+        db.add(f)
+        fields[d["field_name"]] = f
+    if f is None:
+        raise ValidationFailed(f"Unknown field {d['field_name']}", code="UNKNOWN_FIELD")
+    return f
+
+
+def _apply_decision(f: ExtractedOfferField, d: dict) -> None:
+    """Apply CONFIRM / REJECT / CORRECT to a field. The original extracted value is always preserved."""
+    if d["action"] == "CONFIRM":
+        f.confirmation_state = ConfirmationState.CONFIRMED
+        return
+    if d["action"] == "REJECT":
+        f.confirmation_state = ConfirmationState.REJECTED
+        return
+    new = (d.get("value") or "").strip()
+    if not new:
+        raise ValidationFailed("CORRECT requires a value", code="VALUE_REQUIRED")
+    if d["field_name"] in DATE_FIELDS and parse_date(new) is None and not re.match(r"^\d{4}-\d{2}-\d{2}$", new):
+        raise ValidationFailed(f"{d['field_name']} must be a valid date", code="INVALID_DATE")
+    f.candidate_value = _normalize_value(d["field_name"], new)
+    f.confirmation_state = ConfirmationState.CORRECTED
+
+
 def confirm_extraction(
     db: Session, user: User, doc_id: uuid.UUID, decisions: list[dict], confirm_all: bool
 ) -> OfferDocument:
+    """Apply the candidate's field decisions, write confirmed values to the offer and re-run verification."""
     from app.services import verification_service
 
     doc, offer = document_service.get_document_for_user(db, user, doc_id, owner_only=True)
@@ -441,33 +545,8 @@ def confirm_extraction(
     }
     now = utcnow()
     for d in decisions:
-        f = fields.get(d["field_name"])
-        if f is None and d["action"] == "CORRECT":  # candidate supplies a field the extractor missed
-            f = ExtractedOfferField(
-                document_id=doc.id,
-                offer_id=offer.id,
-                field_name=d["field_name"],
-                value=None,
-                confidence=0.0,
-                source="CANDIDATE",
-                validation_state=FieldValidationState.NEEDS_CONFIRMATION,
-            )
-            db.add(f)
-            fields[d["field_name"]] = f
-        if f is None:
-            raise ValidationFailed(f"Unknown field {d['field_name']}", code="UNKNOWN_FIELD")
-        if d["action"] == "CONFIRM":
-            f.confirmation_state = ConfirmationState.CONFIRMED
-        elif d["action"] == "REJECT":
-            f.confirmation_state = ConfirmationState.REJECTED
-        else:
-            new = (d.get("value") or "").strip()
-            if not new:
-                raise ValidationFailed("CORRECT requires a value", code="VALUE_REQUIRED")
-            if d["field_name"] in DATE_FIELDS and parse_date(new) is None and not re.match(r"^\d{4}-\d{2}-\d{2}$", new):
-                raise ValidationFailed(f"{d['field_name']} must be a valid date", code="INVALID_DATE")
-            f.candidate_value = _normalize_value(d["field_name"], new)  # original f.value is preserved
-            f.confirmation_state = ConfirmationState.CORRECTED
+        f = _field_for_decision(db, doc, offer, fields, d)
+        _apply_decision(f, d)
         f.confirmed_at = now
     if confirm_all:
         for f in fields.values():
@@ -492,24 +571,26 @@ def confirm_extraction(
     return doc
 
 
+def _apply_offer_field(offer: Offer, name: str, val: str) -> bool:
+    """Copy a confirmed plain field onto the offer; True when the offer changed."""
+    attr = _FIELD_TO_OFFER[name]
+    new: object = parse_date(val) if name in DATE_FIELDS else val
+    if new is None or getattr(offer, attr) == new:
+        return False
+    setattr(offer, attr, new)
+    return True
+
+
 def _apply_to_offer(db: Session, offer: Offer, fields: dict[str, ExtractedOfferField]) -> None:
+    """Write every confirmed/corrected field to the offer and its compensation, versioning the offer on change."""
     changed = False
     comp = db.get(OfferCompensation, offer.id)
     for name, f in fields.items():
-        if f.confirmation_state not in (ConfirmationState.CONFIRMED, ConfirmationState.CORRECTED):
-            continue
         val = effective_value(f)
-        if val is None:
+        if val is None or f.confirmation_state not in (ConfirmationState.CONFIRMED, ConfirmationState.CORRECTED):
             continue
         if name in _FIELD_TO_OFFER:
-            attr = _FIELD_TO_OFFER[name]
-            if name in DATE_FIELDS:
-                new: object = parse_date(val)
-            else:
-                new = val
-            if new is not None and getattr(offer, attr) != new:
-                setattr(offer, attr, new)
-                changed = True
+            changed |= _apply_offer_field(offer, name, val)
         elif name in _FIELD_TO_COMP:
             amt = parse_amount(val)
             if amt is None:

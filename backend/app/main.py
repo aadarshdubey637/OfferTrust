@@ -1,3 +1,5 @@
+"""FastAPI application factory: middleware, error handlers, routers and health endpoints."""
+
 from __future__ import annotations
 
 import logging
@@ -38,6 +40,7 @@ def _err(status: int, code: str, message: str, details=None) -> JSONResponse:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Startup and shutdown hooks (logging, signing-key and configuration checks)."""
     s = get_settings()
     configure_logging()
     s.validate_for_runtime()
@@ -47,6 +50,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
+    """Build the FastAPI app with middleware, error handlers, routers and health endpoints."""
     s = get_settings()
     docs = "/docs" if s.docs_enabled else None
     app = FastAPI(

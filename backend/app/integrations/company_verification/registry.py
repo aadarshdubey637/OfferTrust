@@ -21,25 +21,34 @@ _TTL = 3600
 
 
 class RegistryProvider(Protocol):
+    """Optional company-registry lookup used as an extra signal."""
+
     configured: bool
 
-    def lookup(self, registration_id: str) -> dict | None: ...  # None = lookup unavailable
+    def lookup(self, registration_id: str) -> dict | None:
+        """Registry record for a registration number, or None when the registry is unreachable."""
 
 
 class NullRegistry:
+    """Registry not configured."""
+
     configured = False
 
     def lookup(self, registration_id: str) -> dict | None:
+        """Always None: no registry configured."""
         return None
 
 
 class HttpRegistry:
+    """Registry reached over HTTP."""
+
     configured = True
 
     def __init__(self, url: str, key: str | None):
         self.url, self.key = url, key
 
     def lookup(self, registration_id: str) -> dict | None:
+        """Query the registry; any failure yields None."""
         hit = _cache.get(registration_id)
         if hit and time.monotonic() - hit[0] < _TTL:
             return hit[1]
@@ -64,11 +73,13 @@ _override: RegistryProvider | None = None
 
 
 def set_registry(p: RegistryProvider | None) -> None:
+    """Replace the registry (used by tests)."""
     global _override
     _override = p
 
 
 def get_registry() -> RegistryProvider:
+    """The configured registry provider."""
     if _override is not None:
         return _override
     s = get_settings()

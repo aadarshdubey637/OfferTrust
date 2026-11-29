@@ -1,3 +1,5 @@
+"""Application settings loaded from the environment, with production safety checks."""
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -10,6 +12,8 @@ DEV_SECRET = "dev-only-insecure-secret-key-change-me-0123456789"
 
 
 class Settings(BaseSettings):
+    """Environment-driven settings. Unsafe production configuration is rejected at startup."""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
 
     environment: Literal["development", "test", "staging", "production"] = "development"
@@ -110,14 +114,17 @@ class Settings(BaseSettings):
 
     @property
     def docs_enabled(self) -> bool:
+        """Whether the interactive API docs are served."""
         return self.enable_docs if self.enable_docs is not None else not self.is_production
 
     @property
     def is_production(self) -> bool:
+        """True when running with ENVIRONMENT=production."""
         return self.environment == "production"
 
     @property
     def cors_origins(self) -> list[str]:
+        """Allowed browser origins, parsed from the comma-separated setting."""
         return [o.strip() for o in self.frontend_origin.split(",") if o.strip()]
 
     def validate_for_runtime(self) -> None:
@@ -138,8 +145,10 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    """The cached settings instance."""
     return Settings()
 
 
 def reset_settings_cache() -> None:
+    """Drop the cached settings (used by tests after changing the environment)."""
     get_settings.cache_clear()

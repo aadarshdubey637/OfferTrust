@@ -1,3 +1,5 @@
+"""User account and candidate profile tables."""
+
 from __future__ import annotations
 
 import uuid
@@ -11,6 +13,8 @@ from app.models.enums import Role, UserStatus
 
 
 class User(Base, TimestampMixin):
+    """Database table: user."""
+
     __tablename__ = "users"
     id: Mapped[uuid.UUID] = uuid_pk()
     auth_subject: Mapped[str] = mapped_column(String(255), unique=True, index=True)
@@ -22,6 +26,8 @@ class User(Base, TimestampMixin):
 
 
 class Profile(Base, TimestampMixin):
+    """Database table: profile."""
+
     __tablename__ = "profiles"
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     full_name: Mapped[str | None] = mapped_column(String(200))

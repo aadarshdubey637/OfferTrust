@@ -26,16 +26,10 @@ export function AuthLayout({
 }) {
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <div className="aurora-dark relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex">
+      <div className="bg-navy relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex">
         <SceneBackdrop className="opacity-90" />
-        <div
-          className="animate-drift absolute -left-20 top-1/4 h-72 w-72 rounded-full bg-brand/35 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="animate-drift absolute -right-10 bottom-10 h-72 w-72 rounded-full bg-ok/25 blur-3xl [animation-delay:-7s]"
-          aria-hidden="true"
-        />
+        <div className="absolute -left-20 top-1/4 h-72 w-72 rounded-full bg-brand/35 blur-3xl" aria-hidden="true" />
+        <div className="absolute -right-10 bottom-10 h-72 w-72 rounded-full bg-ok/25 blur-3xl" aria-hidden="true" />
         <OrbitRings className="absolute -right-40 top-1/2 h-[620px] w-[620px] -translate-y-1/2 opacity-60" />
         <Link href="/" aria-label="OfferTrust home" className="relative">
           <Logo dark size={36} />
@@ -44,7 +38,7 @@ export function AuthLayout({
           <motion.div
             animate={{ y: [0, -10, 0] }}
             transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-            className="glass-dark mb-8 inline-block rounded-3xl p-4"
+            className="border border-white/10 bg-navy-2 mb-8 inline-block rounded-3xl p-4"
           >
             <DocumentShield className="h-28 w-24" />
           </motion.div>
@@ -65,7 +59,7 @@ export function AuthLayout({
                 initial={{ opacity: 0, x: -14 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.15 + i * 0.1 }}
-                className="glass-dark flex gap-3 rounded-2xl p-3.5"
+                className="border border-white/10 bg-navy-2 flex gap-3 rounded-2xl p-3.5"
               >
                 <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand/80">
                   <Icon className="h-4 w-4" />
@@ -82,12 +76,12 @@ export function AuthLayout({
           © OfferTrust · Informational verification, not a legal certification.
         </p>
       </div>
-      <div className="app-backdrop relative flex items-center justify-center px-5 py-12">
+      <div className="bg-canvas relative flex items-center justify-center px-5 py-12">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45 }}
-          className="glass-strong w-full max-w-[440px] rounded-3xl p-8"
+          className="border border-line bg-white w-full max-w-[440px] rounded-3xl p-8"
         >
           <Link href="/" className="mb-6 inline-block lg:hidden">
             <Logo />

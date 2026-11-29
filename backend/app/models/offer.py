@@ -1,3 +1,5 @@
+"""Offer, version, document, extraction, fingerprint, verification-check and issuer-confirmation tables."""
+
 from __future__ import annotations
 
 import uuid
@@ -34,6 +36,8 @@ from app.utils.time import utcnow
 
 
 class Offer(Base, TimestampMixin):
+    """Database table: offer."""
+
     __tablename__ = "offers"
     id: Mapped[uuid.UUID] = uuid_pk()
     offertrust_id: Mapped[str] = mapped_column(String(32), unique=True, index=True)
@@ -80,6 +84,8 @@ class OfferCompensation(Base):
 
 
 class OfferVersion(Base):
+    """Database table: offer version."""
+
     __tablename__ = "offer_versions"
     __table_args__ = (UniqueConstraint("offer_id", "version", name="uq_offer_version"),)
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -93,6 +99,8 @@ class OfferVersion(Base):
 
 
 class OfferDocument(Base):
+    """Database table: offer document."""
+
     __tablename__ = "offer_documents"
     id: Mapped[uuid.UUID] = uuid_pk()
     offer_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("offers.id"), index=True)
@@ -116,6 +124,8 @@ class OfferDocument(Base):
 
 
 class ExtractedOfferField(Base):
+    """Database table: extracted offer field."""
+
     __tablename__ = "extracted_offer_fields"
     __table_args__ = (UniqueConstraint("document_id", "field_name", name="uq_doc_field"),)
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -137,6 +147,8 @@ class ExtractedOfferField(Base):
 
 
 class OfferFingerprint(Base):
+    """Database table: offer fingerprint."""
+
     __tablename__ = "offer_fingerprints"
     id: Mapped[uuid.UUID] = uuid_pk()
     offer_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("offers.id"), index=True)
@@ -153,6 +165,8 @@ class OfferFingerprint(Base):
 
 
 class OfferVerificationCheck(Base):
+    """Database table: offer verification check."""
+
     __tablename__ = "offer_verification_checks"
     id: Mapped[uuid.UUID] = uuid_pk()
     offer_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("offers.id"), index=True)
@@ -203,6 +217,8 @@ class OfferLifecycleEvent(Base):
 
 
 class IssuerConfirmation(Base):
+    """Database table: issuer confirmation."""
+
     __tablename__ = "issuer_confirmations"
     id: Mapped[uuid.UUID] = uuid_pk()
     offer_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("offers.id"), index=True)
