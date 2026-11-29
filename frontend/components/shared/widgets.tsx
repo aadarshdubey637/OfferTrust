@@ -221,20 +221,20 @@ export function CredentialCard({ cred, compact }: { cred: PublicCredential; comp
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="relative overflow-hidden rounded-2xl border border-white/10 bg-linear-to-br from-navy to-navy-2 p-6 text-white shadow-pop"
+      className="relative overflow-hidden rounded-2xl border border-forest-line bg-linear-to-br from-forest to-forest-deep p-6 text-white shadow-pop"
     >
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2.5">
           <LogoMark size={30} />
           <div>
-            <p className="text-sm font-semibold">OfferTrust Verification Passport</p>
-            <p className="text-[11px] text-white/60">Informational record · not a legal certificate</p>
+            <p className="font-display text-base">OfferTrust Verification Passport</p>
+            <p className="text-[11px] text-forest-ink">Informational record · not a legal certificate</p>
           </div>
         </div>
         <span
           className={cn(
             "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
-            ok ? "bg-ok text-white" : "bg-bad text-white",
+            ok ? "bg-cream text-forest" : "bg-bad text-white",
           )}
         >
           {ok ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldX className="h-3.5 w-3.5" />}
@@ -242,7 +242,7 @@ export function CredentialCard({ cred, compact }: { cred: PublicCredential; comp
         </span>
       </div>
 
-      <p className="mt-6 text-[11px]st text-white/50">Credential ID</p>
+      <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">Credential ID</p>
       <p className="mt-1 font-mono text-xl sm:text-2xl">{cred.credential_id}</p>
 
       <dl className={cn("mt-6 grid gap-x-8 gap-y-4", compact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3")}>
@@ -257,13 +257,13 @@ export function CredentialCard({ cred, compact }: { cred: PublicCredential; comp
           ["Expires", formatDate(cred.expires_at)],
         ].map(([k, v]) => (
           <div key={k}>
-            <dt className="text-[11px] text-white/50">{k}</dt>
+            <dt className="text-[11px] text-forest-ink">{k}</dt>
             <dd className="mt-0.5 text-sm font-medium">{v}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-forest-line pt-4">
         <button
           onClick={() => setQr(true)}
           className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium hover:bg-white/20"
@@ -278,7 +278,7 @@ export function CredentialCard({ cred, compact }: { cred: PublicCredential; comp
         >
           <Copy className="h-3.5 w-3.5" /> Copy ID
         </button>
-        <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-white/50">
+        <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-forest-ink">
           <EyeOff className="h-3 w-3" /> No salary or personal data
         </span>
       </div>

@@ -127,6 +127,13 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Desktop reads best at 110%: scale the whole UI like browser zoom (px and rem alike). Phones and tablets stay at 100%. */
+@media (min-width: 1280px) {
+  html {
+    zoom: 1.1;
+  }
+}
+
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
