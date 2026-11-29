@@ -73,7 +73,7 @@ export function Countdown({ iso }: { iso: string | null }) {
   );
 }
 
-const CHECK_LABEL: Record<string, string> = {
+export const CHECK_LABEL: Record<string, string> = {
   ORGANIZATION_IDENTITY: "Issuer identity",
   ISSUER_CONFIRMATION: "Issuer confirmation",
   OFFER_REFERENCE: "Reference match",

@@ -75,19 +75,20 @@ export function NotificationMenu({ role }: { role: Role }) {
         onClick={() => setOpen((o) => !o)}
         aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
         aria-expanded={open}
-        className="relative grid h-10 w-10 place-items-center rounded-lg text-slate hover:bg-muted"
+        className="relative grid h-11 w-11 place-items-center rounded-xl border border-line bg-white text-ink hover:border-line-strong"
       >
         <Bell className="h-5 w-5" />
         {unread > 0 && (
-          <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-bad px-1 text-[10px] font-semibold text-white">
-            {unread}
-          </span>
+          <span
+            className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-warn ring-2 ring-white"
+            aria-hidden="true"
+          ></span>
         )}
       </button>
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-line bg-white shadow-pop">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <p className="text-sm font-semibold text-navy">Notifications</p>
+            <p className="font-display text-lg text-ink">Notifications</p>
             {unread > 0 && (
               <button
                 onClick={markAll}

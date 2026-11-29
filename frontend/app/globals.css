@@ -3,12 +3,13 @@
 /*
   OfferTrust design tokens
   Contrast (WCAG AA, normal text >= 4.5:1), measured on white unless noted:
-    ink #0F1B2D 17.3 · muted #5B6B7F 5.4 (5.1 on canvas) · primary #0B6E5C 6.2 · danger #B42318 6.5 · info #1D4ED8 6.7
+    ink #17211C 16.4 · muted #5F5A50 6.9 (6.1 on canvas #F4F1EA) · primary #0B6E5C 6.2 · danger #B42318 6.5 · info #1D4ED8 6.7
     warning text #8A5A12 5.9 (the brand warning #B7791F is 3.6, so it is used for icons/borders only)
     each *-soft background below is paired with its own text colour at >= 5.0:1
 */
 @theme inline {
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-serif-display), ui-serif, Georgia, serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
@@ -17,15 +18,15 @@
   --color-white: #fff; /* same as Tailwind's default; declared so var(--color-white) is always emitted */
 
   /* Text & structure */
-  --color-ink: #0f1b2d;
-  --color-slate: #5b6b7f; /* muted text */
-  --color-canvas: #f5f7fa; /* app background */
-  --color-line: #e3e8ef; /* borders */
-  --color-muted: #eef2f6; /* quiet fills: table header, hover, skeleton */
-  --color-surface-subtle: #fafbfc; /* row hover, quiet panels */
-  --color-surface-soft: #f8fafc; /* list item hover, popover headers */
-  --color-line-strong: #c9d2de; /* hovered input/card border */
-  --color-placeholder: #6b7a8d; /* input placeholder text */
+  --color-ink: #17211c;
+  --color-slate: #5f5a50; /* muted text: 6.1 on canvas, 6.9 on white */
+  --color-canvas: #f4f1ea; /* warm cream app background */
+  --color-line: #e8e2d6; /* warm borders */
+  --color-muted: #f0ece3; /* quiet fills: table header, hover, skeleton */
+  --color-surface-subtle: #fbfaf6; /* row hover, quiet panels */
+  --color-surface-soft: #f9f7f2; /* list item hover, popover headers */
+  --color-line-strong: #d6cebd; /* hovered input/card border */
+  --color-placeholder: #6b6559; /* input placeholder text */
   --color-dot-idle: #c7cdd8; /* inactive timeline dot */
   --color-dot-read: #c3cad5; /* read-notification dot */
   --color-ink-deep: #101828; /* darkest illustration ink */
@@ -98,7 +99,22 @@
   --color-hero-to: #10372f;
   --color-hero-text: #c9d6e4;
 
-  --radius-card: 12px;
+  /* Warm editorial palette (shell, hero, eyebrows, charts) */
+  --color-sidebar: #f7f4ee; /* light cream sidebar */
+  --color-nav-active: #dcebe3; /* active nav pill */
+  --color-nav-active-ink: #0b5e48; /* 6.3 on nav-active */
+  --color-eyebrow: #8a5a12; /* uppercase labels: 5.9 on white, 5.2 on canvas */
+  --color-forest: #0f4d3a; /* hero surface */
+  --color-forest-deep: #0b3d2e; /* hero stat strip */
+  --color-forest-line: #2c6652; /* dividers on forest */
+  --color-forest-ink: #c9dfd3; /* light text on forest-deep: 8.7 */
+  --color-gold: #e9b949; /* eyebrow/accents on forest: 5.4 (6.7 on forest-deep) */
+  --color-cream: #fbf8f1; /* filled button on forest; forest text on it 9.2 */
+  --color-chart-fixed: #0f4d3a;
+  --color-chart-variable: #8cc7ae; /* light green secondary segment */
+  --color-switch-off: #d6cebd;
+
+  --radius-card: 20px;
   --shadow-card: none; /* cards rely on a 1px border, not shadows */
   --shadow-pop: 0 12px 32px -8px rgba(15, 27, 45, 0.22); /* overlays only */
 }
@@ -127,7 +143,7 @@ body {
 }
 
 dialog::backdrop {
-  background: rgba(15, 27, 45, 0.55);
+  background: rgba(23, 33, 28, 0.55);
 }
 
 /* Tabular figures for amounts and IDs */
@@ -146,13 +162,9 @@ dialog::backdrop {
   }
 }
 
-/* Quiet backdrop for the app canvas: dotted texture and soft colour at the edges. Cards remain solid white on top. */
+/* App canvas: flat warm cream; cards sit on top as white panels. */
 .app-canvas {
-  background:
-    radial-gradient(42rem 26rem at 100% 0%, rgba(11, 110, 92, 0.07), transparent 65%),
-    radial-gradient(36rem 24rem at 0% 100%, rgba(29, 78, 216, 0.05), transparent 65%),
-    radial-gradient(rgba(15, 27, 45, 0.055) 1px, transparent 1px) 0 0 / 22px 22px,
-    var(--color-canvas);
+  background: var(--color-canvas);
 }
 
 /* Printing an offer's verification report: drop the app chrome, keep the content. */

@@ -36,7 +36,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none whitespace-nowrap",
         tones[tone],
         className,
       )}
@@ -56,7 +56,7 @@ export function Table({ children, className }: { children: React.ReactNode; clas
       role="region"
       aria-label="Table (scrollable)"
     >
-      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm [&_tbody_tr:hover]:bg-surface-soft [&_tbody_tr:last-child_td]:border-b-0">
+      <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm [&_tbody_tr:hover]:bg-surface-subtle [&_tbody_tr:last-child_td]:border-b-0">
         {children}
       </table>
     </div>
@@ -66,7 +66,7 @@ export const Th = ({ children, className }: { children?: React.ReactNode; classN
   <th
     scope="col"
     className={cn(
-      "sticky top-0 z-10 border-b border-line bg-surface-soft px-4 py-2.5 text-xs font-semibold text-slate",
+      "sticky top-0 z-10 border-b border-line bg-white px-4 py-3 text-xs font-semibold text-slate",
       className,
     )}
   >

@@ -40,7 +40,7 @@ export function PageHeader({
       )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold leading-tight text-ink sm:text-[32px]">{title}</h1>
+          <h1 className="font-display text-3xl leading-tight text-ink sm:text-[38px]">{title}</h1>
           {subtitle && <p className="mt-1 max-w-2xl text-base text-slate">{subtitle}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -71,9 +71,9 @@ export function StatCard({
     bad: "bg-bad-soft text-bad",
   };
   return (
-    <Card className="h-full p-5">
+    <Card className="h-full p-6">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-slate">{label}</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-eyebrow">{label}</p>
         <span className={cn("grid h-9 w-9 place-items-center rounded-lg", tones[tone])} aria-hidden="true">
           {icon}
         </span>
@@ -81,7 +81,7 @@ export function StatCard({
       {loading ? (
         <Skeleton className="mt-3 h-8 w-16" />
       ) : (
-        <p className="tabular mt-2 text-[32px] font-semibold leading-none text-ink">{value ?? "—"}</p>
+        <p className="tabular mt-2 font-display text-[34px] leading-none text-ink">{value ?? "—"}</p>
       )}
       {hint && <p className="mt-2 text-xs text-slate">{hint}</p>}
     </Card>

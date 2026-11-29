@@ -15,7 +15,7 @@ export function OrgSwitcher() {
   const { orgs, active, setActive } = useActiveOrg();
   if (!active) return null;
   return (
-    <label className="flex h-10 max-w-[9.5rem] items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm sm:max-w-none">
+    <label className="flex h-11 max-w-[9.5rem] items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm sm:max-w-none">
       <Building2 className="h-4 w-4 text-slate" aria-hidden="true" />
       <span className="sr-only">Active organization</span>
       {orgs.length > 1 ? (
@@ -60,9 +60,9 @@ export function UserMenu({ role, email }: { role: Role; email: string }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label="Account menu"
-        className="flex items-center gap-2 rounded-lg p-1 pr-2 hover:bg-muted"
+        className="flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 hover:bg-muted"
       >
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-navy text-xs font-semibold text-white">
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-forest text-sm font-semibold text-white">
           {name.slice(0, 2).toUpperCase()}
         </span>
         <ChevronDown className="hidden h-4 w-4 text-slate sm:block" />
@@ -100,10 +100,12 @@ export function SearchButton({ onOpen }: { onOpen: () => void }) {
     <button
       onClick={onOpen}
       aria-label="Search (Ctrl+K)"
-      className="relative hidden h-10 w-full max-w-md flex-1 items-center gap-2 rounded-lg border border-line bg-white px-3 text-left text-sm text-slate hover:border-line-strong sm:flex"
+      className="relative hidden h-11 w-full max-w-xl flex-1 items-center gap-3 rounded-2xl border border-line bg-white px-4 text-left text-sm text-slate hover:border-line-strong sm:flex"
     >
       <Search className="h-4 w-4" aria-hidden="true" /> <span className="flex-1">Search offers, pages, actions…</span>
-      <kbd className="rounded border border-line px-1.5 text-xs">Ctrl K</kbd>
+      <kbd className="rounded-md border border-line bg-surface-soft px-2 py-0.5 font-sans text-xs text-slate">
+        Ctrl K
+      </kbd>
     </button>
   );
 }

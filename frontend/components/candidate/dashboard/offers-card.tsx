@@ -1,106 +1,101 @@
-import { Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/page";
-import { LifecycleBadge, VerificationBadge } from "@/components/shared/status";
+import { CtcBar } from "@/components/dashboard/ctc-bar";
+import { SectionCard } from "@/components/dashboard/section-card";
+import { EmptyState, TableSkeleton } from "@/components/shared/page";
+import { LIFECYCLE, VerificationBadge } from "@/components/shared/status";
 import { LinkButtonClass } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Mono, Pill, Table, Td, Th } from "@/components/ui/misc";
 import type { Offer } from "@/lib/api/types";
-import { formatDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { splitCtc } from "@/lib/candidate-dashboard";
+import { titleCase } from "@/lib/format";
 
-const CHIPS = [
-  ["All", ""],
-  ["Verified", "VERIFIED"],
-  ["Needs review", "NEEDS_REVIEW"],
-  ["Offered", "OFFERED"],
-] as const;
+/** Company name as the candidate knows it, never invented. */
+export const companyOf = (o: Offer) => o.organization_name ?? o.claimed_company_name ?? "Company not linked";
 
-/** "My offers" card with filter chips and a quick-view offer list. */
+/** "Your offers" table: company and role, CTC bar, verification and lifecycle status. Rows open the quick view. */
 export function OffersCard({
-  chip,
-  onChipChange,
   loading,
   error,
   onRetry,
   items,
-  shown,
   onSelect,
 }: {
-  chip: string;
-  onChipChange: (chip: string) => void;
   loading: boolean;
   error: unknown;
   onRetry: () => void;
   items: Offer[];
-  shown: Offer[];
   onSelect: (offer: Offer) => void;
 }) {
+  const rows = items.slice(0, 8).map((o) => ({ o, split: splitCtc(o.compensation) }));
+  const max = Math.max(0, ...rows.map((r) => r.split?.total ?? 0));
   return (
-    <Card>
-      <CardHeader
-        title="My offers"
-        description="Select an offer for a quick view"
-        action={
-          <Link href="/candidate/offers" className="text-sm font-semibold text-brand">
-            View all
-          </Link>
-        }
-      />
-      <div className="flex flex-wrap gap-2 border-b border-line px-5 py-3" role="group" aria-label="Filter offers">
-        {CHIPS.map(([l, v]) => (
-          <button
-            key={l}
-            onClick={() => onChipChange(v)}
-            aria-pressed={chip === v}
-            className={cn(
-              "rounded-full border px-3 py-1 text-xs font-semibold",
-              chip === v ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:bg-muted",
-            )}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-      {loading ? (
-        <TableSkeleton rows={4} />
-      ) : error ? (
-        <ErrorState error={error} onRetry={onRetry} compact />
-      ) : items.length === 0 ? (
-        <EmptyState
-          title="No offers have been uploaded yet"
-          message="Upload an offer letter to start verification."
-          action={
-            <Link href="/candidate/upload" className={LinkButtonClass("primary", "sm")}>
-              <Plus className="h-4 w-4" /> Upload offer letter
-            </Link>
-          }
-        />
-      ) : shown.length === 0 ? (
-        <p className="p-6 text-center text-sm text-slate">No offers match this filter.</p>
-      ) : (
-        <ul className="divide-y divide-line">
-          {shown.slice(0, 8).map((o) => (
-            <li key={o.id}>
-              <button
-                onClick={() => onSelect(o)}
-                className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-surface-soft"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold text-ink">{o.job_title}</span>
-                  <span className="text-sm text-slate">
-                    {o.organization_name ?? o.claimed_company_name ?? "Company not linked"} ·{" "}
-                    {formatDate(o.issue_date ?? o.created_at)}
-                  </span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <LifecycleBadge status={o.current_offer_status} />
+    <SectionCard
+      eyebrow="Verified offers"
+      title="Your offers"
+      padded={false}
+      loading={loading}
+      skeleton={<TableSkeleton rows={4} />}
+      error={error}
+      onRetry={onRetry}
+      empty={
+        items.length === 0 ? (
+          <EmptyState
+            title="No offers have been uploaded yet"
+            message="Upload an offer letter to start verification."
+            action={
+              <Link href="/candidate/upload" className={LinkButtonClass("primary", "sm")}>
+                <Plus className="h-4 w-4" /> Upload offer letter
+              </Link>
+            }
+          />
+        ) : undefined
+      }
+      action={
+        <Link href="/candidate/offers" className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
+          View all <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      }
+    >
+      <div className="px-2 pb-3">
+        <Table className="max-h-none">
+          <thead>
+            <tr>
+              <Th>Company and role</Th>
+              <Th>CTC (fixed + variable)</Th>
+              <Th>Verification</Th>
+              <Th>Status</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ o, split }) => (
+              <tr key={o.id}>
+                <Td className="py-4">
+                  <button
+                    onClick={() => onSelect(o)}
+                    className="text-left font-semibold text-ink hover:text-brand hover:underline"
+                    aria-label={`Quick view: ${o.job_title} at ${companyOf(o)}`}
+                  >
+                    {companyOf(o)}
+                  </button>
+                  <p className="text-xs text-slate">
+                    {o.job_title} · <Mono className="text-xs">{o.offertrust_id}</Mono>
+                  </p>
+                </Td>
+                <Td className="w-[30%] py-4">
+                  <CtcBar split={split} max={max} />
+                </Td>
+                <Td className="py-4">
                   <VerificationBadge status={o.verification_status} />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+                </Td>
+                <Td className="py-4">
+                  <Pill>{LIFECYCLE[o.current_offer_status]?.label ?? titleCase(o.current_offer_status)}</Pill>
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </div>
+    </SectionCard>
   );
 }

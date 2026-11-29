@@ -56,7 +56,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
   if (isLoading) {
     return (
       <div className="flex min-h-screen">
-        <div className="hidden w-64 bg-navy lg:block" />
+        <div className="hidden w-64 border-r border-line bg-sidebar lg:block" />
         <div className="flex-1 space-y-4 p-8">
           <Skeleton className="h-8 w-64" />
           <Skeleton className="h-40 w-full" />
@@ -76,7 +76,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
       <div className="grid min-h-screen place-items-center p-6">
         <div className="max-w-md text-center">
           <Logo className="mb-6" />
-          <h1 className="text-xl font-semibold text-navy">This area isn&apos;t available for your role</h1>
+          <h1 className="font-display text-2xl text-ink">This area isn&apos;t available for your role</h1>
           <p className="mt-2 text-sm text-slate">
             You&apos;re signed in as {ROLE_LABEL[me.role]}. Pages here are for{" "}
             {allow.map((r) => ROLE_LABEL[r]).join(" / ")}.
@@ -114,7 +114,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
           onClick={toggleRail}
           aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
           title={rail ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute bottom-3 right-3 grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white hover:bg-white/20"
+          className="absolute bottom-3 right-3 grid h-8 w-8 place-items-center rounded-lg border border-line bg-white text-slate hover:text-ink"
         >
           {rail ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
@@ -126,7 +126,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-navy/50 lg:hidden"
+              className="fixed inset-0 z-40 bg-ink/50 lg:hidden"
               onClick={() => setDrawer(false)}
             />
             <motion.aside
@@ -140,7 +140,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
               <button
                 onClick={() => setDrawer(false)}
                 aria-label="Close navigation"
-                className="absolute right-3 top-4 z-10 rounded-md p-1 text-white/70 hover:bg-white/10"
+                className="absolute right-3 top-5 z-10 rounded-md p-1 text-slate hover:bg-muted hover:text-ink"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -151,19 +151,25 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
       </AnimatePresence>
       <header
         data-print-hide
-        className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-white px-4 sm:px-6 lg:px-8"
+        className="sticky top-0 z-20 flex h-[72px] items-center gap-3 bg-canvas/90 px-4 backdrop-blur sm:px-6 lg:px-8"
       >
         <Button
-          variant="ghost"
+          variant="outline"
           size="icon"
-          className="lg:hidden"
+          className="h-10 w-10 lg:hidden"
           onClick={() => setDrawer(true)}
           aria-label="Open navigation"
         >
           <Menu className="h-5 w-5" />
         </Button>
         <SearchButton onOpen={() => setPalette(true)} />
-        <Button variant="ghost" size="icon" className="sm:hidden" onClick={() => setPalette(true)} aria-label="Search">
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-10 w-10 sm:hidden"
+          onClick={() => setPalette(true)}
+          aria-label="Search"
+        >
           <Search className="h-5 w-5" />
         </Button>
         <div className="ml-auto flex items-center gap-2">
@@ -178,7 +184,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        className="mx-auto w-full max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8"
+        className="mx-auto w-full max-w-[1280px] px-4 pb-10 pt-4 sm:px-6 lg:px-8"
       >
         {children}
       </motion.main>

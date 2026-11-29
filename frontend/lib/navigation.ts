@@ -75,7 +75,7 @@ export const NAV: Record<Role, NavSection[]> = {
       ],
     },
     {
-      title: "Privacy & insight",
+      title: "Privacy and insight",
       items: [
         { label: "Consent center", href: "/candidate/consent", icon: KeyRound },
         { label: "Compare & benchmarks", href: "/candidate/compare", icon: Scale },
@@ -142,7 +142,7 @@ const adminNav: NavSection[] = [
     ],
   },
   {
-    title: "Trust & safety",
+    title: "Trust and safety",
     items: [
       { label: "Fraud reports", href: "/admin/fraud", icon: Flag },
       { label: "Investigations", href: "/admin/investigations", icon: FileSearch },

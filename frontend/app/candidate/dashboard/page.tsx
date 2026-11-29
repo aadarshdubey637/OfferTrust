@@ -1,22 +1,23 @@
 "use client";
 
-import { HeroBanner } from "@/components/shared/hero-banner";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Clock, KeyRound, Upload } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Clock, GitCompare, KeyRound, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { ActivityCard } from "@/components/candidate/dashboard/activity-card";
 import { type AttentionItem, AttentionCard } from "@/components/candidate/dashboard/attention-card";
-import { CompareCard } from "@/components/candidate/dashboard/compare-card";
 import { ConsentCard } from "@/components/candidate/dashboard/consent-card";
 import { OffersCard } from "@/components/candidate/dashboard/offers-card";
-import { DashboardStats } from "@/components/candidate/dashboard/stats";
-import { CandidateInsights } from "@/components/candidate/insights";
+import { PayCard } from "@/components/candidate/dashboard/pay-card";
+import { ChecksCard, OfferStatusCard } from "@/components/candidate/dashboard/status-cards";
+import { HeroPanel } from "@/components/shared/hero-banner";
 import { ApproveConsentDialog, OfferDrawer, useRevoke } from "@/components/shared/interactive";
 import { ConfirmDialog } from "@/components/shared/widgets";
 import { LinkButtonClass } from "@/components/ui/button";
-import { Analytics, Consents } from "@/lib/api/endpoints";
+import { Consents } from "@/lib/api/endpoints";
 import type { Consent, Offer } from "@/lib/api/types";
+import { activeGrants, heroSentence, offerCounts } from "@/lib/candidate-dashboard";
 import { formatDate, greeting } from "@/lib/format";
 import { useAction, useConsents, useMe, useOffers, useProfile } from "@/lib/hooks/queries";
 
@@ -27,7 +28,6 @@ export default function CandidateDashboard() {
   const { data: profile } = useProfile();
   const offers = useOffers({ limit: 100, sort: "-created_at" });
   const consents = useConsents({ limit: 100 });
-  const [chip, setChip] = useState("");
   const [drawer, setDrawer] = useState<Offer | null>(null);
   const [approving, setApproving] = useState<Consent | null>(null);
   const [denying, setDenying] = useState<Consent | null>(null);
@@ -35,10 +35,9 @@ export default function CandidateDashboard() {
   const [now] = useState(() => Date.now());
   const items = useMemo(() => offers.data?.items ?? [], [offers.data]);
   const cons = consents.data?.items ?? [];
-  const active = cons.filter((c) => c.status === "ACTIVE");
+  const active = activeGrants(cons, now);
   const requested = cons.filter((c) => c.status === "REQUESTED");
-  const verified = items.filter((o) => o.verification_status === "VERIFIED").length;
-  const pending = items.filter((o) => !["VERIFIED", "REJECTED", "DISPUTED"].includes(o.verification_status)).length;
+  const counts = offerCounts(items);
   const needsReview = items.filter((o) => ["NEEDS_REVIEW", "EVIDENCE_REVIEW"].includes(o.verification_status));
   const expiringGrants = active.filter((c) => c.expires_at && new Date(c.expires_at).getTime() - now < 3 * 86400_000);
   const nearExpiry = items.filter(
@@ -48,19 +47,9 @@ export default function CandidateDashboard() {
       new Date(o.expiry_date).getTime() - now < 7 * 86400_000 &&
       new Date(o.expiry_date).getTime() > now,
   );
-  const shown = chip
-    ? items.filter((o) => (chip === "OFFERED" ? o.current_offer_status === "OFFERED" : o.verification_status === chip))
-    : items;
-  const withComp = items.filter((o) => o.compensation?.annual_ctc);
-  const cmp = useQuery({
-    queryKey: ["comparison", "dash"],
-    queryFn: () => Analytics.comparison(),
-    enabled: withComp.length >= 2,
-  });
-  const chart = (cmp.data?.offers ?? [])
-    .filter((o) => o.annual_ctc)
-    .map((o) => ({ name: o.job_title.slice(0, 16), value: o.annual_ctc as number }));
   const name = profile?.full_name?.split(" ")[0] ?? me?.email.split("@")[0] ?? "";
+  const latest = items[0];
+  const offersLoading = offers.isLoading;
 
   const reject = useAction((id: string) => Consents.reject(id), {
     success: "Request denied",
@@ -71,13 +60,14 @@ export default function CandidateDashboard() {
   });
   const revoke = useRevoke();
   const toConsent = () => document.getElementById("consent-section")?.scrollIntoView({ behavior: "smooth" });
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
   const attention: AttentionItem[] = [];
   if (requested.length)
     attention.push({
       key: "req",
       icon: <KeyRound className="h-4 w-4" />,
-      text: `${requested.length} recruiter ${requested.length === 1 ? "request needs" : "requests need"} your decision`,
+      text: `${plural(requested.length, "recruiter request needs", "recruiter requests need")} your decision`,
       cta: "Review requests",
       onClick: toConsent,
     });
@@ -85,7 +75,7 @@ export default function CandidateDashboard() {
     attention.push({
       key: "rev",
       icon: <AlertTriangle className="h-4 w-4" />,
-      text: `${needsReview.length} offer${needsReview.length === 1 ? "" : "s"} need${needsReview.length === 1 ? "s" : ""} review`,
+      text: plural(needsReview.length, "offer needs review", "offers need review"),
       cta: "See why",
       onClick: () => setDrawer(needsReview[0]),
     });
@@ -93,7 +83,7 @@ export default function CandidateDashboard() {
     attention.push({
       key: "exp",
       icon: <Clock className="h-4 w-4" />,
-      text: `${expiringGrants.length} access grant${expiringGrants.length === 1 ? "" : "s"} expire within 3 days`,
+      text: `${plural(expiringGrants.length, "access grant expires", "access grants expire")} within 3 days`,
       cta: "Manage access",
       onClick: toConsent,
     });
@@ -106,53 +96,62 @@ export default function CandidateDashboard() {
       onClick: () => router.push(`/candidate/offers/${nearExpiry[0].id}`),
     });
 
+  const stat = (v: number) => (offersLoading ? null : v);
   return (
     <>
-      <HeroBanner
-        title={`${greeting()}, ${name}`}
-        subtitle="Your offers, verification status and sharing permissions in one place."
+      <HeroPanel
+        eyebrow="Your workspace"
+        title={`${greeting()}, ${name}.`}
+        subtitle={offersLoading ? "Loading your offers…" : heroSentence(items.length, counts)}
         actions={
-          <Link href="/candidate/upload" className={LinkButtonClass("primary")}>
-            <Upload className="h-4 w-4" /> Upload offer letter
-          </Link>
+          <>
+            <Link href="/candidate/upload" className={LinkButtonClass("cream")}>
+              <Upload className="h-4 w-4" aria-hidden="true" /> Upload offer letter
+            </Link>
+            <Link href="/candidate/compare" className={LinkButtonClass("onDark")}>
+              <GitCompare className="h-4 w-4" aria-hidden="true" /> Compare offers
+            </Link>
+          </>
         }
+        statsLabel="Offers by verification result"
+        stats={[
+          { label: "Verified", value: stat(counts.verified) },
+          { label: "Pending", value: stat(counts.pending), highlight: true },
+          { label: "Rejected", value: stat(counts.rejected) },
+          { label: "Expired", value: stat(counts.expired) },
+        ]}
       />
 
-      <AttentionCard loading={offers.isLoading || consents.isLoading} items={attention} />
+      {attention.length > 0 && <AttentionCard loading={false} items={attention} />}
 
-      <DashboardStats
-        total={offers.data?.total ?? 0}
-        verified={verified}
-        pending={pending}
-        activeGrants={active.length}
-        offersLoading={offers.isLoading}
-        consentsLoading={consents.isLoading}
+      <OffersCard
+        loading={offersLoading}
+        error={offers.error}
+        onRetry={() => offers.refetch()}
+        items={items}
+        onSelect={setDrawer}
       />
 
-      {items.length > 0 && <CandidateInsights offers={items} />}
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <OffersCard
-          chip={chip}
-          onChipChange={setChip}
-          loading={offers.isLoading}
-          error={offers.error}
-          onRetry={() => offers.refetch()}
-          items={items}
-          shown={shown}
-          onSelect={setDrawer}
-        />
-
-        <div className="space-y-6">
-          {chart.length >= 2 && <CompareCard data={chart} />}
-          <ConsentCard
-            loading={consents.isLoading}
-            consents={[...requested, ...active]}
-            onApprove={setApproving}
-            onReject={setDenying}
-            onRevoke={setRevoking}
-          />
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+        <PayCard offers={items} loading={offersLoading} />
+        <div className="grid gap-6">
+          <OfferStatusCard offer={latest} loading={offersLoading} />
+          <ChecksCard offer={latest} loading={offersLoading} />
         </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <ConsentCard
+          loading={consents.isLoading}
+          error={consents.error}
+          onRetry={() => consents.refetch()}
+          active={active}
+          requested={requested}
+          onApprove={setApproving}
+          onReject={setDenying}
+          onRevoke={setRevoking}
+        />
+        <ActivityCard />
       </div>
 
       <OfferDrawer offer={drawer} onClose={() => setDrawer(null)} base="/candidate" />
