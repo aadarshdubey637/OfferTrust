@@ -379,8 +379,9 @@ class GrokProvider(AnthropicProvider):
 
     name = "grok"
     URL = "https://api.x.ai/v1/chat/completions"
+    DEFAULT_MODEL = "grok-3-mini"
 
-    def _post(self, body: dict) -> dict | None:
+    def _post(self, body: dict, _retried: bool = False) -> dict | None:
         try:
             r = httpx.post(
                 self.URL,
@@ -390,8 +391,16 @@ class GrokProvider(AnthropicProvider):
             )
             r.raise_for_status()
             return r.json()
+        except httpx.HTTPStatusError as exc:
+            code = exc.response.status_code
+            # Log the provider's reason (never the key or our prompt) so a wrong model name is diagnosable from the logs.
+            log.warning("%s call failed: HTTP %s %s", self.name, code, " ".join(exc.response.text[:200].split()))
+            if code == 404 and not _retried and self.model != self.DEFAULT_MODEL:
+                self.model = self.DEFAULT_MODEL  # unknown model name: retry once with the known-good default
+                return self._post(body, _retried=True)
+            return None
         except Exception as exc:
-            log.warning("Grok call failed: %s", type(exc).__name__)
+            log.warning("%s call failed: %s", self.name, type(exc).__name__)
             return None
 
     @staticmethod
@@ -459,7 +468,7 @@ class GrokProvider(AnthropicProvider):
         return ChatTurn(text=(msg.get("content") or "").strip() or None, tool_calls=calls)
 
 
-GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"  # supports tool calling; llama models are not enabled on every account
 
 
 class GroqProvider(GrokProvider):
@@ -467,6 +476,7 @@ class GroqProvider(GrokProvider):
 
     name = "groq"
     URL = "https://api.groq.com/openai/v1/chat/completions"
+    DEFAULT_MODEL = GROQ_DEFAULT_MODEL
 
 
 _override: AIProvider | None = None

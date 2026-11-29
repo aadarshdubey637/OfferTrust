@@ -55,7 +55,7 @@ Update: `API_URL` on **offertrust-web** to the API address, `BACKEND_URL` and `F
 * **Uploaded PDFs are not persistent.** The free plan has no disk, so files vanish on redeploy or restart (database rows stay, the files do not). For persistence use a paid plan and add a disk mounted at `/var/data` (`disk:` block in `render.yaml`).
 * **Free Postgres expires after about 30 days.** Upgrade or export before then.
 * **Demo accounts are public.** `SEED_DEMO=true` and `NEXT_PUBLIC_SHOW_DEMO=true` are for the hackathon demo only. For real use set both to `false`, and delete the demo users.
-* The AI free tiers have daily request caps (Gemini free tier: HTTP 429 once used up); the assistant then falls back to quick answers. To use Groq (groq.com, free tier) set `AI_PROVIDER=groq`, `AI_MODEL=llama-3.3-70b-versatile` and the Groq key. To use Grok (xAI) instead set on offertrust-api: `AI_PROVIDER=grok`, `AI_MODEL=grok-3-mini` and `AI_PROVIDER_API_KEY=<your xAI key>`.
+* The AI free tiers have daily request caps (Gemini free tier: HTTP 429 once used up); the assistant then falls back to quick answers. To use Groq (groq.com, free tier) set `AI_PROVIDER=groq`, `AI_MODEL=openai/gpt-oss-120b` and the Groq key. To use Grok (xAI) instead set on offertrust-api: `AI_PROVIDER=grok`, `AI_MODEL=grok-3-mini` and `AI_PROVIDER_API_KEY=<your xAI key>`.
 * The rate limiter is in memory (per instance). Keep one instance.
 
 ## If something fails

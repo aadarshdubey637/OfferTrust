@@ -528,7 +528,7 @@ def test_provider_selection_groq_uses_groq_endpoint_and_model(monkeypatch):
     monkeypatch.setenv("AI_MODEL", "gemini-2.5-flash-lite")  # leftover from another provider
     reset_settings_cache()
     p = pv.get_provider()
-    assert isinstance(p, pv.GroqProvider) and p.model == "llama-3.3-70b-versatile" and "groq.com" in p.URL
+    assert isinstance(p, pv.GroqProvider) and p.model == "openai/gpt-oss-120b" and "groq.com" in p.URL
     assert pv.GrokProvider.URL.startswith("https://api.x.ai/")  # Grok (xAI) is untouched
 
 
@@ -544,3 +544,41 @@ def test_unknown_ai_provider_value_disables_ai_instead_of_crashing(monkeypatch):
             assert provider.name == "gemini"  # case and whitespace are tolerated
         else:
             assert isinstance(provider, NullAIProvider)
+
+
+def test_groq_unknown_model_404_retries_once_with_default_model(monkeypatch):
+    import httpx
+
+    from app.integrations.ai import provider as pv
+
+    calls = []
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        calls.append(json["model"])
+        req = httpx.Request("POST", url)
+        if json["model"] != "openai/gpt-oss-120b":
+            return httpx.Response(404, json={"error": {"message": "model not found"}}, request=req)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Hello"}}]}, request=req)
+
+    monkeypatch.setattr(pv.httpx, "post", fake_post)
+    g = pv.GroqProvider("k", "llama-3-typo-model", 5)
+    assert g.chat("s", [{"role": "user", "content": "hi"}], []).text == "Hello"
+    assert calls == [
+        "llama-3-typo-model",
+        "openai/gpt-oss-120b",
+    ]  # exactly one retry, then it sticks to the working model
+    assert g.model == "openai/gpt-oss-120b"
+
+
+def test_provider_http_errors_degrade_to_none_without_leaking_the_key(monkeypatch, caplog):
+    import httpx
+
+    from app.integrations.ai import provider as pv
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        return httpx.Response(401, json={"error": {"message": "invalid key"}}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(pv.httpx, "post", fake_post)
+    g = pv.GrokProvider("SECRETKEY123", "grok-3-mini", 5)
+    assert g.chat("s", [{"role": "user", "content": "hi"}], []) is None
+    assert "SECRETKEY123" not in caplog.text
