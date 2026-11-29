@@ -31,4 +31,6 @@ export function SectionHeading({
 }
 
 /** White rounded-2xl card on cream. */
-export const cardClass = "h-full rounded-2xl border border-line bg-white p-6";
+/** Landing card: lifts slightly with a brand border and soft shadow on hover (instant for reduced motion). */
+export const cardClass =
+  "group h-full rounded-2xl border border-line bg-white p-6 transition duration-200 hover:-translate-y-1 hover:border-brand/40 hover:shadow-pop";

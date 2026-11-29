@@ -125,7 +125,7 @@ function LoginForm() {
         </p>
       </form>
       {process.env.NEXT_PUBLIC_SHOW_DEMO === "true" && (
-        <div className="mt-8 rounded-xl border border-dashed border-line bg-white p-4">
+        <div className="mt-5 rounded-xl border border-dashed border-line bg-white p-3.5">
           <p className="text-xs font-semibold text-slate">Development demo accounts</p>
           <p className="mt-1 text-xs text-slate">
             Seeded by the backend (password <code className="font-mono">DemoPass!2026</code>). Click to fill.

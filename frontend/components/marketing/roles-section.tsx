@@ -49,7 +49,7 @@ export function RolesSection() {
         {ROLES.map((r) => (
           <li key={r.label} className={cardClass}>
             <div className="flex items-center gap-2.5">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-nav-active text-nav-active-ink">
+              <span className="grid h-10 w-10 place-items-center rounded-xl transition-transform duration-200 group-hover:scale-110 bg-nav-active text-nav-active-ink">
                 <r.icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <Eyebrow as="span">{r.label}</Eyebrow>

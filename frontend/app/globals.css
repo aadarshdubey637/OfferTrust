@@ -132,6 +132,10 @@ html {
   html {
     zoom: 1.1;
   }
+  /* Sign-in and register must fit one screen without scrolling, so they stay at 100%. */
+  html:has(.auth-screen) {
+    zoom: 1;
+  }
 }
 
 body {

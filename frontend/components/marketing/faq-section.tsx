@@ -27,7 +27,7 @@ export function FaqSection() {
         {FAQ.map(([q, a]) => (
           <details
             key={q}
-            className="border border-line bg-white group rounded-2xl px-5 py-4 [&_summary::-webkit-details-marker]:hidden"
+            className="border border-line bg-white group rounded-2xl px-5 py-4 transition-colors hover:border-brand/40 [&_summary::-webkit-details-marker]:hidden"
           >
             <summary className="flex cursor-pointer items-center justify-between gap-4 text-[15px] font-medium text-ink">
               {q}

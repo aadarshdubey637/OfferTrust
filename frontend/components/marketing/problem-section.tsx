@@ -26,7 +26,7 @@ export function ProblemSection() {
       <ul className="mt-10 grid gap-5 md:grid-cols-3">
         {ITEMS.map(([Icon, t, d]) => (
           <li key={t} className={cardClass}>
-            <span className="grid h-11 w-11 place-items-center rounded-xl bg-warn-soft text-warn-ink">
+            <span className="grid h-11 w-11 place-items-center rounded-xl transition-transform duration-200 group-hover:scale-110 bg-warn-soft text-warn-ink">
               <Icon className="h-5 w-5" aria-hidden="true" />
             </span>
             <h3 className="mt-4 text-lg font-semibold text-ink">{t}</h3>

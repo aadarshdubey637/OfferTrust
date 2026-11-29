@@ -20,7 +20,10 @@ const PREVIEW_CHECKS: { key: string; label: string; outcome: CheckOutcome }[] = 
 function ProductPreview() {
   return (
     <figure className="w-full max-w-md justify-self-center lg:justify-self-end">
-      <div aria-hidden="true" className="rounded-2xl border border-line bg-white p-5 text-ink sm:p-6">
+      <div
+        aria-hidden="true"
+        className="rounded-2xl border border-line bg-white p-5 text-ink shadow-pop transition duration-300 hover:-translate-y-1.5 hover:-rotate-1 sm:p-6"
+      >
         <Eyebrow as="div">Your offers</Eyebrow>
         <div className="mt-3 rounded-xl border border-line p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -69,8 +72,9 @@ export function Hero() {
             candidates and recruiters.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/register" className={LinkButtonClass("cream", "lg")}>
-              Get started <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <Link href="/register" className={LinkButtonClass("cream", "lg", "group")}>
+              Get started{" "}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
             <Link href="/verify" className={LinkButtonClass("onDark", "lg")}>
               Verify a credential

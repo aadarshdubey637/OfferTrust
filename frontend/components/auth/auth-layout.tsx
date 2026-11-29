@@ -22,8 +22,8 @@ export function AuthLayout({
   footer: React.ReactNode;
 }) {
   return (
-    <main className="grid min-h-screen bg-canvas lg:grid-cols-[1fr_1fr]">
-      <div className="hidden flex-col justify-between bg-forest p-12 text-white lg:flex">
+    <main className="auth-screen grid min-h-screen bg-canvas lg:grid-cols-[1fr_1fr]">
+      <div className="hidden flex-col justify-between bg-forest p-10 text-white lg:flex">
         <Link
           href="/"
           aria-label="OfferTrust home"
@@ -35,13 +35,13 @@ export function AuthLayout({
           <Eyebrow tone="light" className="mb-3">
             Verified recruitment offers
           </Eyebrow>
-          <h2 className="font-display text-4xl leading-tight text-white xl:text-5xl">
+          <h2 className="font-display text-4xl leading-tight text-white">
             Trust every offer. Verify every opportunity.
           </h2>
           <p className="mt-4 max-w-md text-forest-ink">
             Recruitment verification built on evidence, privacy, and transparency.
           </p>
-          <ul className="mt-9 space-y-4 text-sm">
+          <ul className="mt-7 space-y-3.5 text-sm">
             {POINTS.map(([Icon, t, d]) => (
               <li key={t} className="flex gap-3">
                 <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-forest-deep text-gold">
@@ -57,15 +57,15 @@ export function AuthLayout({
         </div>
         <p className="text-xs text-forest-ink">© OfferTrust · Informational verification, not a legal certification.</p>
       </div>
-      <div className="flex items-center justify-center px-4 py-10 sm:px-5 sm:py-12">
-        <div className="w-full max-w-[440px] rounded-card border border-line bg-white p-6 sm:p-8">
+      <div className="flex items-center justify-center px-4 py-6 sm:px-5 [@media(max-height:700px)]:py-2">
+        <div className="w-full max-w-[440px] rounded-card border border-line bg-white p-6 sm:p-8 [@media(max-height:700px)]:p-6">
           <Link href="/" aria-label="OfferTrust home" className="mb-6 inline-block lg:hidden">
             <Logo serif />
           </Link>
-          <h1 className="font-display text-[30px] leading-tight text-ink">{title}</h1>
+          <h1 className="font-display text-[28px] leading-tight text-ink">{title}</h1>
           <p className="mt-1.5 text-slate">{subtitle}</p>
-          <div className="mt-7">{children}</div>
-          <div className="mt-6 text-center text-sm text-slate">{footer}</div>
+          <div className="mt-5">{children}</div>
+          <div className="mt-5 text-center text-sm text-slate">{footer}</div>
         </div>
       </div>
     </main>

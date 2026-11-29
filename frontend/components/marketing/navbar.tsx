@@ -23,7 +23,11 @@ export function Navbar() {
         </Link>
         <nav aria-label="Marketing" className="hidden items-center gap-7 text-sm font-medium text-slate md:flex">
           {LINKS.map(([l, h]) => (
-            <a key={h} href={h} className="hover:text-ink">
+            <a
+              key={h}
+              href={h}
+              className="relative hover:text-ink after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-0 after:rounded-full after:bg-brand after:transition-all hover:after:w-full"
+            >
               {l}
             </a>
           ))}
