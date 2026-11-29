@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DM_Serif_Display, IBM_Plex_Mono, Manrope } from "next/font/google";
+import { DM_Serif_Display, IBM_Plex_Mono, Manrope, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
@@ -19,6 +19,14 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+// Devanagari fallback for the Hindi public pages (Manrope and DM Serif Display have no Devanagari glyphs).
+const devanagari = Noto_Sans_Devanagari({
+  variable: "--font-devanagari",
+  subsets: ["devanagari"],
+  weight: ["400", "600", "700"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: { default: "OfferTrust — Trust every offer. Verify every opportunity.", template: "%s · OfferTrust" },
   description:
@@ -28,7 +36,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${manrope.variable} ${serif.variable} ${plexMono.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${manrope.variable} ${serif.variable} ${plexMono.variable} ${devanagari.variable} h-full antialiased`}
+    >
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
       </body>

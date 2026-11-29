@@ -8,13 +8,7 @@ import { Textarea } from "@/components/ui/form";
 import { describeError } from "@/lib/api/client";
 import { Ledger } from "@/lib/api/endpoints";
 import type { LedgerCheckpoint, LedgerVerdict } from "@/lib/api/types";
-
-const VERDICT_TEXT: Record<LedgerVerdict["status"], string> = {
-  INTACT: "Intact: no audit record up to this checkpoint has been changed or removed.",
-  TAMPERED: "Tampered: the ledger no longer matches this checkpoint.",
-  UNKNOWN_SEQUENCE: "Not found: the ledger has no entry with this sequence number.",
-  INVALID_SIGNATURE: "Invalid: this checkpoint was not signed by OfferTrust, or it was edited.",
-};
+import { useT } from "@/lib/i18n/language-provider";
 
 /** Parse pasted checkpoint JSON; returns null when required fields are missing. */
 export function parseCheckpoint(text: string): LedgerCheckpoint | null {
@@ -42,6 +36,7 @@ export function LedgerAnchor() {
   const [verdict, setVerdict] = useState<LedgerVerdict | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const t = useT().ledger;
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -68,7 +63,7 @@ export function LedgerAnchor() {
       const cp = parseCheckpoint(pasted);
       if (!cp) {
         setVerdict(null);
-        setMessage("Paste a checkpoint in the JSON format shown above.");
+        setMessage(t.badJson);
         return;
       }
       setVerdict(await Ledger.verify(cp));
@@ -76,25 +71,21 @@ export function LedgerAnchor() {
 
   return (
     <section aria-labelledby="ledger-title" className="mt-12 rounded-2xl border border-line bg-white p-6 text-left">
-      <Eyebrow className="mb-1.5">Audit integrity</Eyebrow>
+      <Eyebrow className="mb-1.5">{t.eyebrow}</Eyebrow>
       <h2 id="ledger-title" className="flex items-center gap-2 font-display text-2xl leading-tight text-ink">
-        <Link2 className="h-5 w-5 text-brand" aria-hidden="true" /> Tamper-evident ledger
+        <Link2 className="h-5 w-5 text-brand" aria-hidden="true" /> {t.title}
       </h2>
-      <p className="mt-1 text-sm text-slate">
-        Every action on OfferTrust is written to a hash-chained audit log. Save a signed checkpoint anywhere (email, a
-        public post or a blockchain transaction) and check it later: if any earlier record was edited or deleted, the
-        check fails. Checkpoints contain only a counter, a hash and a time, never personal data.
-      </p>
+      <p className="mt-1 text-sm text-slate">{t.intro}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button variant="outline" onClick={fetchCheckpoint} loading={busy && !checkpoint}>
-          Get signed checkpoint
+          {t.get}
         </Button>
         <Button onClick={verify} loading={busy && !!checkpoint} disabled={!pasted.trim()}>
-          Verify checkpoint
+          {t.check}
         </Button>
       </div>
       <label htmlFor="ledger-json" className="mt-4 block text-sm font-medium text-ink">
-        Checkpoint (JSON)
+        {t.jsonLabel}
       </label>
       <Textarea
         id="ledger-json"
@@ -107,7 +98,7 @@ export function LedgerAnchor() {
       <div role="status" aria-live="polite" className="mt-3 text-sm">
         {verdict && (
           <p className={verdict.status === "INTACT" ? "font-medium text-brand" : "font-medium text-bad"}>
-            {VERDICT_TEXT[verdict.status]} (sequence {verdict.sequence})
+            {t.verdict[verdict.status]} ({t.sequence} {verdict.sequence})
           </p>
         )}
         {message && <p className="text-bad">{message}</p>}

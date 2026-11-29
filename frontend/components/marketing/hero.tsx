@@ -8,6 +8,7 @@ import { CtcBar } from "@/components/dashboard/ctc-bar";
 import { LinkButtonClass } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Pill } from "@/components/ui/misc";
+import { useT } from "@/lib/i18n/language-provider";
 import type { CheckOutcome } from "@/lib/candidate-dashboard";
 
 const PREVIEW_CHECKS: { key: string; label: string; outcome: CheckOutcome }[] = [
@@ -18,6 +19,7 @@ const PREVIEW_CHECKS: { key: string; label: string; outcome: CheckOutcome }[] = 
 
 /** Illustrative product mock built from the real UI primitives. Hidden from assistive tech; the caption names it. */
 function ProductPreview() {
+  const t = useT();
   return (
     <figure className="w-full max-w-md justify-self-center lg:justify-self-end">
       <div
@@ -44,15 +46,14 @@ function ProductPreview() {
           <CheckList items={PREVIEW_CHECKS} />
         </div>
       </div>
-      <figcaption className="mt-3 text-center text-xs text-forest-ink">
-        Product preview — illustrative, not real data
-      </figcaption>
+      <figcaption className="mt-3 text-center text-xs text-forest-ink">{t.hero.caption}</figcaption>
     </figure>
   );
 }
 
 export function Hero() {
   const reduce = useReducedMotion();
+  const t = useT();
   return (
     <section aria-labelledby="hero-title" className="bg-forest text-white">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-28 sm:pt-32 lg:grid-cols-[1.1fr_1fr] lg:pb-20">
@@ -62,22 +63,19 @@ export function Hero() {
           transition={{ duration: 0.5 }}
         >
           <Eyebrow tone="light" className="mb-4">
-            Verified recruitment offers
+            {t.hero.eyebrow}
           </Eyebrow>
           <h1 id="hero-title" className="font-display text-[40px] leading-[1.08] text-white sm:text-5xl lg:text-6xl">
-            Trust every offer. Verify every opportunity.
+            {t.hero.title}
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-forest-ink">
-            One platform to verify recruitment offers, keep compensation private, and build confidence between
-            candidates and recruiters.
-          </p>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-forest-ink">{t.hero.intro}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/register" className={LinkButtonClass("cream", "lg", "group")}>
-              Get started{" "}
+              {t.hero.getStarted}{" "}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
             <Link href="/verify" className={LinkButtonClass("onDark", "lg")}>
-              Verify a credential
+              {t.hero.verify}
             </Link>
           </div>
         </motion.div>

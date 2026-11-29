@@ -1,5 +1,6 @@
 import { Hero } from "@/components/marketing/hero";
 import { CtaSection } from "@/components/marketing/cta-section";
+import { DemoVideoSection } from "@/components/marketing/demo-video-section";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { Footer } from "@/components/marketing/footer";
 import { HowSection } from "@/components/marketing/how-section";
@@ -19,6 +20,7 @@ export default function Landing() {
         <PrincipleStrip />
         <ProblemSection />
         <HowSection />
+        <DemoVideoSection />
         <RolesSection />
         <PrivacySection />
         <TransparencySection />

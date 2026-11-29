@@ -12,29 +12,34 @@ import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { Me } from "@/lib/api/endpoints";
+import type { Dict } from "@/lib/i18n/en";
+import { useT } from "@/lib/i18n/language-provider";
 import { ROLE_HOME } from "@/lib/navigation";
 
-const schema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(1, "Enter your password"),
-});
-type V = z.infer<typeof schema>;
+/** Client-side validation with messages in the current language. */
+const makeSchema = (t: Dict["login"]) =>
+  z.object({
+    email: z.string().email(t.invalidEmail),
+    password: z.string().min(1, t.enterPassword),
+  });
+type V = z.infer<ReturnType<typeof makeSchema>>;
 
-const DEMO = [
-  ["Candidate", "priya@demo.offertrust.dev"],
-  ["HR (verifier)", "vera@globex.demo"],
-  ["Company admin", "admin@acme.demo"],
-  ["Company HR", "rahul@acme.demo"],
-  ["Reviewer", "reviewer1@offertrust.demo"],
-  ["Reviewer 2", "reviewer2@offertrust.demo"],
-  ["Super admin", "super@offertrust.demo"],
-];
+const DEMO_EMAILS = [
+  "priya@demo.offertrust.dev",
+  "vera@globex.demo",
+  "admin@acme.demo",
+  "rahul@acme.demo",
+  "reviewer1@offertrust.demo",
+  "reviewer2@offertrust.demo",
+  "super@offertrust.demo",
+] as const;
 
 function LoginForm() {
   const router = useRouter();
   const qc = useQueryClient();
   const params = useSearchParams();
   const [show, setShow] = useState(false);
+  const t = useT().login;
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     fetch("/api/warmup").catch(() => null); // start waking the API while the user types
@@ -44,7 +49,7 @@ function LoginForm() {
     handleSubmit,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<V>({ resolver: zodResolver(schema) });
+  } = useForm<V>({ resolver: zodResolver(makeSchema(t)) });
 
   async function onSubmit(v: V) {
     setError(null);
@@ -56,11 +61,7 @@ function LoginForm() {
     if (!res.ok) {
       const d = await res.json().catch(() => null);
       setError(
-        res.status === 401
-          ? "Incorrect email or password."
-          : res.status === 429
-            ? "Too many attempts. Please wait a few minutes."
-            : (d?.error?.message ?? "Sign-in failed."),
+        res.status === 401 ? t.badCredentials : res.status === 429 ? t.tooMany : (d?.error?.message ?? t.failed),
       );
       return;
     }
@@ -72,27 +73,27 @@ function LoginForm() {
 
   return (
     <AuthLayout
-      title="Welcome back"
-      subtitle="Sign in to your OfferTrust workspace."
+      title={t.title}
+      subtitle={t.subtitle}
       footer={
         <>
-          New to OfferTrust?{" "}
+          {t.newHere}{" "}
           <Link href="/register" className="font-medium text-brand hover:underline">
-            Create an account
+            {t.createAccount}
           </Link>
         </>
       }
     >
       {params.get("expired") && (
         <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-warn-soft p-3 text-sm text-warn-ink">
-          <Info className="h-4 w-4" /> Your session expired. Please sign in again.
+          <Info className="h-4 w-4" /> {t.expired}
         </p>
       )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <Field label="Email" htmlFor="email" error={errors.email?.message}>
+        <Field label={t.email} htmlFor="email" error={errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" aria-invalid={!!errors.email} {...register("email")} />
         </Field>
-        <Field label="Password" htmlFor="password" error={errors.password?.message}>
+        <Field label={t.password} htmlFor="password" error={errors.password?.message}>
           <div className="relative">
             <Input
               id="password"
@@ -105,7 +106,7 @@ function LoginForm() {
             <button
               type="button"
               onClick={() => setShow((s) => !s)}
-              aria-label={show ? "Hide password" : "Show password"}
+              aria-label={show ? t.hidePassword : t.showPassword}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate hover:bg-muted"
             >
               {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -118,20 +119,19 @@ function LoginForm() {
           </p>
         )}
         <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
-          Sign in
+          {t.submit}
         </Button>
-        <p className="text-center text-xs text-slate">
-          Forgot your password? Password reset isn&apos;t available yet — contact your administrator.
-        </p>
+        <p className="text-center text-xs text-slate">{t.forgot}</p>
       </form>
       {process.env.NEXT_PUBLIC_SHOW_DEMO === "true" && (
         <div className="mt-5 rounded-xl border border-dashed border-line bg-white p-3.5">
-          <p className="text-xs font-semibold text-slate">Development demo accounts</p>
+          <p className="text-xs font-semibold text-slate">{t.demoTitle}</p>
           <p className="mt-1 text-xs text-slate">
-            Seeded by the backend (password <code className="font-mono">DemoPass!2026</code>). Click to fill.
+            {t.demoBefore} <code className="font-mono">DemoPass!2026</code>
+            {t.demoAfter}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {DEMO.map(([label, email]) => (
+            {DEMO_EMAILS.map((email, i) => (
               <button
                 key={email}
                 type="button"
@@ -141,7 +141,7 @@ function LoginForm() {
                 }}
                 className="rounded-full border border-line px-3 py-1 text-xs font-medium hover:bg-muted"
               >
-                {label}
+                {t.demoRoles[i]}
               </button>
             ))}
           </div>
