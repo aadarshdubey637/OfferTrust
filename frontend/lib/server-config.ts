@@ -13,3 +13,26 @@ export function forwardedFor(req: Request): string | null {
   return xff ? xff.split(",")[0].trim() : null;
 }
 export const SESSION_COOKIE = "ot_session";
+
+const WAKING = new Set([502, 503, 504]);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * fetch() that rides out a cold start: while the API instance is waking up Render's edge answers 502/503/504 (or the
+ * connection fails). Retry for up to ~`maxWaitMs`, then give up. Only use for idempotent calls or a login (no side effects
+ * happen before the API is up). Returns the last response, or throws if the network never worked.
+ */
+export async function fetchWhileWaking(url: string, init: RequestInit, maxWaitMs = 45000): Promise<Response> {
+  const start = Date.now();
+  let lastError: unknown;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (!WAKING.has(res.status) || Date.now() - start > maxWaitMs) return res;
+    } catch (e) {
+      lastError = e;
+      if (Date.now() - start > maxWaitMs) throw lastError;
+    }
+    await sleep(Math.min(1500 + attempt * 1000, 5000));
+  }
+}

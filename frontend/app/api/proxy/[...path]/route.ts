@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { API_URL, SESSION_COOKIE, forwardedFor } from "@/lib/server-config";
+import { API_URL, SESSION_COOKIE, fetchWhileWaking, forwardedFor } from "@/lib/server-config";
 
 // Backend-for-frontend: attaches the session token server-side and forwards to the FastAPI backend.
 // Authorization stays the backend's job; this layer only keeps the token out of browser JavaScript.
@@ -22,7 +22,8 @@ async function handler(req: Request, ctx: { params: Promise<{ path: string[] }> 
 
   const hasBody = !["GET", "HEAD"].includes(req.method);
   try {
-    const upstream = await fetch(target, {
+    const send = hasBody ? fetch : fetchWhileWaking; // never replay a request that carries a body
+    const upstream = await send(target, {
       method: req.method,
       headers,
       body: hasBody ? req.body : undefined,

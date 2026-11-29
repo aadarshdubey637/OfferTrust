@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Info } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { AuthLayout } from "@/components/auth/auth-layout";
@@ -36,6 +36,9 @@ function LoginForm() {
   const params = useSearchParams();
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    fetch("/api/warmup").catch(() => null); // start waking the API while the user types
+  }, []);
   const {
     register,
     handleSubmit,
