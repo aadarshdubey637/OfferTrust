@@ -177,3 +177,11 @@ dialog::backdrop {
     background: #fff !important;
   }
 }
+
+/* Scrollable but without a visible scrollbar (sidebar nav); still scrolls by wheel, touch and keyboard. */
+.scrollbar-hidden {
+  scrollbar-width: none;
+}
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}

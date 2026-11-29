@@ -41,7 +41,7 @@ export function Sidebar({ role, onNavigate, rail = false }: { role: Role; onNavi
       {!rail && <p className="px-6 pb-1 text-xs font-medium text-slate">{ROLE_LABEL[role]}</p>}
       <nav
         aria-label="Primary"
-        className={cn("flex-1 overflow-y-auto pb-4 pt-2", rail ? "space-y-1 px-2" : "space-y-5 px-3")}
+        className={cn("scrollbar-hidden flex-1 overflow-y-auto pb-4 pt-2", rail ? "space-y-1 px-2" : "space-y-5 px-3")}
       >
         {NAV[role].map((s, i) => {
           const isClosed =

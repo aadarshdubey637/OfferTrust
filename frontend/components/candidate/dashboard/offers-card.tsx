@@ -83,7 +83,7 @@ export function OffersCard({
                   </p>
                 </Td>
                 <Td className="w-[30%] py-4">
-                  <CtcBar split={split} max={max} />
+                  <CtcBar split={split} max={max} emptyLabel="CTC not added yet" />
                 </Td>
                 <Td className="py-4">
                   <VerificationBadge status={o.verification_status} />
