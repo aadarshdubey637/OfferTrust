@@ -18,7 +18,7 @@ npm install
 npm run dev                             # needs API_URL (defaults to http://localhost:8000)
 ```
 
-Automated checks: `cd backend && python -m pytest tests -q` (about 90 tests) and `cd frontend && npm run typecheck && npm run lint && npm run build`.
+Automated checks: `cd backend && python -m pytest tests -q` (94 tests) and `cd frontend && npm run typecheck && npm run lint && npm run build`.
 
 **Demo accounts** (password `DemoPass!2026`): candidate `priya@demo.offertrust.dev`, company HR `rahul@acme.demo`, company admin `admin@acme.demo`,
 verifier HR `vera@globex.demo`, reviewers `reviewer1@offertrust.demo` / `reviewer2@offertrust.demo`, super admin `super@offertrust.demo`.
@@ -49,11 +49,11 @@ Design principles worth checking: AI is advisory and can never change a status (
 VERIFIED needs issuer confirmation; non-owners get 404 instead of 403; compensation lives in its own table.
 
 ## 3. Honest limitations
-* Not run in this environment: PostgreSQL (incl. append-only triggers), the Docker image and the Render deployment. SQLite is what the tests and demo use.
+* Verified on PostgreSQL 16 (migration, seed, append-only triggers, full test suite) and in the production Docker image. Deployed on Render (live demo link in the README).
 * OCR needs the Tesseract binary (not installed here); the OCR path was tested with a fake provider. The DNS domain challenge was tested with a fake resolver.
 * Document forensics are heuristics (PDF re-saves, hidden text, font mismatch, email-domain mismatch). They route to human review and never prove authenticity or forgery. No external company registry is bundled; the optional registry hook is off unless `REGISTRY_API_URL` is set.
-* The assistant is read-only. Backend step 1 (3 tools) is done and verified live against Gemini; the remaining candidate/HR/admin tools and the chat panel in the UI are still in progress.
-* The UI redesign is partial (design tokens and app shell done; landing, auth and some pages still use the earlier look).
+* The assistant is read-only and live in the UI (3 tools plus quick-answer fallback). Remaining tools (clause explanation, in-hand estimate, HR and admin tools) are not built.
+* There are no automated frontend tests, and no automated accessibility scan was run.
 * Not supported by the backend: password reset, email verification, user-management screen, HR document download.
 * The rate limiter is per process. Notifications are in-app only. Blockchain is intentionally not used (Ed25519 signatures plus a hash-chained audit trail instead).
 
@@ -62,7 +62,7 @@ VERIFIED needs issuer confirmation; non-owners get 404 instead of 403; compensat
 |---|---|
 | Problem statement alignment | Section 2 above: every requirement maps to code and a test |
 | Security | Verified JWT (iss/aud/exp, roles only from DB), non-owner 404s, consent re-checked live and row-locked, private random-name storage, upload validation, prompt-injection screening, hash-chained audit log, DB-level append-only triggers (tested on Postgres), httpOnly cookie via server-side proxy, no secrets in git (`SECURITY.md`) |
-| Testing | 93 backend tests (unit, integration, security, authorization), run on SQLite and PostgreSQL (`TEST_DATABASE_URL`); CI in `.github/workflows/ci.yml`; frontend typecheck, lint, build |
+| Testing | 94 backend tests (unit, integration, security, authorization), run on SQLite and PostgreSQL (`TEST_DATABASE_URL`); CI in `.github/workflows/ci.yml`; frontend typecheck, lint, build |
 | Code quality | Layered: endpoints (no logic) > services > models; single authorization choke-points (`consent_service.authorize`, `offer_service.load_offer_for_user`); fixed-rule verification engine; typed API client and hooks in the frontend |
 | Efficiency | Pagination everywhere, debounced search, server-side filtering, lazy-loaded charts, bounded reads for uploads, idempotent background processing with attempt limits |
 | Accessibility | Native `<dialog>` modals (focus trap, Esc), skip link, labelled forms, `aria-current/pressed/expanded`, status = text + icon (never colour alone), AA-checked contrast tokens, reduced-motion support, keyboard command palette |

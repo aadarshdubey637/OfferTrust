@@ -1,39 +1,72 @@
-# OfferTrust Verification Network — Backend
+# OfferTrust
 
-A neutral verification backend for recruitment offers: candidates upload offers, organizations confirm or issue them,
-HR verifies **claims** (not documents) with candidate consent, and fraud is handled through evidence-backed investigations.
-Backend only (FastAPI). The frontend is built separately against `/api/v1`.
+**Trust every offer. Verify every opportunity.**
+A verification network for recruitment offers: candidates upload offers, companies confirm or issue them, HR verifies *claims* (not documents) with candidate consent, and fraud is handled through evidence-backed investigations with appeals.
 
-**Design stance:** AI is advisory, issuer confirmation outranks document appearance, privacy by design, every decision is traceable,
-and the system answers `UNKNOWN / PENDING / UNCONFIRMED / NEEDS_REVIEW` rather than fabricating verification.
+| | |
+|---|---|
+| **Live demo** | https://offertrust-web.onrender.com (API docs: https://offertrust-api-912r.onrender.com/docs) |
+| **Demo login** | password `DemoPass!2026`: candidate `priya@demo.offertrust.dev` · HR verifier `vera@globex.demo` · company admin `admin@acme.demo` · reviewer `reviewer1@offertrust.demo` |
+| **For reviewers** | [EVALUATION.md](EVALUATION.md) (requirement-to-evidence map, honest limitations) |
 
-## Quick start (local, no Docker)
+> The free Render plan sleeps after 15 idle minutes; the first page load can take up to a minute.
+
+## Screenshots
+| | |
+|---|---|
+| ![Landing](docs/screenshots/01-landing.png) **Landing** | ![Candidate dashboard](docs/screenshots/03-candidate-dashboard.png) **Candidate dashboard** |
+| ![Verification checks](docs/screenshots/05-verification-checks.png) **Explainable verification checks** | ![Passport](docs/screenshots/06-credential-passport.png) **Signed Verification Passport** |
+| ![Consent](docs/screenshots/07-consent-center.png) **Consent center** | ![HR result](docs/screenshots/12-hr-verify-result.png) **HR verifies a credential; pay hidden without consent** |
+| ![Assistant](docs/screenshots/09-assistant.png) **OfferBuddy assistant** | ![Public verify](docs/screenshots/10-public-verify.png) **Public check page (no private data)** |
+| ![Company](docs/screenshots/13-company-dashboard.png) **Company workspace** | ![Investigation](docs/screenshots/15-investigation.png) **Investigation workspace** |
+| ![Directory](docs/screenshots/08-verified-offers-directory.png) **Verified offers directory** | ![Audit](docs/screenshots/16-audit-chain.png) **Hash-chained audit trail** |
+
+More in [docs/screenshots](docs/screenshots).
+
+## What it does
+- **Candidates:** upload offer PDFs, review and correct extracted fields (originals are preserved), track status (offered, accepted, declined, withdrawn, joined), compare offers, and control exactly what HR can see (approve, narrow, revoke; revocation blocks access immediately).
+- **Companies:** register and verify the organization (DNS challenge plus reviewer), issue signed offers, confirm or deny candidate-submitted letters, amend or withdraw with full history.
+- **HR:** verify a credential in seconds, ask for consent per offer or across all of a candidate's offers ("do they hold another offer?"), and see only the authorized claims.
+- **Verification engine:** 13 separate, explainable checks (issuer identity, issuer confirmation, document integrity, duplicates, consistency, document forensics, sender identity, flags and more) feed a fixed rule table. **AI never decides.** VERIFIED requires a verified issuer's confirmation.
+- **Credentials:** Ed25519-signed Verification Passports with QR, live revocation and expiry, and a public-safe check page.
+- **Fraud and accountability:** reports, evidence, investigations, human decisions, appeals reviewed by a different admin, and evidence-backed flags on users, organizations, offers and contacts (never public, with review dates).
+- **Transparency:** verified-offers directory by company and role, compensation comparison and k-anonymous benchmarks, coordinator and admin dashboards. Aggregates only; small groups are hidden.
+- **OfferBuddy assistant:** read-only, role-aware chat (Gemini, optional). It explains verification results, lists and compares offers, answers in Hindi and English, and falls back to templated answers without an AI key. It cannot change anything.
+
+## Architecture
+```
+Browser -> Next.js 16 (web) --server-side proxy, httpOnly cookie--> FastAPI (api) -> PostgreSQL
+                                                                      |
+                                                      services (all business rules) · private file storage
+                                                      Ed25519 keystore · hash-chained audit log · optional Gemini
+```
+Modular monolith, layered: endpoints (no logic) > services > models. Details: [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE_DESIGN.md](DATABASE_DESIGN.md), [API_SPECIFICATION.md](API_SPECIFICATION.md), [SECURITY.md](SECURITY.md).
+
+**Security highlights:** verified JWT (issuer, audience, expiry; roles read only from the database), non-owners get 404, consent re-checked live under row locks, private random-name file storage, strict PDF validation, prompt-injection screening, hash-chained audit with database-level append-only triggers, and the token never reaches browser JavaScript.
+
+## Run locally (no Docker, no API key needed)
 ```bash
+# Backend (Python 3.12+)                                        -> http://localhost:8000/docs
 cd backend
-python -m venv .venv && .venv\Scripts\activate        # Windows (use source .venv/bin/activate elsewhere)
 pip install -r requirements-dev.txt
-alembic upgrade head                                   # defaults to SQLite at var/offertrust_dev.db
-python scripts/seed_demo.py                            # optional demo data (development only)
-uvicorn app.main:app --reload                          # Swagger: http://localhost:8000/docs
-python -m pytest tests -q                              # 65 tests
-```
-Docker: `docker compose up --build` (Postgres + API, migrations run on start).
-Demo logins (password `DemoPass!2026`): `priya@demo.offertrust.dev` (candidate), `rahul@acme.demo` (HR), `admin@acme.demo` (company admin),
-`vera@globex.demo` (verifier HR), `reviewer1@offertrust.demo` / `reviewer2@offertrust.demo` (verification admins), `super@offertrust.demo`.
+python -m alembic upgrade head                                  # SQLite by default
+python scripts/seed_demo.py                                     # demo data (refuses production)
+python -m uvicorn app.main:app --port 8000
 
-## Frontend (Next.js)
+# Frontend (Node 20+)                                           -> http://localhost:3000
+cd frontend && npm install && npm run dev
+```
+Optional AI: copy `backend/.env.example` to `backend/.env` and set `AI_PROVIDER=gemini` and `AI_PROVIDER_API_KEY=...`. With Docker: `cd backend && docker compose up --build`.
+
+## Tests
 ```bash
-cd frontend && npm install && npm run dev      # http://localhost:3000 (backend must run on :8000; set API_URL otherwise)
-npm run lint && npm run typecheck && npm run build
+cd backend && python -m pytest tests -q          # 94 tests; set TEST_DATABASE_URL=postgresql+psycopg://... to run on PostgreSQL
+cd frontend && npm run typecheck && npm run lint && npm run build
 ```
-On Render the blueprint also creates `offertrust-web`; set its `API_URL` to the API service URL and the API's `FRONTEND_ORIGIN` to the web URL.
+The backend suite passes on SQLite and PostgreSQL 16; CI is in `.github/workflows/ci.yml`. There are no automated frontend tests yet.
 
-## Deploy to Render
-See [DEPLOY.md](DEPLOY.md) for the full step-by-step guide (blueprint in `render.yaml`).
+## Deploy
+Render Blueprint (`render.yaml`): Postgres + API (Docker) + web. Step by step in [DEPLOY.md](DEPLOY.md).
 
-## For reviewers
-See [EVALUATION.md](EVALUATION.md): run steps, demo accounts, requirement-to-evidence map and honest limitations.
-
-## Documents
-[PROJECT_PLAN](PROJECT_PLAN.md) · [ARCHITECTURE](ARCHITECTURE.md) · [SECURITY](SECURITY.md) · [DATABASE_DESIGN](DATABASE_DESIGN.md) ·
-[API_SPECIFICATION](API_SPECIFICATION.md) · [COMPETITIVE_RESEARCH](COMPETITIVE_RESEARCH.md) · [PROJECT_PROGRESS](PROJECT_PROGRESS.md)
+## Known limitations
+Free-plan uploads are not persistent; the rate limiter is per instance; no MFA, password reset or email verification; OCR needs Tesseract (the Docker image includes it; the OCR path was tested with a fake provider); document forensics are heuristics that route to human review, never proof; credentials are informational, not legal certificates. Full list in [EVALUATION.md](EVALUATION.md).
