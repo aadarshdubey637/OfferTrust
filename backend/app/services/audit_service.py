@@ -17,6 +17,7 @@ from app.core.context import request_id_var
 from app.core.database import get_session_factory
 from app.core.security import canonical_json, sha256_hex
 from app.models import AuditLog, User
+from app.repositories.common import paginate
 from app.utils.time import utcnow
 
 GENESIS = "0" * 64
@@ -136,3 +137,37 @@ def verify_chain(db: Session, limit: int = 100000) -> dict:
         prev = row.entry_hash
         count += 1
     return {"valid": True, "checked": count, "head_hash": prev}
+
+
+_FILTERS = {
+    "action": AuditLog.action,
+    "actor_id": AuditLog.actor_id,
+    "resource_type": AuditLog.resource_type,
+    "resource_id": AuditLog.resource_id,
+}
+
+
+def search_logs(db: Session, filters: dict[str, Any], limit: int, offset: int) -> tuple[list[AuditLog], int]:
+    """Newest-first page of audit entries; `filters` may set action, actor_id, resource_type, resource_id."""
+    q = select(AuditLog)
+    for name, value in filters.items():
+        if value is not None:
+            q = q.where(_FILTERS[name] == value)
+    return paginate(db, q.order_by(AuditLog.id.desc()), limit, offset)
+
+
+def entry_view(row: AuditLog) -> dict:
+    """Public shape of one audit entry (metadata is already sanitised when written)."""
+    return {
+        "id": row.id,
+        "actor_id": row.actor_id,
+        "actor_role": row.actor_role,
+        "action": row.action,
+        "resource_type": row.resource_type,
+        "resource_id": row.resource_id,
+        "outcome": row.outcome,
+        "request_id": row.request_id,
+        "metadata": row.log_metadata,
+        "created_at": row.created_at,
+        "entry_hash": row.entry_hash,
+    }

@@ -12,7 +12,6 @@ from app.core.auth import current_admin, current_super_admin
 from app.core.database import get_db
 from app.models import (
     Appeal,
-    AuditLog,
     EntityFlag,
     FraudReport,
     InvestigationCase,
@@ -53,6 +52,7 @@ def dashboard(admin: User = Depends(current_admin), db: Session = Depends(get_db
     """Operational counters (no personal data)."""
 
     def count(model, *conds):
+        """Number of rows of `model` matching the conditions."""
         return db.scalar(select(func.count()).select_from(model).where(*conds)) or 0
 
     return {
@@ -197,33 +197,10 @@ def audit_logs(
     db: Session = Depends(get_db),
 ):
     """Hash-chained audit trail (filterable). Pass verify=true to validate the chain."""
-    q = select(AuditLog)
-    for col, val in (
-        (AuditLog.action, action),
-        (AuditLog.actor_id, actor_id),
-        (AuditLog.resource_type, resource_type),
-        (AuditLog.resource_id, resource_id),
-    ):
-        if val is not None:
-            q = q.where(col == val)
-    items, total = paginate(db, q.order_by(AuditLog.id.desc()), p.limit, p.offset)
-    out = {
-        "items": [
-            {
-                "id": a.id,
-                "actor_id": a.actor_id,
-                "actor_role": a.actor_role,
-                "action": a.action,
-                "resource_type": a.resource_type,
-                "resource_id": a.resource_id,
-                "outcome": a.outcome,
-                "request_id": a.request_id,
-                "metadata": a.log_metadata,
-                "created_at": a.created_at,
-                "entry_hash": a.entry_hash,
-            }
-            for a in items
-        ],
+    filters = {"action": action, "actor_id": actor_id, "resource_type": resource_type, "resource_id": resource_id}
+    items, total = audit_service.search_logs(db, filters, p.limit, p.offset)
+    out: dict = {
+        "items": [audit_service.entry_view(a) for a in items],
         "total": total,
         "limit": p.limit,
         "offset": p.offset,
