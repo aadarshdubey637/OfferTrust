@@ -37,3 +37,17 @@ export function buildEmbedSnippet(profileUrl: string, badgeUrl: string): string 
   if (!href || !src) return "";
   return `<a href="${escapeAttr(href)}"><img src="${escapeAttr(src)}" alt="Verified employer on OfferTrust" height="28"></a>`;
 }
+
+const HOSTNAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/;
+
+/**
+ * Turn what a person types ("https://www.Acme.com/careers", "hr@acme.com", "acme.com") into a bare domain.
+ * Returns null when it is not a valid hostname, so nothing odd is ever put into a URL path.
+ */
+export function normalizeDomain(input: string): string | null {
+  let v = input.trim().toLowerCase();
+  v = v.replace(/^[a-z]+:\/\//, "");
+  v = v.includes("@") ? v.split("@").pop()! : v;
+  v = v.split(/[/?#:\s]/)[0].replace(/^www\./, "");
+  return HOSTNAME.test(v) ? v : null;
+}

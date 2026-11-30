@@ -8,6 +8,7 @@ import { Navbar } from "@/components/marketing/navbar";
 import { PrincipleStrip } from "@/components/marketing/principle-strip";
 import { PrivacySection } from "@/components/marketing/privacy-section";
 import { ProblemSection } from "@/components/marketing/problem-section";
+import { EmployerCheckSection } from "@/components/marketing/employer-check";
 import { ScamCheckSection } from "@/components/marketing/scam-check";
 import { RolesSection } from "@/components/marketing/roles-section";
 import { TransparencySection } from "@/components/marketing/transparency-section";
@@ -22,6 +23,7 @@ export default function Landing() {
         <TryDemo />
         <PrincipleStrip />
         <ScamCheckSection />
+        <EmployerCheckSection />
         <ProblemSection />
         <HowSection />
         <DemoVideoSection />
