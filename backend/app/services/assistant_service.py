@@ -140,6 +140,11 @@ class _Run:
         self.cards.extend(ans[1])
         return self.finish(ans[0], rounds)
 
+    def quick_reply(self, rounds: int) -> dict:
+        """Templated answer, or the 'unavailable' notice when no template applies (never None)."""
+        ans = self.quick(rounds)
+        return ans if ans is not None else self.finish(UNAVAILABLE, rounds)
+
     def run_tool_call(self, call) -> dict:
         """Runs one model-requested tool, audits it, collects its card, and returns the tool message."""
         result = tools_mod.run_tool(self.db, self.user, call.name, call.arguments)
@@ -194,7 +199,7 @@ def _converse(run: _Run, chat_fn, system: str, history: list[dict] | None) -> di
     for rnd in range(1, s.assistant_max_rounds + 2):
         turn = chat_fn(system, messages, specs if rnd <= s.assistant_max_rounds else [])
         if turn is None:
-            return run.quick(rnd)  # type: ignore[return-value]
+            return run.quick_reply(rnd)
         if not turn.tool_calls:
             if not (turn.text or "").strip():  # model returned nothing useful: use the templated answer if we have one
                 quick = run.quick(rnd, fallback=None)
@@ -230,5 +235,5 @@ def chat(
     provider = get_provider()
     chat_fn = getattr(provider, "chat", None)
     if provider.name == "none" or chat_fn is None:
-        return run.quick(0)  # type: ignore[return-value]
+        return run.quick_reply(0)
     return _converse(run, chat_fn, _system_prompt(user, language), history)

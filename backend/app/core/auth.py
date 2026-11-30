@@ -57,6 +57,7 @@ def require_roles(*roles: Role):
     allowed = set(roles)
 
     def dep(user: User = Depends(get_current_user)) -> User:
+        """Allow the request only when the signed-in user has one of the required roles."""
         if user.role not in allowed:
             raise Forbidden("Your role is not permitted to perform this action", code="ROLE_FORBIDDEN")
         return user

@@ -22,6 +22,8 @@ compensation = APIRouter(prefix="/compensation", tags=["Compensation"], response
 
 
 class NotificationOut(BaseModel):
+    """One in-app notification."""
+
     id: uuid.UUID
     type: str
     title: str
@@ -41,6 +43,7 @@ def list_notifications(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """The signed-in user's notifications, newest first."""
     items, total = notification_service.list_for_user(db, user.id, unread_only, p.limit, p.offset)
     return {
         "items": [NotificationOut.model_validate(n) for n in items],
@@ -52,11 +55,13 @@ def list_notifications(
 
 @notifications.post("/{notification_id}/read", response_model=NotificationOut)
 def mark_read(notification_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Mark one of the user's own notifications as read."""
     return notification_service.mark_read(db, user.id, notification_id)
 
 
 @audit.get("/me", summary="Your own audit trail (actions you performed)")
 def my_audit(p: PageParams = Depends(), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Audit entries about the signed-in user's own actions."""
     items, total = paginate(
         db, select(AuditLog).where(AuditLog.actor_id == user.id).order_by(AuditLog.id.desc()), p.limit, p.offset
     )
@@ -84,6 +89,7 @@ def compare(
     user: User = Depends(current_candidate),
     db: Session = Depends(get_db),
 ):
+    """Compare the candidate's own offers."""
     return compensation_service.compare_my_offers(db, user, offer_ids)
 
 
@@ -97,6 +103,7 @@ def benchmarks(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """K-anonymous pay benchmark for a job title (suppressed for small groups)."""
     return compensation_service.benchmarks(db, job_title, currency, location)
 
 
@@ -108,6 +115,7 @@ coordinator = APIRouter(prefix="/coordinator", tags=["Placement coordinator"], r
     "/verified-offers", summary="Verified offers by company and role (aggregate counts only, small groups suppressed)"
 )
 def verified_offers(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Aggregate counts of verified offers (no candidate data)."""
     return compensation_service.transparency_overview(db)
 
 
@@ -117,6 +125,7 @@ def verified_offers(user: User = Depends(get_current_user), db: Session = Depend
 def recruitment_trends(
     months: int = Query(6, ge=1, le=24), user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
+    """Monthly recruitment trends (aggregates only)."""
     return trends_service.recruitment_trends(db, months)
 
 
@@ -124,6 +133,7 @@ def recruitment_trends(
 def coordinator_dashboard(
     user: User = Depends(require_roles(Role.PLACEMENT_COORDINATOR, *ADMIN_ROLES)), db: Session = Depends(get_db)
 ):
+    """Aggregate placement overview for coordinators and admins."""
     return compensation_service.transparency_overview(db)
 
 
@@ -139,4 +149,5 @@ def verified_directory(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    """Directory of verified offers by company and role (small groups hidden)."""
     return compensation_service.verified_directory(db, q, p.limit, p.offset)

@@ -54,6 +54,7 @@ RESULT_TEXT = {
 
 # ---------- tools ----------
 def get_my_offers(db: Session, user: User, args: dict) -> ToolResult:
+    """The signed-in candidate's own offers with status and verification state."""
     items, total = offer_service.list_offers(
         db, user, status=None, verification=None, org_id=None, q=None, sort="-created_at", limit=20, offset=0
     )
@@ -82,6 +83,7 @@ def get_my_offers(db: Session, user: User, args: dict) -> ToolResult:
 
 
 def explain_verification(db: Session, user: User, args: dict) -> ToolResult:
+    """Each verification check of one of the user's offers, with its plain explanation."""
     oid = resolve(db, user, args.get("offer_id"))
     if oid is None:
         return fail("offer_not_found_or_ambiguous")
@@ -116,6 +118,7 @@ def explain_verification(db: Session, user: User, args: dict) -> ToolResult:
 
 
 def compare_offers(db: Session, user: User, args: dict) -> ToolResult:
+    """Side-by-side comparison of the candidate's own offers."""
     raw = args.get("offer_ids") or []
     if not isinstance(raw, list) or not (2 <= len(raw) <= 5):
         return fail("provide_between_2_and_5_offer_ids")
@@ -266,6 +269,7 @@ REGISTRY: dict[str, Tool] = {
 
 
 def tools_for(role: Role) -> list[Tool]:
+    """Tools the given role may call (role gating happens here)."""
     return [t for t in REGISTRY.values() if role in t.roles]
 
 

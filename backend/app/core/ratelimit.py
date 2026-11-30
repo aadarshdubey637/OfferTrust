@@ -52,6 +52,7 @@ def rate_limit(name: str, setting: str, per: str = "ip"):
     """FastAPI dependency factory. per='ip' or 'user' (user falls back to ip)."""
 
     def dep(request: Request) -> None:
+        """Count this request against the configured window; raise 429 when over the limit."""
         s = get_settings()
         if not s.rate_limit_enabled:
             return

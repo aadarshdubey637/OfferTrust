@@ -169,6 +169,7 @@ def _lifecycle(action: str):
         user: User = Depends(get_current_user),
         db: Session = Depends(get_db),
     ):
+        """Apply this lifecycle transition to the offer on behalf of the signed-in user."""
         return _view(db, user, offer_service.transition(db, user, offer_id, action, body.reason if body else None))
 
     endpoint.__name__ = f"offer_{action}"

@@ -74,6 +74,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(AppError)
     async def app_error(_: Request, exc: AppError):
+        """Turn a domain error into the standard JSON error envelope."""
         r = _err(exc.status_code, exc.code, exc.message, exc.details)
         if exc.status_code == 429 and isinstance(exc.details, dict):
             r.headers["Retry-After"] = str(exc.details.get("retry_after_seconds", 60))
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, exc: RequestValidationError):
+        """Return request-validation failures in the standard error envelope (422)."""
         details = [
             {"field": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]} for e in exc.errors()
         ]
@@ -89,15 +91,18 @@ def create_app() -> FastAPI:
     @app.exception_handler(Exception)
     async def unhandled(_: Request, exc: Exception):
         # production logs the class only (messages can contain private data); dev/test include the traceback
+        """Log an unexpected error and answer with a generic 500 (no internals leaked)."""
         log.error("unhandled error: %s", type(exc).__name__, exc_info=None if get_settings().is_production else exc)
         return _err(500, "INTERNAL_ERROR", "Internal server error")
 
     @app.get("/health", tags=["Operations"], summary="Liveness (no dependencies, no secrets)")
     def health():
+        """Liveness probe: the process is up."""
         return {"status": "ok"}
 
     @app.get("/ready", tags=["Operations"], summary="Readiness: database reachable")
     def ready():
+        """Readiness probe: the database answers a trivial query."""
         try:
             with get_engine().connect() as c:
                 c.execute(text("SELECT 1"))
