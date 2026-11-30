@@ -1,9 +1,12 @@
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { cn } from "@/lib/utils";
 
-/** One surface recipe everywhere: frosted glass panel (translucent white, blur, white hairline, soft shadow), 20px radius. */
+/**
+ * One surface recipe everywhere: frosted glass panel (translucent white, blur, white hairline, soft shadow), 20px radius.
+ * `min-w-0` lets a card inside a grid or flex row shrink to the viewport, so wide tables scroll inside it instead of the page.
+ */
 export function Card({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("glass rounded-card", className)} {...p} />;
+  return <div className={cn("glass min-w-0 rounded-card", className)} {...p} />;
 }
 
 /** Card title row: optional amber eyebrow, serif title, optional description and a right-aligned action. */

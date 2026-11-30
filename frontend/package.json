@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "a11y": "node e2e/a11y-scan.mjs",
+    "a11y:mobile": "node e2e/a11y-scan.mjs --mobile",
     "e2e": "node e2e/smoke.mjs"
   },
   "dependencies": {

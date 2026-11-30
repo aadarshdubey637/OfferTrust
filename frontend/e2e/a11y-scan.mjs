@@ -26,8 +26,11 @@ const PAGES = {
 const chrome = process.env.CHROME_PATH;
 const browser = await chromium.launch({ executablePath: chrome || undefined, channel: chrome ? undefined : "chrome", headless: true });
 let total = 0;
+// `--mobile` (or A11Y_WIDTH=375) scans the phone layout and also fails pages that scroll sideways.
+const WIDTH = Number(process.env.A11Y_WIDTH || (process.argv.includes("--mobile") ? 375 : 1440));
+const VIEWPORT = { width: WIDTH, height: WIDTH < 600 ? 812 : 900 };
 for (const [who, urls] of Object.entries(PAGES)) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await browser.newContext({ viewport: VIEWPORT });
   if (who !== "public") {
     const r = await ctx.request.post(`${BASE}/api/auth/login`, { data: { email: who, password: PW } });
     if (!r.ok()) {
@@ -42,6 +45,12 @@ for (const [who, urls] of Object.entries(PAGES)) {
     await page.evaluate(axeSrc);
     const res = await page.evaluate(() => axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] }));
     total += res.violations.length;
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (overflow > 1) {
+      total += 1;
+      console.log(`FAIL ${url}
+   layout: page scrolls sideways by ${overflow}px at ${WIDTH}px`);
+    }
     console.log(`${res.violations.length === 0 ? "PASS" : "FAIL"} ${url}`);
     for (const v of res.violations) console.log(`   ${v.impact} ${v.id}: ${v.help} -> ${v.nodes[0]?.target?.join(" ")}`);
   }
