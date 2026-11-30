@@ -18,7 +18,7 @@ npm install
 npm run dev                             # needs API_URL (defaults to http://localhost:8000)
 ```
 
-Automated checks: `cd backend && python -m pytest tests -q` (117 tests), `python -m mypy app` and `cd frontend && npm run typecheck && npm run lint && npm run build`.
+Automated checks: `cd backend && python -m pytest tests -q` (147 tests, 2 of them PostgreSQL-only), `python -m mypy app` and `cd frontend && npm run typecheck && npm run lint && npm run build`.
 
 **Demo accounts** (password `DemoPass!2026`): candidate `priya@demo.offertrust.dev`, company HR `rahul@acme.demo`, company admin `admin@acme.demo`,
 verifier HR `vera@globex.demo`, reviewers `reviewer1@offertrust.demo` / `reviewer2@offertrust.demo`, super admin `super@offertrust.demo`.
@@ -66,7 +66,7 @@ VERIFIED needs issuer confirmation; non-owners get 404 instead of 403; compensat
 |---|---|
 | Problem statement alignment | Section 2 above: every requirement maps to code and a test |
 | Security | Frontend security headers (frame-ancestors, nosniff, referrer, HSTS), `npm audit` 0 vulnerabilities, verified JWT (iss/aud/exp, roles only from DB), non-owner 404s, consent re-checked live and row-locked, private random-name storage, upload validation, prompt-injection screening, hash-chained audit log, DB-level append-only triggers (tested on Postgres), httpOnly cookie via server-side proxy, no secrets in git (`SECURITY.md`) |
-| Testing | 117 backend tests (unit, integration, security, authorization) on SQLite and PostgreSQL (`TEST_DATABASE_URL`); 56 frontend unit/component tests (Vitest); 8 real-browser end-to-end checks (`npm run e2e`); axe-core accessibility scan (`npm run a11y`); CI in `.github/workflows/ci.yml` |
+| Testing | 147 backend tests (coverage reported in CI with pytest-cov; append-only triggers tested on PostgreSQL) (unit, integration, security, authorization) on SQLite and PostgreSQL (`TEST_DATABASE_URL`); 102 frontend unit/component tests (Vitest); 8 real-browser end-to-end checks (`npm run e2e`); axe-core accessibility scan (`npm run a11y`); CI in `.github/workflows/ci.yml` |
 | Code quality | mypy clean on all 93 backend modules (checked in CI), every function at McCabe complexity 10 or less (ruff `C90` enforced), about 95% docstring coverage, large services split by responsibility (`verification_checks`, `claim_verification_service`, `fraud_decisions`/`fraud_signals`, shared AI wire format in `integrations/ai/wire.py`); Ruff (lint + format) and Prettier clean, ESLint 0 problems, strict TypeScript; layered: endpoints (no logic) > services > models; single authorization choke-points (`consent_service.authorize`, `offer_service.load_offer_for_user`); fixed-rule verification engine; typed API client and hooks in the frontend |
 | Efficiency | Pagination everywhere, debounced search, server-side filtering, lazy-loaded charts, bounded reads for uploads, idempotent background processing with attempt limits |
 | Accessibility | Native `<dialog>` modals (focus trap, Esc), skip link, labelled forms, `aria-current/pressed/expanded`, status = text + icon (never colour alone), AA-checked contrast tokens, reduced-motion support, keyboard command palette |

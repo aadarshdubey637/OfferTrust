@@ -5,7 +5,7 @@ The browser only talks to the web service. It forwards API calls server-side wit
 
 ## Verified before you deploy
 * The Alembic migration, the demo seed and the database-level append-only triggers were run on real PostgreSQL 16.
-* The whole backend test suite (93 tests) passes on PostgreSQL, and on SQLite.
+* The whole backend test suite passes on SQLite locally and on PostgreSQL 16 in CI.
 * Frontend `typecheck`, `lint` (0 errors) and `build` pass.
 * Not verified: the actual Render deploy (it needs your account).
 
@@ -33,7 +33,7 @@ Copy the printed line. It signs credentials; keep it secret and never change it 
 | Service | Variable | Value |
 |---|---|---|
 | offertrust-api | `CREDENTIAL_SIGNING_KEY` | the key from step 2 |
-| offertrust-api | `AI_PROVIDER_API_KEY` | your Gemini key (optional; leave empty to run without AI) |
+| offertrust-api | `AI_PROVIDER_API_KEY` | your AI provider key, e.g. Groq (optional; leave empty to run without AI) |
 | offertrust-api | `FRONTEND_ORIGIN` | placeholder `https://offertrust-web.onrender.com` |
 | offertrust-api | `BACKEND_URL` | placeholder `https://offertrust-api.onrender.com` |
 | offertrust-web | `API_URL` | placeholder `https://offertrust-api.onrender.com` |
@@ -48,7 +48,7 @@ Update: `API_URL` on **offertrust-web** to the API address, `BACKEND_URL` and `F
 * `https://<api>/health` returns `{"status":"ok"}` and `/ready` returns `{"status":"ready"}`.
 * `https://<api>/docs` shows Swagger.
 * Open `https://<web>/login`. With `SEED_DEMO=true` the login page shows demo chips (password `DemoPass!2026`): candidate `priya@demo.offertrust.dev`, HR `vera@globex.demo`, company admin `admin@acme.demo`, reviewer `reviewer1@offertrust.demo`.
-* Click "Ask OfferBuddy". Without a Gemini key it still answers the quick chips from your data.
+* Click "Ask OfferBuddy". Without an AI key it still answers the quick chips from your data.
 
 ## Know these limits (free plan)
 * **Cold starts:** free services sleep after 15 minutes idle; the first request then takes about 30 to 60 seconds. Open both URLs a minute before a demo.

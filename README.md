@@ -44,7 +44,7 @@ More in [docs/screenshots](docs/screenshots).
 Browser -> Next.js 16 (web) --server-side proxy, httpOnly cookie--> FastAPI (api) -> PostgreSQL
                                                                       |
                                                       services (all business rules) · private file storage
-                                                      Ed25519 keystore · hash-chained audit log · optional Gemini
+                                                      Ed25519 keystore · hash-chained audit log · optional AI provider
 ```
 Modular monolith, layered: endpoints (no logic) > services > models. Details: [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE_DESIGN.md](DATABASE_DESIGN.md), [API_SPECIFICATION.md](API_SPECIFICATION.md), [SECURITY.md](SECURITY.md).
 
@@ -66,15 +66,17 @@ Optional AI: copy `backend/.env.example` to `backend/.env` and set `AI_PROVIDER=
 
 ## Tests
 ```bash
-cd backend && python -m pytest tests -q          # 117 tests; set TEST_DATABASE_URL=postgresql+psycopg://... to run on PostgreSQL
+cd backend && python -m pytest tests -q          # 147 tests (2 PostgreSQL-only); set TEST_DATABASE_URL=postgresql+psycopg://... to run on PostgreSQL
 cd backend && ruff check app tests scripts && ruff format --check app tests scripts && python -m mypy app
+cd backend && python -m pytest tests -q --cov=app   # coverage report (pytest-cov)
 
-cd frontend && npm test                           # 56 unit/component tests (Vitest)
+cd frontend && npm test                           # 102 unit/component tests (Vitest)
 cd frontend && npm run typecheck && npm run lint && npm run build
 
 # real-browser checks (API + web running, demo data seeded; set CHROME_PATH if Chrome is not found)
 cd frontend && npm run e2e                        # 8 end-to-end workflow checks
 cd frontend && npm run a11y                       # axe-core WCAG 2.x A/AA scan of 33 pages: 0 violations
+cd frontend && npm run a11y:mobile                # same scan at 375px, also fails pages that scroll sideways
 ```
 The backend suite passes on SQLite and PostgreSQL 16. CI (`.github/workflows/ci.yml`) runs the backend suite on Postgres plus frontend typecheck, lint, unit tests and build.
 
