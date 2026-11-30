@@ -525,3 +525,15 @@ def test_ai_summary_is_labelled_advisory_and_never_decides(client):
     assert detail["decisions"] == [] and detail["case"]["status"] == "OPEN"  # summary changed nothing
     assert client.get(f"/api/v1/fraud-reports/{rep['id']}", headers=h).json()["report"]["status"] == "INVESTIGATING"
     assert client.get(f"/api/v1/investigations/{case['id']}/summary", headers=h).status_code == 403
+
+
+def test_credential_list_is_scoped_to_the_viewer(client):
+    ha, hc, o, cid = _issued(client)
+    make_user("stranger@example.com")
+    hs = auth(client, "stranger@example.com")
+    mine = client.get("/api/v1/credentials", headers=hc)
+    assert mine.status_code == 200
+    assert [c["credential_id"] for c in mine.json()["items"]] == [cid]
+    assert [c["credential_id"] for c in client.get("/api/v1/credentials", headers=ha).json()["items"]] == [cid]
+    assert client.get("/api/v1/credentials", headers=hs).json()["items"] == []
+    assert client.get("/api/v1/credentials").status_code == 401
