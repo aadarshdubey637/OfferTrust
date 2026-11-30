@@ -34,7 +34,7 @@ export function Sidebar({ role, onNavigate, rail = false }: { role: Role; onNavi
   // The first, untitled section is the role's home group.
   const fallbackTitle = NAV[role].some((s) => s.title === "Workspace") ? "Overview" : "Workspace";
   return (
-    <div className="flex h-full flex-col border-r border-line bg-sidebar text-ink">
+    <div className="glass-chrome flex h-full flex-col border-r border-white/60 text-ink">
       <div className={cn("flex h-[72px] shrink-0 items-center", rail ? "justify-center px-2" : "px-6")}>
         <Link href={ROLE_HOME[role]} aria-label="OfferTrust home" onClick={onNavigate}>
           {rail ? <LogoMark size={30} /> : <Logo serif />}
@@ -67,7 +67,7 @@ export function Sidebar({ role, onNavigate, rail = false }: { role: Role; onNavi
                   />
                 </button>
               )}
-              {rail && i > 0 && <hr className="my-1 border-line" />}
+              {rail && i > 0 && <hr className="my-1 border-white/70" />}
               {!isClosed && (
                 <ul className="space-y-0.5">
                   {s.items.map((it) => {
@@ -87,7 +87,9 @@ export function Sidebar({ role, onNavigate, rail = false }: { role: Role; onNavi
                           className={cn(
                             "relative flex min-h-10 items-center gap-3 rounded-xl py-2 text-sm font-medium transition-colors",
                             rail ? "justify-center px-0" : "px-3",
-                            active ? "bg-nav-active font-semibold text-nav-active-ink" : "text-ink hover:bg-muted",
+                            active
+                              ? "bg-nav-active/85 font-semibold text-nav-active-ink shadow-nav-glow ring-1 ring-white/70"
+                              : "text-ink hover:bg-white/60",
                           )}
                         >
                           <it.icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
@@ -103,7 +105,9 @@ export function Sidebar({ role, onNavigate, rail = false }: { role: Role; onNavi
         })}
       </nav>
       {!rail && (
-        <p className="border-t border-line px-6 py-4 pr-14 text-xs leading-relaxed text-slate">{t.shell.sidebarNote}</p>
+        <p className="border-t border-white/60 px-6 py-4 pr-14 text-xs leading-relaxed text-slate">
+          {t.shell.sidebarNote}
+        </p>
       )}
     </div>
   );

@@ -35,6 +35,8 @@ More in [docs/screenshots](docs/screenshots).
 - **Tamper-evident ledger (blockchain-style anchoring):** anyone can fetch an Ed25519-signed checkpoint of the hash-chained audit log, keep it anywhere (even on a blockchain) and later verify that no earlier record was edited or deleted. No personal data is published.
 - **Recruitment trends:** monthly offers created and verified, issuer-issued vs candidate-submitted, verified offers by role (k-anonymous).
 - **OfferBuddy assistant:** read-only, role-aware chat (Groq, Gemini, Grok or Anthropic; optional). It explains verification results, compares offers, explains probation/notice/bond clauses found in the letter, estimates in-hand pay with deterministic code, lists what needs attention and drafts (never submits) a fraud report; HR and admins get queue, case-summary and stats tools. Answers in Hindi and English, falls back to templated answers without an AI key, and cannot change anything. Details: [ASSISTANT.md](ASSISTANT.md).
+- **Employer Trust Profile and badge:** a public page per verified employer (`/employers/{domain}`) with verification dates and k-anonymous activity ranges, plus an embeddable SVG badge (`/api/v1/public/employers/{domain}/badge.svg`) that disappears when verification lapses. No people, pay or flags.
+- **One-click demo (demo deployments only):** "Try it live" buttons on the landing page and `/login?demo=candidate|hr|company|admin` sign straight into a seeded account through the normal cookie login.
 
 ## Architecture
 ```

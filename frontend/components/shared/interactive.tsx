@@ -24,7 +24,7 @@ import { formatDate, titleCase } from "@/lib/format";
 import { useAction, useTimeline, useVerification } from "@/lib/hooks/queries";
 
 /** Counts up once on mount (instant when the user prefers reduced motion). */
-export function CountUp({ value }: { value: number }) {
+export function CountUp({ value, className }: { value: number; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const reduce = useReducedMotion();
   const done = useRef(false);
@@ -43,7 +43,11 @@ export function CountUp({ value }: { value: number }) {
     });
     return () => c.stop();
   }, [value, reduce]);
-  return <span ref={ref}>{value}</span>;
+  return (
+    <span ref={ref} className={className}>
+      {value}
+    </span>
+  );
 }
 
 /** "2d 4h" / "3h 12m" until the given time; ticks every 30s. */

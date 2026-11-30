@@ -1,6 +1,7 @@
 "use client";
 
 import { Bot, Languages, Loader2, Send, ShieldCheck, X } from "lucide-react";
+import { RichText } from "./rich-text";
 import { useEffect, useRef, useState } from "react";
 import { AssistantCard } from "@/components/assistant/cards";
 import { useAssistantChat, type AssistantMessage } from "@/components/assistant/use-assistant-chat";
@@ -32,7 +33,7 @@ function MessageBubble({ m }: { m: AssistantMessage }) {
           m.role === "user" ? "bg-ink text-white" : "border border-line bg-white text-ink",
         )}
       >
-        <p className="whitespace-pre-wrap">{m.content}</p>
+        {m.role === "user" ? <p className="whitespace-pre-wrap">{m.content}</p> : <RichText text={m.content} />}
         {m.mode === "unavailable" && (
           <p className="mt-1 text-xs text-warn-ink">AI replies are unavailable right now.</p>
         )}

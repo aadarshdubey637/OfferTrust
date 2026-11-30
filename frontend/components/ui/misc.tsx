@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn("animate-pulse rounded-md bg-muted", className)} />;
+  return <div aria-hidden="true" className={cn("skeleton-shimmer rounded-md bg-muted", className)} />;
 }
 
 /** IBM Plex Mono: ONLY for OfferTrust IDs, credential IDs, hashes and key fingerprints. */
@@ -10,14 +10,14 @@ export function Mono({ children, className }: { children: React.ReactNode; class
 }
 
 // Each pair is >= 4.5:1. `brand` is kept as an alias of `info` so older call sites keep meaning "in progress", not "verified".
-const info = "bg-info-soft text-info border-info-line";
+const info = "bg-info-soft/80 text-info border-info-line";
 const tones = {
-  neutral: "bg-muted text-slate border-line",
+  neutral: "bg-muted/80 text-slate border-line",
   info,
   brand: info,
-  ok: "bg-ok-soft text-ok border-brand-line",
-  warn: "bg-warn-soft text-warn-ink border-warn-line",
-  bad: "bg-bad-soft text-bad border-bad-line",
+  ok: "bg-ok-soft/80 text-ok border-brand-line",
+  warn: "bg-warn-soft/80 text-warn-ink border-warn-line",
+  bad: "bg-bad-soft/80 text-bad border-bad-line",
 } as const;
 export type Tone = keyof typeof tones;
 

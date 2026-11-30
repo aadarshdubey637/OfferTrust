@@ -15,7 +15,7 @@ export function OrgSwitcher() {
   const { orgs, active, setActive } = useActiveOrg();
   if (!active) return null;
   return (
-    <label className="flex h-11 max-w-[9.5rem] items-center gap-2 rounded-xl border border-line bg-white px-3 text-sm sm:max-w-none">
+    <label className="flex h-11 max-w-[9.5rem] items-center gap-2 rounded-xl border border-white/70 bg-white/75 px-3 text-sm shadow-glass sm:max-w-none">
       <Building2 className="h-4 w-4 text-slate" aria-hidden="true" />
       <span className="sr-only">Active organization</span>
       {orgs.length > 1 ? (
@@ -102,7 +102,7 @@ export function SearchButton({ onOpen }: { onOpen: () => void }) {
     <button
       onClick={onOpen}
       aria-label="Search (Ctrl+K)"
-      className="relative hidden h-11 w-full max-w-xl flex-1 items-center gap-3 rounded-2xl border border-line bg-white px-4 text-left text-sm text-slate hover:border-line-strong sm:flex"
+      className="relative hidden h-11 w-full max-w-xl flex-1 items-center gap-3 rounded-2xl border border-white/70 bg-white/75 px-4 text-left text-sm text-slate shadow-glass transition-shadow hover:shadow-glass-hover sm:flex"
     >
       <Search className="h-4 w-4" aria-hidden="true" /> <span className="flex-1">{t.shell.search}</span>
       <kbd className="rounded-md border border-line bg-surface-soft px-2 py-0.5 font-sans text-xs text-slate">

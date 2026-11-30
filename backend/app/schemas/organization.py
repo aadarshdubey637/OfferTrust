@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -90,3 +90,17 @@ class OrgDecision(BaseModel):
     status: OrgVerificationStatus
     explanation: str = Field(min_length=10, max_length=1000)
     evidence_references: list[str] = Field(default_factory=list, max_length=20)
+
+
+class EmployerProfileOut(BaseModel):
+    """API response: public Trust Profile of a currently verified employer (no people, pay or fraud data)."""
+
+    display_name: str
+    legal_name: str
+    domain: str
+    verified_since: date
+    valid_until: date | None
+    offers_issued_bucket: str
+    verified_offers_bucket: str
+    profile_url: str
+    badge_url: str

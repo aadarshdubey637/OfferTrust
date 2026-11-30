@@ -16,7 +16,7 @@ export function SegmentBar({ segments, label }: { segments: readonly Segment[]; 
   if (total === 0) return <p className="text-sm text-slate">Nothing to show yet.</p>;
   return (
     <figure aria-label={label}>
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+      <div className="anim-grow-x flex h-3 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
         {segments
           .filter((s) => s.value > 0)
           .map((s) => (
@@ -48,7 +48,7 @@ export function FunnelBars({ steps }: { steps: readonly { label: string; value: 
             <span className="tabular font-semibold text-ink">{s.value}</span>
           </div>
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-            <div className="h-full rounded-full bg-brand" style={{ width: `${(s.value / top) * 100}%` }} />
+            <div className="anim-grow-x h-full rounded-full bg-brand" style={{ width: `${(s.value / top) * 100}%` }} />
           </div>
         </li>
       ))}

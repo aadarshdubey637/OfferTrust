@@ -46,6 +46,8 @@ API login: `POST /api/v1/auth/login {"email","password"}` -> bearer token.
 | Secure storage | `core/storage.py` (random private keys), upload validation | `tests/test_documents.py` |
 | AI assistant (read-only, role-gated, audited): offer status, explain checks, compare, clauses, in-hand estimate, pending actions, fraud-report draft (never submitted), HR queue, admin case summary and stats | `services/assistant_service.py`, `assistant_tools.py`, `assistant_tools_ext.py`, `inhand_calculator.py`, `POST /api/v1/assistant/chat` | `tests/test_assistant.py`, `tests/test_trends_inhand.py` |
 | Recruitment trends (monthly offers created, verified, issuer-issued vs candidate-submitted; verified offers by role, small groups suppressed) | `services/trends_service.py`, `GET /api/v1/transparency/trends?months=6` | `tests/test_trends_inhand.py` |
+| Verified employer Trust Profile and embeddable badge (live-verified orgs only, uniform 404, k-anonymous counts, escaped SVG with nosniff/CSP) | `services/employer_profile_service.py`, `GET /api/v1/public/employers/{domain}` (+ `/badge.svg`), `frontend/app/employers/[domain]` | `tests/test_employer_profile.py`, `frontend/lib/employer.test.ts` |
+| One-click demo access for judges (demo builds only; known personas only, normal cookie login) | `frontend/lib/demo.ts`, `components/marketing/try-demo.tsx`, `/login?demo=candidate` | `frontend/components/marketing/try-demo.test.tsx` |
 
 Design principles worth checking: AI is advisory and can never change a status (`verification_service.aggregate` is a fixed rule table);
 VERIFIED needs issuer confirmation; non-owners get 404 instead of 403; compensation lives in its own table.

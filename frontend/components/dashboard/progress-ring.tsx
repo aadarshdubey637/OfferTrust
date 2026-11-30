@@ -45,7 +45,8 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={circ}
           strokeDashoffset={circ * (1 - ratio)}
-          className={cn(color, "transition-[stroke-dashoffset] duration-700")}
+          className={cn(color, "anim-arc glow-arc transition-[stroke-dashoffset] duration-700")}
+          style={{ "--arc-from": circ } as React.CSSProperties}
         />
       </svg>
       <span className="tabular absolute text-sm font-semibold text-ink">

@@ -10,6 +10,7 @@ import { PrivacySection } from "@/components/marketing/privacy-section";
 import { ProblemSection } from "@/components/marketing/problem-section";
 import { RolesSection } from "@/components/marketing/roles-section";
 import { TransparencySection } from "@/components/marketing/transparency-section";
+import { TryDemo } from "@/components/marketing/try-demo";
 
 export default function Landing() {
   return (
@@ -17,6 +18,7 @@ export default function Landing() {
       <Navbar />
       <main>
         <Hero />
+        <TryDemo />
         <PrincipleStrip />
         <ProblemSection />
         <HowSection />

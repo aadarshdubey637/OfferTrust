@@ -159,3 +159,10 @@ export const Ledger = {
       signature: cp.signature,
     }),
 };
+export const Employers = {
+  publicProfile: (domain: string) =>
+    api.get<T.EmployerProfile>(`/public/employers/${encodeURIComponent(domain.toLowerCase())}`),
+  /** Same-origin badge URL (via the BFF proxy) for previews inside the app. */
+  badgePreviewUrl: (domain: string) =>
+    `/api/proxy/public/employers/${encodeURIComponent(domain.toLowerCase())}/badge.svg`,
+};

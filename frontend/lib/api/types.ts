@@ -480,3 +480,19 @@ export interface LedgerVerdict {
   status: "INTACT" | "TAMPERED" | "UNKNOWN_SEQUENCE" | "INVALID_SIGNATURE";
   sequence: number;
 }
+
+/** k-anonymous count bucket: exact small counts are never exposed. */
+export type CountBucket = "0" | "fewer than 5" | "5-19" | "20-99" | "100+";
+
+/** Public Trust Profile of a currently verified employer (no people, pay or fraud data). */
+export interface EmployerProfile {
+  display_name: string;
+  legal_name: string;
+  domain: string;
+  verified_since: string;
+  valid_until: string | null;
+  offers_issued_bucket: CountBucket;
+  verified_offers_bucket: CountBucket;
+  profile_url: string;
+  badge_url: string;
+}

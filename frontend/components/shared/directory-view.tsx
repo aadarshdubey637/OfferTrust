@@ -56,10 +56,7 @@ export function DirectoryView({ title, subtitle }: { title: string; subtitle: st
           <>
             <ul className={`grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3 ${isFetching ? "opacity-70" : ""}`}>
               {data!.items.map((e) => (
-                <li
-                  key={`${e.organization_id}-${e.role}`}
-                  className="flex flex-col rounded-card border border-line bg-white p-4"
-                >
+                <li key={`${e.organization_id}-${e.role}`} className="flex flex-col glass rounded-card p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-base font-semibold text-ink">{e.role}</p>

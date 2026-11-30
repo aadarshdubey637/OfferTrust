@@ -1,9 +1,9 @@
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { cn } from "@/lib/utils";
 
-/** One surface recipe everywhere: solid white, 1px warm border, 20px radius, no shadow. */
+/** One surface recipe everywhere: frosted glass panel (translucent white, blur, white hairline, soft shadow), 20px radius. */
 export function Card({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-card border border-line bg-white", className)} {...p} />;
+  return <div className={cn("glass rounded-card", className)} {...p} />;
 }
 
 /** Card title row: optional amber eyebrow, serif title, optional description and a right-aligned action. */

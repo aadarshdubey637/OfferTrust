@@ -5,13 +5,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Info } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { Me } from "@/lib/api/endpoints";
+import { DEMO_EMAILS, demoEmailFor, isDemoMode } from "@/lib/demo";
 import type { Dict } from "@/lib/i18n/en";
 import { useT } from "@/lib/i18n/language-provider";
 import { ROLE_HOME } from "@/lib/navigation";
@@ -24,15 +25,7 @@ const makeSchema = (t: Dict["login"]) =>
   });
 type V = z.infer<ReturnType<typeof makeSchema>>;
 
-const DEMO_EMAILS = [
-  "priya@demo.offertrust.dev",
-  "vera@globex.demo",
-  "admin@acme.demo",
-  "rahul@acme.demo",
-  "reviewer1@offertrust.demo",
-  "reviewer2@offertrust.demo",
-  "super@offertrust.demo",
-] as const;
+const DEMO_PASSWORD = "DemoPass!2026";
 
 function LoginForm() {
   const router = useRouter();
@@ -70,6 +63,24 @@ function LoginForm() {
     const next = params.get("next");
     router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : ROLE_HOME[me.role]);
   }
+
+  /** Demo mode only: fill the form with a seeded account and sign in through the normal flow. */
+  function signInAsDemo(email: string) {
+    setValue("email", email);
+    setValue("password", DEMO_PASSWORD);
+    void handleSubmit(onSubmit)();
+  }
+
+  // `/login?demo=candidate|hr|company|admin` signs in once; unknown values are ignored.
+  const demoParam = params.get("demo");
+  const autoDemoDone = useRef(false);
+  useEffect(() => {
+    const email = isDemoMode() ? demoEmailFor(demoParam) : null;
+    if (!email || autoDemoDone.current) return;
+    autoDemoDone.current = true;
+    signInAsDemo(email);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per demo value; signInAsDemo is stable in effect
+  }, [demoParam]);
 
   return (
     <AuthLayout
@@ -123,11 +134,11 @@ function LoginForm() {
         </Button>
         <p className="text-center text-xs text-slate">{t.forgot}</p>
       </form>
-      {process.env.NEXT_PUBLIC_SHOW_DEMO === "true" && (
+      {isDemoMode() && (
         <div className="mt-5 rounded-xl border border-dashed border-line bg-white p-3.5">
           <p className="text-xs font-semibold text-slate">{t.demoTitle}</p>
           <p className="mt-1 text-xs text-slate">
-            {t.demoBefore} <code className="font-mono">DemoPass!2026</code>
+            {t.demoBefore} <code className="font-mono">{DEMO_PASSWORD}</code>
             {t.demoAfter}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -135,11 +146,9 @@ function LoginForm() {
               <button
                 key={email}
                 type="button"
-                onClick={() => {
-                  setValue("email", email);
-                  setValue("password", "DemoPass!2026");
-                }}
-                className="rounded-full border border-line px-3 py-1 text-xs font-medium hover:bg-muted"
+                disabled={isSubmitting}
+                onClick={() => signInAsDemo(email)}
+                className="rounded-full border border-line px-3 py-1 text-xs font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t.demoRoles[i]}
               </button>

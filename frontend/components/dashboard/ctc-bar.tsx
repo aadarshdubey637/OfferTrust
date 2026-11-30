@@ -11,7 +11,7 @@ export function CtcBar({ split, max, emptyLabel = "—" }: { split: CtcSplit | n
   return (
     <div className="min-w-36">
       <div className="h-2 w-full rounded-full bg-muted" aria-hidden="true">
-        <div className="flex h-2 overflow-hidden rounded-full" style={{ width: `${width}%` }}>
+        <div className="anim-grow-x flex h-2 overflow-hidden rounded-full" style={{ width: `${width}%` }}>
           <span className="h-full bg-chart-fixed" style={{ width: `${fixedPct}%` }} />
           {split.variable != null && <span className="h-full flex-1 bg-chart-variable" />}
         </div>

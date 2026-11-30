@@ -116,7 +116,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
           onClick={toggleRail}
           aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
           title={rail ? "Expand sidebar" : "Collapse sidebar"}
-          className="absolute bottom-3 right-3 grid h-8 w-8 place-items-center rounded-lg border border-line bg-white text-slate hover:text-ink"
+          className="absolute bottom-3 right-3 grid h-8 w-8 place-items-center rounded-lg border border-white/70 bg-white/80 text-slate shadow-glass hover:text-ink"
         >
           {rail ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
@@ -153,7 +153,7 @@ export function AppShell({ allow, children }: { allow: Role[]; children: React.R
       </AnimatePresence>
       <header
         data-print-hide
-        className="sticky top-0 z-20 flex h-[72px] items-center gap-3 bg-canvas/90 px-4 backdrop-blur sm:px-6 lg:px-8"
+        className="glass-chrome sticky top-0 z-20 flex h-[72px] items-center gap-3 border-b border-white/50 px-4 sm:px-6 lg:px-8"
       >
         <Button
           variant="outline"
