@@ -15,6 +15,7 @@ from app.api.v1.endpoints import (
     misc,
     offers,
     organizations,
+    scam_check,
     users,
 )
 
@@ -27,6 +28,7 @@ api_router.include_router(documents.router)
 api_router.include_router(credentials.public)
 api_router.include_router(employers.router)
 api_router.include_router(ledger.router)
+api_router.include_router(scam_check.router)
 api_router.include_router(credentials.router)
 api_router.include_router(consent.router)
 api_router.include_router(consent.hr)

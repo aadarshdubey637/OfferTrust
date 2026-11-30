@@ -3,6 +3,7 @@
 ## Final submission (2026-11-29)
 
 ### Added
+- **Public Scam Check on the landing page:** upload an offer-letter PDF without signing in; red flags for fee demands, WhatsApp/Telegram hiring, urgency, bank/ID requests, free-mail contacts and PDF editing traces (`POST /api/v1/public/scam-check`). The file is screened in memory and never stored; rate-limited; guidance only, never a "safe" verdict. English and Hindi.
 - **Employer Trust Profile:** `GET /api/v1/public/employers/{domain}` (live-verified orgs only, uniform 404 otherwise, rate-limited, bucketed counts) and an embeddable `badge.svg` (XML-escaped name, `nosniff`, restrictive CSP, 1 h cache); public page `/employers/[domain]` with copyable embed code, English and Hindi.
 - **One-click demo:** demo chips now sign in directly; `/login?demo=…` auto-signs in once (known personas only); "Try it live — no signup" row under the landing hero. Only when `NEXT_PUBLIC_SHOW_DEMO=true`.
 - **Tamper-evident ledger (blockchain-style anchoring):** Ed25519-signed public checkpoints of the hash-chained audit log; anyone can re-check a saved checkpoint (`/api/v1/public/ledger/*`, card on `/verify`).

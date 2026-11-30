@@ -496,3 +496,11 @@ export interface EmployerProfile {
   profile_url: string;
   badge_url: string;
 }
+
+/** Result of the public scam check (guidance only, never proof). */
+export interface ScamCheckResult {
+  level: "HIGH_CONCERN" | "REVIEW" | "NO_RED_FLAGS_FOUND";
+  flags: { code: string; severity: "HIGH" | "MEDIUM" | "LOW"; message: string }[];
+  pages_checked: number;
+  disclaimer: string;
+}

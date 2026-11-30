@@ -79,6 +79,7 @@ class Settings(BaseSettings):
     rl_upload: str = "10/3600"
     rl_verify: str = "60/60"
     rl_public: str = "60/60"
+    rl_scam_check: str = "10/600"
     rl_consent_request: str = "20/86400"
     rl_fraud_report: str = "5/86400"
     rl_default: str = "600/60"

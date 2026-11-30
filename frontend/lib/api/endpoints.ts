@@ -166,3 +166,12 @@ export const Employers = {
   badgePreviewUrl: (domain: string) =>
     `/api/proxy/public/employers/${encodeURIComponent(domain.toLowerCase())}/badge.svg`,
 };
+export const ScamCheck = {
+  /** Screen a PDF without an account. The file is processed in memory on the server and not stored. */
+  run: (file: File, senderEmail?: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (senderEmail?.trim()) form.append("sender_email", senderEmail.trim());
+    return api.upload<T.ScamCheckResult>("/public/scam-check", form);
+  },
+};
